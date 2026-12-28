@@ -38,7 +38,12 @@
   const nomDe = (j) => garde.noms[j.place] || `J${j.place + 1}`;
 
   /* Au feu, le jeu visé s'ouvre en grand et les autres se serrent. */
-  function etaler(e) { for (const t of $$('.tablette')) { const g = t === e; if (t.classList.contains('large') === g && t.peinte) continue; t.peinte = true; t.classList.toggle('large', g); const c = $('canvas', t); c.width = g ? 740 : 288; peindreVignette(c, JEUX[+t.dataset.v].id, 0.4); } }
+  /* La grande affiche du jeu visé : son image vivante, son nom, sa promesse */
+  function etaler(e) {
+    const g = JEUX[+e.dataset.v], a = $('#affiche'); for (const t of $$('.tablette')) t.classList.toggle('large', t === e); if (a.dataset.jeu === g.id) return;
+    a.dataset.jeu = g.id; $('h2', a).textContent = g.nom; $('p', a).textContent = g.accroche; $('ul', a).innerHTML = `<li>${g.min} à ${g.max} joueurs</li><li>${g.duree || 'Bientôt'}</li>`;
+    peindreVignette($('canvas', a), g.id, 0.4); a.classList.remove('arrive'); void a.offsetWidth; a.classList.add('arrive');
+  }
   function viser(e) { if (vise === e) return; const a = vise; vise = e; if (e?.classList.contains('tablette')) etaler(e); if (a) { a.classList.remove('vise'); } if (e) { e.classList.add('vise'); } }
   const zone = () => (panneau ? $('#voile') : ecran === 'jeu' ? null : $(`#${ecran}`));
   const cibles = () => { const z = zone(); return z ? $$('[data-nav]', z).filter((b) => !b.disabled && b.offsetParent) : []; };
@@ -457,14 +462,14 @@
     son.ambiance(ecran !== 'jeu', dt);
     if (ecran !== 'jeu' || panneau === 'charge' || panneau === 'erreur') {
       for (const j of joueurs) j.geste = Math.max(0, (j.geste || 0) - dt);
-      scene.dessiner(calme ? dt * 0.3 : dt, { joueurs: ecran === 'feu' ? joueurs.map((j) => ({ place: j.place, x: POSITIONS[j.place], tete: garde.tetes[j.place], geste: j.geste, absent: !j.source })) : [], feuVisible: ecran === 'feu', ms: dtMs, sombre: panneau ? 0.66 : ecran === 'fiche' ? 0.3 : 0 });
-      if (!calme && (vueT += dt) > 1 / 32) { vueT = 0; if (ecran === 'fiche') peindreVignette($('#fiche canvas'), jeu.id, temps); else if (ecran === 'feu' && !panneau && vise?.classList.contains('tablette')) peindreVignette($('canvas', vise), JEUX[+vise.dataset.v].id, temps); }
+      scene.dessiner(calme ? dt * 0.3 : dt, { joueurs: ecran === 'feu' ? joueurs.map((j) => ({ place: j.place, x: POSITIONS[j.place], tete: garde.tetes[j.place], geste: j.geste, absent: !j.source })) : [], feuVisible: ecran === 'feu', ms: dtMs, sombre: panneau ? 0.66 : ecran === 'fiche' ? 0.3 : 0, jeu: JEUX[ecran === 'feu' && vise?.classList.contains('tablette') ? +vise.dataset.v : dernierJeu].id });
+      if (!calme && (vueT += dt) > 1 / 32) { vueT = 0; if (ecran === 'fiche') peindreVignette($('#fiche canvas'), jeu.id, temps); else if (ecran === 'feu' && !panneau && vise?.classList.contains('tablette')) peindreVignette($('#affiche canvas'), JEUX[+vise.dataset.v].id, temps); }
     }
     requestAnimationFrame(boucle);
   }
   function taille() { const l = innerWidth, h = innerHeight, k = Math.min(l / 1600, h / 900), t = `translate(${(l - 1600 * k) / 2}px,${(h - 900 * k) / 2}px) scale(${k})`; document.body.classList.toggle('etroit', k < 0.6); $('#scene').style.transform = $('#calque').style.transform = t; scene.taille(l, h); }
   addEventListener('resize', taille); taille();
-  $('#jeux').innerHTML = JEUX.map((g, i) => `<button type="button" class="pierre tablette${g.bientot ? ' bientot' : ''}" data-nav data-faire="fiche" data-v="${i}"><canvas width="320" height="524"></canvas><h2>${g.nom}</h2><p>${g.bientot ? 'Bientôt' : `<span>${g.accroche}, </span>${g.min} à ${g.max}<i> joueurs</i>`}</p></button>`).join('');
+  $('#jeux').innerHTML = JEUX.map((g, i) => `<button type="button" class="pierre tablette${g.bientot ? ' bientot' : ''}" data-nav data-faire="fiche" data-v="${i}"><canvas width="344" height="148" data-jeu="${g.id}"></canvas><h2>${g.nom}</h2></button>`).join('');
   const polices = Promise.all([document.fonts.load('40px Titre'), document.fonts.load('800 20px Texte')]);
   Promise.race([polices, new Promise((r) => { setTimeout(r, 2000); })]).catch(() => {}).then(() => {
     peindrePlaces(); majSon(); viser($('.tablette')); avant = performance.now(); requestAnimationFrame(boucle);
