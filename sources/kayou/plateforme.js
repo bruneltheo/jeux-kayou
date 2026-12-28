@@ -45,7 +45,7 @@ function installe(d){liste=(d.joueurs||[]).slice(0,MAXJ);const ordis=(d.ordis||[
   joueurs.forEach((j,i)=>{const q=participants[i];place[i]=null;pads[i]=null;j.auto=false;if(!q){j.ctrl='rien';return}
     const c=vraiCtrl(q.source);if(!q.robot&&!c)place[i]=+(String(q.source).split(':')[1]||i);j.vrai=q.robot?'robot':c||'m'+i;j.ctrl=j.vrai;
     COULEURS[i]=q.couleur||COULEURS[i];habille(j,(q.tete||0)%SKINS.length);PERSOS[i]={...SKINS[j.skin],couleur:COULEURS[i],nom:((SYMB[q.symbole]||'')+' '+net(q.nom||SKINS[j.skin].nom)).trim()};
-    j.anneau.material.color.set(COULEURS[i]);j.barre.style.setProperty('--c',COULEURS[i]);grottes[i].lueur.material.color.set(COULEURS[i])});
+    j.anneau.material.color.set(COULEURS[i]);j.barre.style.setProperty('--c',COULEURS[i]);grottes[i].lueur.material.color.set(COULEURS[i])});grottes.forEach((g,i)=>g.territoire(joueurs[i]&&COULEURS[i]));
   const o=d.options||{};cfg.mode=o.partie==='seul'?'seul':'niveaux';cfg.niveaux=borne(Math.round(+o.niveaux)||10,2,ARMES.length);cfg.ordis=ORDIS[o.ordis]?o.ordis:'normal'}
 function demarre(d,n){/* les photos des têtes choisies doivent être prêtes : sinon on attend un peu, trois secondes au plus */
   if(n!==numero)return;if((d.essais=(d.essais||0)+1)<30&&joueurs.some(j=>j.ctrl!=='rien'&&!portraitsSkin[j.skin])){setTimeout(()=>demarre(d,n),100);return}

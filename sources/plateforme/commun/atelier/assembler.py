@@ -36,14 +36,15 @@ p.append(entre(d, 'const SAISONS=', '\n/* les ordi'))
 # les effets, à créer pour une scène
 fx = e + '\n' + entre(w, 'const NP=420', '\nfunction vitGrains') + '\n'
 fx = change(fx, "SAISONS[saison.i].neige?'#ffffff':", '')
+p.append(lire('terrain.js'))
 p.append("/* les effets, liés à une scène : const fx=K.effets(scene); fx.boum(x,z,2); fx.vit(dt) à chaque image. fx.secousse : tremblement de caméra à lire et à appliquer */\nfunction creeEffets(scene){let secousse=0;const c_=new T.Color(),obj=new T.Object3D();\n" + fx +
-  "function vit(dt){vitEffets(dt);secousse=Math.max(0,secousse-dt*1.3);" + entre(w, 'gr.forEach((g,i)', '}\n\n/* caméra') + "}\nreturn{effet,arcCoup,etoile,onde,eclairCiel,boum,sillage,eclate,poussiere,vit,vide:videEffets,get secousse(){return secousse},set secousse(v){secousse=v}}}")
+  "function vit(dt){vitEffets(dt);secousse=Math.max(0,secousse-dt*1.3);" + entre(w, 'gr.forEach((g,i)', '}\n\n/* caméra') + "}\nreturn{effet,arcCoup,etoile,onde,eclairCiel,boum,sillage,eclate,poussiere,vit,vide:videEffets,sol(o){solVif=creeSol(scene,o);return solVif},get secousse(){return secousse},set secousse(v){secousse=v}}}")
 p.append(entre(j, 'function animeDanse', 'function vitObjets')); p.append(entre(j, 'const elan=', '; //') + ';')
 p.append((ici / 'suite.js').read_text('utf-8')); p.append((ici / 'paysage.js').read_text('utf-8'))
 sorties = """T,matiere,toon,detail,MAT,TRAIT,TRAIT_FIN,TRAIT_GROS,contour,lueur,GENRES,G,M,soude,pose,lisse,plat,secoue,boule,tube,cone,boite,pilule,pic,tour,boyau,meche,dalle,caillasse,mesa,toile,bruitR,nuance,melange,hasard,pioche,borne,ecartAngle,
 jambes:v=>{JAMBES=v},objet,FORMES,SKINS,PEAUX_BETE,texSlip,bonhomme,joue,POSES,pantin:creePantin,bete,bipede,patteDe,oeil,cuit,instances,avecFinesse:(f,g)=>{const a=FIN;FIN=f;try{return g()}finally{FIN=a}},
 herbe:herbe_,agave,buisson,fleurs,cactus,crane,rocher,pilier,touffeHerbe,torche,ombreSol,murDalles,solPeint,texSol,neigeSur,neige:q=>{q=Math.max(.001,q);for(const m of caps){const e=m.userData.e;m.visible=q>.04;m.scale.set(e[0]*q,e[1]*q,e[2]*q)}},matHerbe,matNeige,GRES,DESSUS,TOITS,TONS,VERTS,BOIS,BOIS2,OS,LIEN,SILEX,SILEX2,CORDE,FER,FER2,SAISONS,
-SYMBOLES,JOUEURS,traceSymbole,pastille,anneau,effets:creeEffets,monde,temps,paysage"""
+SYMBOLES,JOUEURS,traceSymbole,pastille,anneau,effets:creeEffets,monde,temps,paysage,creeSol,ombresNuages:creeOmbresNuages"""
 js = "/* KAYOU3D : les matières, les personnages, les bêtes, le décor et la lumière de Kayou, pour les autres jeux.\n   Fabriqué par atelier/assembler.py : ne pas modifier ici. Se charge après three.js et ne crée qu'un seul nom global, Kayou3D. Mode d'emploi : LISEZMOI.md */\nconst Kayou3D=(()=>{'use strict';\nconst T=THREE;\n" + '\n'.join(p) + "\nreturn{" + sorties + "}})();\n"
 (commun / 'kayou3d.js').write_text(js, 'utf-8')
 # three.js : version 0.188 complète, faite avec esbuild (celle de Kayou est réduite à ce que Kayou utilise)

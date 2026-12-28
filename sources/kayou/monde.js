@@ -18,12 +18,12 @@ function neigeSur(p,geo,pos,ech){const m=new T.Mesh(geo,matNeige);m.position.set
 
 /* le sol de l'arène est peint : sable clair au milieu, dalles sur les bords, grand cercle gravé au centre */
 const PS=58,texArene=toile((2*W+8)*PS|0,(2*H+8)*PS|0,(g,w,h)=>{const cx=w/2,cy=h/2,R=(a,b)=>hasard(a,b),blob=(x,y,r,c,k=.6)=>{g.fillStyle=c;g.beginPath();for(let i=0;i<11;i++){const a=i/11*6.283,q=r*R(.72,1.15);g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q*k)}g.closePath();g.fill()};
-  g.fillStyle='#e2c193';g.fillRect(0,0,w,h);const d=g.createRadialGradient(cx,cy,0,cx,cy,w*.52);d.addColorStop(0,'#fff0cf');d.addColorStop(.5,'#f7dcab');d.addColorStop(1,'#c4945f');g.fillStyle=d;g.fillRect(0,0,w,h);
+  g.fillStyle='#e2c193';g.fillRect(0,0,w,h);const d=g.createRadialGradient(cx,cy,0,cx,cy,w*.52);d.addColorStop(0,'#fbe3b8');d.addColorStop(.45,'#efc88d');d.addColorStop(1,'#b0713f');g.fillStyle=d;g.fillRect(0,0,w,h);
   for(let i=0;i<260;i++)blob(R(0,w),R(0,h),R(30,200),['rgba(150,85,40,.05)','rgba(255,250,225,.09)','rgba(205,130,65,.06)'][i%3]);
   /* des coups de pinceau, comme du sable balayé par le vent */
   for(let i=0;i<130;i++){const x=R(0,w),y=R(0,h),l=R(60,260);g.strokeStyle=i%2?`rgba(255,248,220,${R(.05,.16)})`:`rgba(140,80,38,${R(.04,.11)})`;g.lineWidth=R(2,9);g.lineCap='round';g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+l*.5,y+R(-22,22),x+l,y+R(-14,14));g.stroke()}
   /* les dalles : chacune a son ombre, son arête claire, son grain et ses fêlures */
-  const pas=104,cc=new Map(),centre=(x,y)=>{const k=x+','+y;let c=cc.get(k);if(!c)cc.set(k,c=[(x+(y&1?.5:0))*pas+R(-36,36),y*pas*.8+R(-31,31)]);return c};for(let y=-1;y<h/pas/.8+2;y++)for(let x=-1;x<w/pas+2;x++){const[px,py]=centre(x,y),u=Math.hypot((px-cx)/(w*.5),(py-cy)/(h*.5));if(R(0,1)>(u-.74)*3.4)continue;
+  const pas=104,cc=new Map(),centre=(x,y)=>{const k=x+','+y;let c=cc.get(k);if(!c)cc.set(k,c=[(x+(y&1?.5:0))*pas+R(-36,36),y*pas*.8+R(-31,31)]);return c};for(let y=-1;y<h/pas/.8+2;y++)for(let x=-1;x<w/pas+2;x++){const[px,py]=centre(x,y),u=Math.hypot((px-cx)/(w*.5),(py-cy)/(h*.5));if(R(0,1)>(u-.56)*3)continue;
     const o=y&1?1:0,v=[[x+1,y],[x+o,y+1],[x+o-1,y+1],[x-1,y],[x+o-1,y-1],[x+o,y-1]].map(q=>centre(...q)),p=v.map((q,i)=>{const z=v[(i+1)%6],mx=(px+q[0]+z[0])/3,my=(py+q[1]+z[1])/3;return[px+(mx-px)*.93,py+(my-py)*.93]}).flatMap((q,i,l)=>{const z=l[(i+1)%6];return[q,[(q[0]*2+z[0])/3+R(-3,3),(q[1]*2+z[1])/3+R(-3,3)],[(q[0]+z[0]*2)/3+R(-3,3),(q[1]+z[1]*2)/3+R(-3,3)]]}),n=p.length;
     const tr=(ox,oy,e=1)=>{g.beginPath();p.forEach(([a,b],i)=>{const[c_,d_]=p[(i+1)%n],mx=(a+c_)/2,my=(b+d_)/2,f=(q,m)=>m+(q-m)*e;i?0:g.moveTo(f((p[n-1][0]+a)/2,px)+ox,f((p[n-1][1]+b)/2,py)+oy);g.quadraticCurveTo(f(a,px)+ox,f(b,py)+oy,f(mx,px)+ox,f(my,py)+oy)});g.closePath()};
     g.fillStyle='rgba(85,44,18,.5)';tr(3,7,1.03);g.fill();tr(0,0);const t=pioche(['#e3bd85','#d6ab72','#eccb96','#c99c66','#d9b48a']);g.fillStyle=t;g.fill();g.save();g.clip();for(let k=0;k<7;k++)blob(px+R(-45,45),py+R(-40,40),R(8,34),k%2?'rgba(255,245,215,.16)':'rgba(120,66,30,.12)');
@@ -43,7 +43,7 @@ const PS=58,texArene=toile((2*W+8)*PS|0,(2*H+8)*PS|0,(g,w,h)=>{const cx=w/2,cy=h
   for(let i=0;i<34;i++){const a=R(0,6.28),q=R(.62,1);for(let k=0;k<9;k++)blob(cx+Math.cos(a)*w*.47*q+R(-60,60),cy+Math.sin(a)*h*.45*q+R(-40,40),R(10,42),'rgba(116,138,48,.12)')}
   for(let i=0;i<400;i++){g.fillStyle=i%4?`rgba(100,55,22,${R(.1,.32)})`:'rgba(255,246,220,.4)';g.fillRect(R(0,w),R(0,h),R(2,6),R(2,4))}
   /* on voile le tout : le sol reste calme et les bonshommes ressortent */
-  g.globalAlpha=.42;g.fillStyle='#f3d9ab';g.fillRect(0,0,w,h);g.globalAlpha=1});
+  g.globalAlpha=.3;g.fillStyle='#f0d2a0';g.fillRect(0,0,w,h);g.globalAlpha=1});
 texArene.anisotropy=8;const matArene=matiere({map:texArene},7),solArene=new T.Mesh(new T.PlaneGeometry(2*W+8,2*H+8),matArene);solArene.rotation.x=-Math.PI/2;solArene.position.y=.012;solArene.receiveShadow=true;arene.add(solArene);
 
 /* tout ce qui est hors de l'arène : on le voit dans les menus, plus pendant la partie, où la map s'arrête au bord de l'écran */
@@ -70,7 +70,7 @@ function murDalles(l,x0,x1,z0,z1,haut=.75){let g=1;const L=x1-x0,P=z1-z0;for(con
 const flammes=[],matFlamme=['#ff7a1c','#ffd24a'].map(c=>new T.MeshBasicMaterial({color:c,toneMapped:false}));
 function torche(p,x,z,h=1.5){const m=pose([M(boyau([[0,0,0],[.04,h*.5,0],[0,h,0]],[.09,.07,.1],7,3,1,4),BOIS2),M(tube(.16,.09,.22,8),'#4a2f22',[0,h,0]),...[0,.07].map(k=>M(new T.TorusGeometry(.12,.025,5,10),LIEN,[0,h-.2-k,0],[1.57,0,0]))]),f=new T.Group();f.position.y=h+.12;matFlamme.forEach((q,k)=>{const c=new T.Mesh(new T.ConeGeometry(.17-k*.07,.62-k*.24,7),q);c.position.y=.26-k*.08;c.position.z=k*.05;f.add(c)});m.add(f);m.position.set(x,0,z);flammes.push(f);p.add(m)}
 /* une ombre douce posée au sol sous chaque chose, pour qu'elle ait du poids */
-const texOmbre=toile(128,128,(g)=>{const d=g.createRadialGradient(64,64,8,64,64,64);d.addColorStop(0,'rgba(60,26,10,.75)');d.addColorStop(.55,'rgba(60,26,10,.42)');d.addColorStop(1,'rgba(60,26,10,0)');g.fillStyle=d;g.fillRect(0,0,128,128)}),geoOmbre=new T.PlaneGeometry(2,2),matOmbre=new T.MeshBasicMaterial({map:texOmbre,transparent:true,depthWrite:false});
+const texOmbre=toile(128,128,(g)=>{const d=g.createRadialGradient(64,64,8,64,64,64);d.addColorStop(0,'rgba(74,30,12,.72)');d.addColorStop(.6,'rgba(74,30,12,.3)');d.addColorStop(1,'rgba(60,26,10,0)');g.fillStyle=d;g.fillRect(0,0,128,128)}),geoOmbre=new T.PlaneGeometry(2,2),matOmbre=new T.MeshBasicMaterial({map:texOmbre,transparent:true,depthWrite:false});
 function ombreSol(p,x,z,r,k=1){const m=new T.Mesh(geoOmbre,matOmbre);m.rotation.x=-Math.PI/2;m.position.set(x,.022,z);m.scale.set(r,r*k,1);m.renderOrder=1;p.add(m)}
 
 /* les grottes « SHOP » : une par coin, puis quatre de plus en haut et en bas quand on est plus de quatre. Chacune à l'image de son propriétaire */
@@ -79,6 +79,11 @@ function poseCoins(){for(const c of COINS){const{a,b}=c,s=Math.sign(a),coin=Math
 poseCoins();const coinsActifs=()=>COINS.slice(0,nbCoins);
 const texShop=toile(256,110,(g,w,h)=>{g.fillStyle='#d79a55';g.fillRect(0,0,w,h);g.strokeStyle='#8a5530';g.lineWidth=5;for(const y of[36,74]){g.beginPath();g.moveTo(0,y);g.bezierCurveTo(80,y-8,160,y+8,w,y);g.stroke()}});
 const panneaux=[];function peintShop(){const g=texShop.image.getContext('2d');g.font='82px Titre,Impact,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=14;g.lineJoin='round';g.strokeStyle='#2a1710';g.strokeText('SHOP',128,62);g.fillStyle='#fff3c4';g.fillText('SHOP',128,62);texShop.needsUpdate=true}
+/* le territoire de chacun : une peinture usée au sol devant sa grotte, à sa couleur */
+const texTerritoire=toile(512,512,g=>{g.translate(256,256);g.strokeStyle=g.fillStyle='#fff';g.lineCap='round';
+  for(const[r,e,n,plein]of[[236,15,30,.62],[204,30,17,.8],[166,9,34,.55]])for(let i=0;i<n;i++){const a=i/n*6.283;g.lineWidth=e*hasard(.75,1.1);g.beginPath();g.arc(0,0,r+hasard(-3,3),a,a+6.283/n*plein-e/r*.5);g.stroke()}
+  for(let i=0;i<12;i++){const a=i/12*6.283+.13,q=128;g.save();g.translate(Math.cos(a)*q,Math.sin(a)*q);g.rotate(a+Math.PI/2);g.scale(.5,.5);g.beginPath();g.ellipse(0,12,20,23,0,0,7);g.fill();for(const[b,h]of[[-.55,26],[-.18,33],[.18,31],[.52,24]]){g.save();g.rotate(b);g.beginPath();g.roundRect(-5,-h-8,10,h,5);g.fill();g.restore()}g.save();g.translate(18,10);g.rotate(1.1);g.beginPath();g.roundRect(-5,-24,10,26,5);g.fill();g.restore();g.restore()}
+  g.globalCompositeOperation='destination-out';for(let i=0;i<900;i++){g.globalAlpha=hasard(.2,.8);const a=hasard(6.28),q=hasard(90,256);g.beginPath();g.arc(Math.cos(a)*q,Math.sin(a)*q,hasard(1,7),0,7);g.fill()}});
 const NOIR_G=new T.MeshBasicMaterial({color:'#1a0e0a'});
 function roches(n){const i=n%4,l=[],[c,c2,m]=[['#b99b66','#a2834f','#d9bf86'],['#93916f','#7f7d5c','#86b33e'],['#a89a8c','#8f8275','#8dba45'],['#8d837c','#746a66','#b7aaa0'],['#b5735a','#99583f','#dba184'],['#6f8f96','#587780','#9fc4b0'],['#c7a24e','#a88438','#e6cd7d'],['#8a7396','#705b7d','#b9a2c4']][n],b=(w,h,d,p,r=[0,0,0],s=.75,cc)=>l.push(M(dalle(w,h,d,l.length*1.7+i*9,s,.2),cc||[l.length%2?c:c2,m],p,r));
   for(let k=0;k<9;k++){const a=-.25+k/8*3.64,h=1.9+Math.sin(k*2.1+i)*.45+(k>2&&k<6?.6:0);b(1.35,h,1.1,[Math.cos(a)*1.95,0,-Math.sin(a)*1.55-.1],[0,a+Math.PI/2,0])}
@@ -102,7 +107,8 @@ const grottes=COINS.map((c,n)=>{const i=n%4,g=new T.Group();g.position.set(c.x,0
   const pan=new T.Group();pan.position.set(0,i===3?4.3:i<2?2.7:3.3,i===3?1.5:i<2?1.5:.3);pan.rotation.x=-.8;const pl=new T.Mesh(lisse(new T.BoxGeometry(2.7,1.1,.16)),[0,0,0,0,1,0].map(k=>k?new T.MeshBasicMaterial({map:texShop}):toon({color:BOIS})));pl.castShadow=true;pan.add(pl,pose([...[-1,1].map(s=>M(tube(.06,.06,1.5,6),BOIS2,[s*1.15,-.1,-.1])),...[-1,1].map(s=>M(boule(.1,7,5),LIEN,[s*1.15,.35,.08]))]));g.add(pan);panneaux.push(pan);
   /* le slip du propriétaire sèche à côté, comme un drapeau */
   const cote=c.a>0?-1:1,mat_=pose([M(tube(.05,.07,3,6),BOIS,[0,1.5,0]),pic(OS,[0,2.9,0],[0,1,0],.35,.09)]);mat_.position.set(cote*3.1,0,c.b<0?-.6:-1.9);const f=new T.Mesh(new T.PlaneGeometry(1.2,.65),new T.MeshBasicMaterial({map:texSlip(n).clone(),side:T.DoubleSide}));f.material.map.repeat.set(.5,1);f.position.set(cote*.63,2.6,0);f.rotation.x=-.5;mat_.add(f);g.add(mat_);g.drapeau=f;
-  for(const s of[-1,1])torche(in_,s*2.05,1.75,1.25);ombreSol(g,0,0,4.2);
+  for(const s of[-1,1])torche(in_,s*2.05,1.75,1.25);ombreSol(g,0,0,3.3);
+  const ter=new T.Mesh(new T.PlaneGeometry(11,11),new T.MeshLambertMaterial({map:texTerritoire,color:melange(COULEURS[n],'#9a5a30',.35),transparent:true,opacity:.62,depthWrite:false}));ter.rotation.x=-Math.PI/2;ter.position.set(0,.018,0);ter.receiveShadow=true;g.add(ter);g.territoire=c=>ter.material.color.set(c?melange(c,'#9a5a30',.35):'#b07a48');
   neigeSur(g,new T.SphereGeometry(1.2,14,8,0,7,0,1.1),[0,2.3,-.7],[1.1,.7,.9]);arene.add(g);return g});
 
 /* l'arène suit le nombre de joueurs : la même jusqu'à quatre, un peu plus grande à cinq et six, encore plus à sept et huit */
@@ -131,7 +137,7 @@ function touffeHerbe(x,z,r){const n=Math.round(r*r*30),im=new T.InstancedMesh(br
 function planteDecor(){if(decor){arene.remove(decor);caps.splice(grottes.length);decor.traverse(o=>{if(o.geometry&&o.geometry!==brin_&&o.geometry!==geoOmbre)o.geometry.dispose()})}
   decor=new T.Group();arene.add(decor);obstacles=coinsActifs().map(c=>({x:c.x,z:c.z,r:2.45,dur:4,coin:c.coin}));herbes=[];
   const libre=(r,marge,bord=1.4)=>{for(let n=0;n<200;n++){const x=hasard(-W+r+bord,W-r-bord),z=hasard(-H+r+bord,H-r-bord);if(coinsActifs().some(c=>Math.hypot(c.sx-x,c.sz-z)<r+2.6))continue;if(Math.hypot(x,z)<r+1.6||obstacles.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+r+marge)||herbes.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+r+.3))continue;return{x,z}}return null};
-  const met=(m,p,r,dur,a=hasard(6))=>{if(!p)return;m.position.set(p.x,0,p.z);m.rotation.y=a;decor.add(m);ombreSol(decor,p.x,p.z,r*(dur<3?2.4:1.45));obstacles.push({x:p.x,z:p.z,r,dur})};
+  const met=(m,p,r,dur,a=hasard(6))=>{if(!p)return;m.position.set(p.x,0,p.z);m.rotation.y=a;decor.add(m);ombreSol(decor,p.x,p.z,r*(dur<3?1.7:1.22));obstacles.push({x:p.x,z:p.z,r,dur})};
   /* peu de choses, mais grosses : on les lit d'un coup d'œil */
   const plus=nbCoins>6?2:nbCoins>4?1:0;for(let k=0;k<3+plus;k++){const r=[2.35,2,1.75,2.1,1.8][k];met(rocher(r,k+hasard(9)|0),libre(r,3),r*.98,3)}
   for(let k=0;k<2+(plus>1);k++){const m=pilier(k+(hasard(9)|0));m.scale.set(1.75,1.35,1.75);const g=new T.Group();g.add(m);met(g,libre(1.5,3),1.5,3)}

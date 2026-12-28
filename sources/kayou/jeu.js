@@ -1,6 +1,7 @@
 /* LE JEU : les joueurs, les coups, les tirs, les morts qui font évoluer. */
 const etat={mode:'menu',t:0,compte:0,prochaineBete:10,fini:0,vitesse:1};
 const joueurs=[],tirs=[],objets=[],betes=[],textes=[];
+solVif=creeSol(scene);const nuagesSol=creeOmbresNuages(scene,{l:90,h:64});
 const enJeu=()=>etat.mode==='jeu'||etat.mode==='essai';
 const armeDe=j=>j.tmp?(RAMASSE[j.tmp]||ARMES[j.tmp.vol]):j.arme?armeNiv(j.niv):null;
 const cleArme=j=>j.tmp?(typeof j.tmp==='string'?j.tmp:ARMES[j.tmp.vol].nom):j.arme?armeNiv(j.niv).nom:'';
@@ -70,7 +71,7 @@ function frappe(j){if(j.cdm>0||j.roule>0)return;const a=armeDe(j);j.combo=etat.t
   if(eu&&j.tmp==='branche'&&--j.coups<=0){j.tmp=null;eclate(j.x,1,j.z,'#7a4a26',8);BRUIT.perce(j.x)}}
 function blesse(e,d,par,ang,pousse){if(e.pantin)return tapePantin(e,d,par,ang);if(par?.petit>0)d*=.55;if(seul())d=1;if(etat.mode==='essai')d=Math.max(0,Math.min(d,e.pv-1));if(e.etat!=='vivant'||e.inv>0||e.roule>0||etat.fini)return false;
   if(aPouv(e,'os')){BRUIT.cling(e.x);onomatopee('CLONG !',e.x,2.4,e.z,'#fff3d2',26,.7);etoile(e.x,1.3,e.z,'#fff3d2',1);eclate(e.x,1.2,e.z,'#efe4c6',8,5);e.vx+=Math.sin(ang)*pousse*.5;e.vz+=Math.cos(ang)*pousse*.5;e.inv=.25;if(--e.pouv.n<=0)otePouvoir(e);return true}
-  e.pv-=d;if(e.gele>0)e.gele=Math.min(e.gele,.25);if(par&&par.etat==='vivant'&&aPouv(par,'vampire')){par.pv=Math.min(par.pvMax,par.pv+(seul()?1:d*.6));eclate(par.x,1.6,par.z,'#ff5a7a',5,2,.16,.6)}etoile(e.x-Math.sin(ang)*.3,1.35,e.z-Math.cos(ang)*.3,PERSOS[e.i].couleur,.7+Math.min(.9,d/e.pvMax*1.6));if(d>e.pvMax*.18)etat.gel=Math.max(etat.gel||0,.02);e.vx+=Math.sin(ang)*pousse;e.vz+=Math.cos(ang)*pousse;e.flash=.14;e.calme=0;e.danse=null;e.charge=0;if(seul()){e.inv=.8;/* toucher quelqu'un rend un cœur */if(par&&par!==e&&par.etat==='vivant'&&par.pv<par.pvMax){par.pv=Math.min(par.pvMax,par.pv+1);onomatopee('+1 ♥',par.x,3.2,par.z,'#ff5a7a',28,1);bruit('pop',.6,1.5,{x:par.x})}}e.cache=false;e.etourdi=Math.max(e.etourdi,.08);secousse=Math.max(secousse,.05+d*.018);BRUIT.touche(e.x,d);vibre(e.ctrl,.3+d*.06);
+  e.pv-=d;if(e.gele>0)e.gele=Math.min(e.gele,.25);if(par&&par.etat==='vivant'&&aPouv(par,'vampire')){par.pv=Math.min(par.pvMax,par.pv+(seul()?1:d*.6));eclate(par.x,1.6,par.z,'#ff5a7a',5,2,.16,.6)}etoile(e.x-Math.sin(ang)*.3,1.35,e.z-Math.cos(ang)*.3,PERSOS[e.i].couleur,.7+Math.min(.9,d/e.pvMax*1.6));if(pousse>7&&!e.y)solVif?.marque(e.x+Math.sin(ang)*1.1,e.z+Math.cos(ang)*1.1,1.25,{type:1,a:ang-Math.PI/2,force:.42});if(d>e.pvMax*.18)etat.gel=Math.max(etat.gel||0,.02);e.vx+=Math.sin(ang)*pousse;e.vz+=Math.cos(ang)*pousse;e.flash=.14;e.calme=0;e.danse=null;e.charge=0;if(seul()){e.inv=.8;/* toucher quelqu'un rend un cœur */if(par&&par!==e&&par.etat==='vivant'&&par.pv<par.pvMax){par.pv=Math.min(par.pvMax,par.pv+1);onomatopee('+1 ♥',par.x,3.2,par.z,'#ff5a7a',28,1);bruit('pop',.6,1.5,{x:par.x})}}e.cache=false;e.etourdi=Math.max(e.etourdi,.08);secousse=Math.max(secousse,.05+d*.018);BRUIT.touche(e.x,d);vibre(e.ctrl,.3+d*.06);
   eclate(e.x,1.1,e.z,['#ffffff','#ffc93c',PERSOS[e.i].couleur],7+d|0,5);onomatopee(seul()||d>e.pvMax*.22?pioche(AIES):'-'+Math.max(1,Math.round(d/e.pvMax*100)),e.x+hasard(-.4,.4),2.2,e.z,d>5?'#ffc93c':'#fff',d>5?28:20,.65);if(par)par.touches++;
   const f=$('hud').children[e.i];if(f){f.classList.remove('aie');void f.offsetWidth;f.classList.add('aie')}
   if(e.pv<=.01)meurt(e,par,ang);return true}
@@ -234,7 +235,7 @@ function majHud(tout){const h=$('hud');if(tout){const n=joueurs.filter(j=>j.etat
   const s=SAISONS[saison.i],r=Math.ceil(SAISON_DUREE-saison.t),t=(r/60|0)+':'+String(r%60).padStart(2,'0');if($('saison').cle!==t+s.nom){$('saison').cle=t+s.nom;$('saison').firstElementChild.textContent=s.nom;$('saison').lastElementChild.textContent=t}}
 /* à plus de quatre, les fiches couvrent presque tout le bord : celle qui cache un joueur devient transparente */
 function degageFiches(){const l=joueurs.filter(j=>j.etat==='vivant'&&!j.cache).map(j=>[ecran(j.x,0,j.z),ecran(j.x,2.6,j.z)]);for(const f of $('hud').children){if(f.hidden)continue;const{left:x,top:y,width:w,height:h}=f.getBoundingClientRect();f.classList.toggle('claire',l.some(([p,t])=>p[0]>x-14&&p[0]<x+w+14&&p[1]>y&&t[1]<y+h))}}
-function dessine(dt=0){temps.value+=dt;if(etat.mode!=='pause')vitEffets(dt);vitSaison(dt||.001);vitGrains(dt);
+function dessine(dt=0){temps.value+=dt;if(etat.mode!=='pause')vitEffets(dt);nuagesSol.va(temps.value,.3-.14*saison.neige);vitSaison(dt||.001);vitGrains(dt);
   if(etat.mode==='jeu'||etat.mode==='pause'){secousse=Math.max(0,secousse-dt*1.3);const s=Math.min(.28,secousse*.6);{const dx=hasard(-s,s),dz=hasard(-s,s);cam.position.set(vueJeu.p.x+dx,vueJeu.p.y,vueJeu.p.z+dz);cam.lookAt(vueJeu.c.x+dx,0,vueJeu.c.z+dz)}cam.updateMatrixWorld()}
   for(const g of grottes){g.drapeau.rotation.y=Math.sin(temps.value*2.4+g.position.x)*.25}
   for(const j of joueurs){const v=enJeu()&&j.etat==='vivant'&&!j.cache;j.barre.hidden=!v;if(v){const[a,b]=ecran(j.x,j.y+3.1,j.z);j.barre.firstChild.style.background='';j.barre.style.transform=`translate(${a|0}px,${b|0}px)`;j.barre.firstChild.style.transform=`scaleX(${Math.max(0,j.pv/j.pvMax)})`}}
