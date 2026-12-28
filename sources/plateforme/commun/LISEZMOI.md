@@ -67,3 +67,13 @@ Humeurs : neutre, content, rire, colere, effort, concentre, peur, surpris, mal, 
 
 La longueur des jambes est `JAMBES` dans kayou/modeles.js (0.28 ; 0 rend les anciennes jambes). La taille totale ne change pas.
 Tests : `node plateforme/tests/visages.js`.
+
+## Paysages et sols vivants
+- `K.paysage.horizons(parent, plans)` : des reliefs en profondeur derrière la scène (forêt, canyon, volcans, sommets, sapins, ville...). Appeler `va` à chaque image, `jette` en partant. Le même module fournit `nuages`, `astre`, `rayons`, `nuee` et `ruban`.
+- `K.creeSol(scene, { n, duree, y })` : marques au sol réutilisées, sans rien créer en pleine partie. `marque(x, z, rayon, { type, a, couleur, force })`, type 0 pour un cratère, 1 pour une traînée.
+- `K.effets(scene).sol(options)` : active ces marques pour un jeu ; chaque choc marque alors le sol tout seul.
+- `K.ombresNuages(parent, options)` : ombres de nuages au ras du sol, avec `va(t, force)`.
+
+Propres à un jeu : la lumière de Cro-Paumés (`cro-paumes/src/scene.js`, calculée à demi-résolution), le sol de Cache Kayou (`cache-cache/vivant.js`), les terrains de Cro-Maçon (`cro-macons/src/terrains.js`) et l'habillage de Speed Dino (`speed-dino/src/habillage.js`).
+
+Règle de Cache Kayou : aucun effet ne passe devant la foule ni n'éclaire un personnage différemment d'un autre.
