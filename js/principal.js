@@ -23,6 +23,7 @@
   }
   let garde = { options: {}, tetes: [0, 1, 2, 3, 4, 5, 6, 7], noms: [], equipes: [], equipesOrdis: [], os: Array(8).fill(0), date: 0 };
   try { const g = JSON.parse(localStorage.getItem('kayou.soiree')); lireGarde(g); } catch { /* première visite */ }
+  { const o = garde.options?.['ptero-squad']; if (o && !o.jeu) o.vue = 'auto'; } // la vue automatique est arrivée avec le mode Battle
   const sauver = () => { garde.date = Date.now(); try { localStorage.setItem('kayou.soiree', JSON.stringify(garde)); } catch { /* gardé pour cette session */ } };
 
   /* ---------- Petits outils d'affichage ---------- */
@@ -110,11 +111,13 @@
   function changerOption(id, sens) {
     const o = optionsDe(jeu);
     if (id === 'robots') { const n = nbHumains(jeu), bas = minRobots(jeu), haut = jeu.max - n, e = haut - bas + 1; if (e > 1) o.robots = bas + (nbRobots(jeu) - bas + sens + e) % e; } else { const v = jeu.options.find((x) => x.id === id).valeurs, i = v.findIndex(([k]) => k === o[id]); o[id] = v[(i + sens + v.length) % v.length][0]; }
+    if (o.jeu === 'battle' && o.mode === 'ensemble') o.mode = id === 'mode' && sens < 0 ? 'solo' : id === 'mode' ? 'equipes:2' : 'solo'; // en Battle, il n'y a pas de camp commun
+    else if (id === 'jeu' && o.jeu === 'parcours' && o.mode === 'solo') o.mode = 'ensemble';
     son.jouer('bouge'); sauver(); if (jeu.variante?.cle === id) ouvrirFiche(JEUX.indexOf(jeu), true); else peindreOptions();
   }
   function peindreOptions() {
     const o = optionsDe(jeu), n = nbRobots(jeu), r = repartir(jeu), t = Array.from({ length: r.n }, (_, e) => r.gens.filter((x) => x.equipe === e).length);
-    $$('#fiche .option').forEach((b) => { const id = b.dataset.option; if (id) $('output', b).textContent = id === 'robots' ? (n || 'aucun') : jeu.options.find((x) => x.id === id).valeurs.find(([k]) => k === o[id])[1]; });
+    $$('#fiche .option').forEach((b) => { const id = b.dataset.option, si = jeu.options.find((x) => x.id === id)?.si; if (si) b.hidden = o[si[0]] !== si[1]; if (id) $('output', b).textContent = id === 'robots' ? (n || 'aucun') : jeu.options.find((x) => x.id === id).valeurs.find(([k]) => k === o[id])[1]; });
     const [cle, v, autres] = jeu.reglesSi || [], u = $('#fiche ul'); if (u) u.innerHTML = (cle && o[cle] === v ? autres : selon(jeu).regles).map((x) => `<li>${x}</li>`).join('');
     const b = $('#fiche [data-faire=equipes]'); if (b) { b.hidden = r.mode !== 'equipes'; $('output', b).textContent = t.length === 2 ? t.join(' contre ') : t.join(', '); if (b.hidden && vise === b) viser($('[data-defaut]', $('#fiche'))); }
     peindreEquipe(); if (panneau === 'equipes') peindreRepartition();
@@ -139,7 +142,7 @@
     const touche = (j, k) => { if (k.startsWith('signes:') && !jeu.touches) return pad ? '' : `<kbd>${SIGNES[j.source][+k[7]]}</kbd>`; const T = { ...TOUCHES[j.source], ...selon(jeu).touches?.[j.source] }; return `<kbd${cls.length > 1 ? ` style="box-shadow:inset 0 -4px ${COULEURS[j.place]}"` : ''}>${k === 'pause' ? 'Échap' : k === 'bastiers' ? `${T.bas} + ${T.tiers.split(' ')[0]}` : k === 'tierssecond' ? `${T.tiers}, ${T.second}` : k === 'monter' ? { 'clavier:1': 'Z', 'clavier:2': '↑', 'clavier:3': 'I', 'clavier:4': '8' }[j.source] : T[k]}</kbd>`; };
     const cmd = [['bouger', 'Bouger'], ...selon(jeu).commandes, ['pause', 'Pause']].map(([k, t]) => `<div><span>${t}</span><i>${pad ? glyphe(k) : ''}${(k === 'pause' ? cls.slice(0, 1) : cls).map((j) => touche(j, k)).join('')}</i></div>`).join('');
     $('#fiche').innerHTML = `<section class="plaque fiche-g"><canvas width="1056" height="660"></canvas><h2>${jeu.nom.replace('-', '-<br>').replace(' ', '<br>')}</h2><p class="duree">${jeu.min} à ${jeu.max} joueurs<br>${jeu.duree}</p><ul>${jeu.regles.map((x) => `<li>${x}</li>`).join('')}</ul></section>
-      <div class="fiche-d n${reglages.length}"><button type="button" class="pierre gros" data-nav data-defaut data-faire="lancer">C’est parti !</button>
+      <div class="fiche-d n${reglages.filter((x) => !x.si || optionsDe(jeu)[x.si[0]] === x.si[1]).length}"><button type="button" class="pierre gros" data-nav data-defaut data-faire="lancer">C’est parti !</button>
       <button type="button" class="pierre option" data-nav data-option="robots" data-faire="option" data-v="robots">Ordis <output></output></button>${reglages.map((o) => `<button type="button" class="pierre option" data-nav data-option="${o.id}" data-faire="option" data-v="${o.id}">${o.nom} <output></output></button>`).join('')}<button type="button" class="pierre option" data-nav data-faire="equipes" hidden>Équipes <output></output></button>
       <section class="pierre commandes${cls.length + pad > 2 ? ' serre' : ''}"><h3>Commandes</h3>${cmd}</section></div>
       <button type="button" class="pierre retour" data-nav data-faire="feu"><i class="tenir"></i><span>${pad ? `Garder ${glyphe('second')}` : `Garder <kbd>${TOUCHES[cls[0].source].second}</kbd>`} : retour</span></button><div class="equipe"></div>`;
@@ -243,7 +246,7 @@
     const rg = (e) => Math.min(...l.filter((x) => x.equipe === e).map((x) => x.rang ?? 9));
     for (const x of l) {
       const j = partie.liste[Number.isInteger(x.joueur) ? x.joueur : x.place]; if (!j || x.robot) continue;
-      let n; if (Number.isInteger(d.etoiles)) n = Math.max(1, d.etoiles); else if (eq.length) n = eq.length === 1 ? 2 : [3, 1][eq.filter((e) => rg(e) < rg(x.equipe)).length] ?? 0; else n = [3, 2, 1][(x.rang ?? x.place) - 1] ?? 0;
+      let n; if (partie.mode === 'ensemble' && Number.isInteger(d.etoiles)) n = Math.max(1, d.etoiles); else if (eq.length) n = eq.length === 1 ? 2 : [3, 1][eq.filter((e) => rg(e) < rg(x.equipe)).length] ?? 0; else n = [3, 2, 1][(x.rang ?? x.place) - 1] ?? 0;
       r.set(j, n);
     }
     return r;
