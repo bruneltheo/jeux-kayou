@@ -89,7 +89,7 @@ const JEUX = [
     ],
   },
   {
-    id: 'speed-dino', fichier: 'jeux/speed-dino.html?v=a7047e14', nom: 'Speed Dino', accroche: 'Fonce à dos de dino', centre: 262,
+    id: 'speed-dino', fichier: 'jeux/speed-dino.html?v=0d708b85', nom: 'Speed Dino', accroche: 'Fonce à dos de dino', centre: 262,
     min: 1, max: 8, duree: 'environ 5 min', tiers: 5,
     regles: ['Choisis ton dino : vitesse, accélération, maniabilité et force changent tout.', 'Croque les œufs pour avoir un objet, et sers-t’en contre les autres.', 'Un coup d’épaule vole l’objet d’un rival, ou donne de l’élan à un ami.'],
     commandes: [['action', 'Utiliser l’objet'], ['second', 'Coup d’épaule'], ['tiers', 'Garder en virage : déraper']],

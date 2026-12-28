@@ -11,7 +11,7 @@
  * Options, pour les essais : room (déjà obtenue), maintenant (horloge en ms). */
 function creerTelephones(options = {}) {
   const NB = 12, PREMIER = 100, MAX = 8; // boutons 0 à 11 d'une manette standard ; numéros loin de ceux du navigateur
-  const APPUI_MIN = 40, RELACHE_MIN = 30, SILENCE = 700, PARTI = 4500;
+  const APPUI_MIN = 40, RELACHE_MIN = 30, SILENCE = 700, PARTI = 8000;
   const maintenant = options.maintenant || (() => performance.now());
   const debut = Date.now(), liste = new Map(); // peer -> téléphone
   let room = null, etat = 'attente', message = {}, dernierLu = -1, dernierEnvoi = '', vus = null;
@@ -36,7 +36,8 @@ function creerTelephones(options = {}) {
     const b = t.pad.buttons[i]; b.pressed = b.touched = t.on[i]; b.value = t.on[i] ? 1 : 0;
   }
   function maj() {
-    if (!room) return; const n = maintenant(); if (n - dernierLu < 5) return; dernierLu = n;
+    if (!room) return; const n = maintenant(); if (n - dernierLu < 5) return;
+    const fige = n - dernierLu; if (fige > 300) for (const t of liste.values()) t.recu += fige; dernierLu = n; // page figée par un chargement : ce temps n'est pas le silence du téléphone
     const ici = new Set();
     for (const p of room.peers()) {
       const d = p.presence; if (p.sameTab || p.kind !== 'viewer' || !d || d.role !== 'manette') continue;
@@ -60,7 +61,7 @@ function creerTelephones(options = {}) {
   function envoyer() {
     const places = {}, echo = {};
     for (const [peer, t] of liste) { echo[peer] = t.q; const p = message.places?.[t.index]; if (p) places[peer] = p; }
-    const m = { role: document.visibilityState === 'hidden' ? 'cache' : 'jeux', debut, mode: message.mode || 'simple', titre: message.titre || '', noms: message.noms || {}, consigne: message.consigne || '', places, echo }, s = JSON.stringify(m);
+    const m = { role: document.visibilityState === 'hidden' ? 'cache' : 'jeux', debut, mode: message.mode || 'simple', titre: message.titre || '', noms: message.noms || {}, consigne: message.consigne || '', ecran: message.ecran || '', places, echo }, s = JSON.stringify(m);
     if (s === dernierEnvoi) return; dernierEnvoi = s; room.presence(m).catch(() => { dernierEnvoi = ''; });
   }
   const api = {

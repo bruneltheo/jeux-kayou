@@ -86,8 +86,9 @@ const LIAISON = (() => {
     function appeler() { essai = maintenant(); x?.close(); const k = x = p.connect(PREFIXE + code, { reliable: false, serialization: 'json' }); k.on('data', (d) => { if (k !== x || !d) return; direct = maintenant(); c.recu('hote', d); }); k.on('open', () => { if (k === x) c.dire(); }); }
     function brancher() { essai = maintenant(); const q = p = peer(); q.on('open', () => { if (q === p) appeler(); }); q.on('error', () => {}); }
     brancher();
+    let tour = maintenant();
     setInterval(() => {
-      const n = maintenant(); if (n - direct < 3500) return;
+      const n = maintenant(), fige = n - tour; tour = n; if (fige > 1200) { direct += fige; secours += fige; } if (n - direct < 3500) return; // téléphone figé par un chargement : on lui laisse le temps de lire
       if (n - secours > 5000) { c.oublier('hote'); dire(n - debut < 9000 ? 'Connexion…' : relais.marche() || p?.open ? 'Je ne trouve pas l’ordinateur. Garde Jeux Kayou ouvert dessus, ou scanne à nouveau son QR code.' : 'Ce réseau bloque la connexion. Essaie un autre Wi-Fi, ou la 4G.'); }
       if (n - essai > 9000) { if (!p.open || p.destroyed) { p.destroy(); brancher(); } else appeler(); }
     }, 300);

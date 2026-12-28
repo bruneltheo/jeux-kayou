@@ -284,7 +284,7 @@
   function parlerTelephones() {
     if (!liaison) return; if (!telephones.nombre && panneau !== 'telephone') return;
     const jouant = ecran === 'jeu' && !panneau, places = {}; for (const j of joueurs) { const m = /^pad:(1\d\d)$/.exec(j.source); if (m) places[m[1]] = { nom: nomDe(j), couleur: COULEURS[j.place], symbole: SYMBOLES[j.place], ...(page?.ecran && partie?.liste.includes(j) ? { ecran: page.ecran, vu: jouant && !!partie.lancee } : {}) }; }
-    telephones.dire({ mode: jouant && jeu.signes ? 'complet' : 'simple', titre: panneau === 'pause' ? 'Pause' : ecran === 'feu' ? 'Choisis un jeu' : jeu.nom, consigne: ecran === 'jeu' && panneau !== 'fin' && joueurs.every((j) => j.source) ? 'Partie en cours : tu joueras la prochaine' : 'Appuie sur A pour rejoindre', noms: nomsBoutons(), places });
+    telephones.dire({ mode: jouant && jeu.signes ? 'complet' : 'simple', titre: panneau === 'pause' ? 'Pause' : ecran === 'feu' ? 'Choisis un jeu' : jeu.nom, consigne: ecran === 'jeu' && panneau !== 'fin' && joueurs.every((j) => j.source) ? 'Partie en cours : tu joueras la prochaine' : 'Appuie sur A pour rejoindre', noms: nomsBoutons(), places, ecran: page?.ecran || '' });
     if (page?.ecran && partie?.lancee) partie.liste.forEach((j, i) => { const k = telephoneDe(j), v = k && telephones.pret(k); if (v && partie.prets.get(i) !== `${k}:${v}`) { partie.prets.set(i, `${k}:${v}`); envoyer('duTelephone', { joueur: i, m: { pret: 1 } }); } });
     const r = $('.relies'), n = telephones.nombre, t = n ? `${n} téléphone${n > 1 ? 's' : ''} relié${n > 1 ? 's' : ''}. Appuie sur A pour rejoindre.` : ''; if (r && r.textContent !== t) r.textContent = t;
   }
@@ -364,7 +364,8 @@
       if (j.vu > 0 && (j.vu -= dt) <= 0 && ecran === 'feu') peindrePlaces(); j.neuf = Math.max(0, (j.neuf || 0) - dt);
       if (j.source && !entrees.trouver(j.source)) perdre(j);
       if (!j.source && joueurs.includes(j)) {
-        j.absence += dt; const meme = /^Joy-Con (gauche|droit)$/.test(j.appareil) && j.absence < 3 && src.filter((s) => s.nom === j.appareil && !joueurDe(s.id)); if (meme && meme.length === 1) { reprendrePlace(meme[0]); continue; }
+        j.absence += dt; const revenu = /^pad:1\d\d$/.test(j.ancienne) && src.find((s) => s.id === j.ancienne && !joueurDe(s.id)); if (revenu) { reprendrePlace(revenu); continue; } // un téléphone garde son numéro : il reprend sa place tout seul
+        const meme = /^Joy-Con (gauche|droit)$/.test(j.appareil) && j.absence < 3 && src.filter((s) => s.nom === j.appareil && !joueurDe(s.id)); if (meme && meme.length === 1) { reprendrePlace(meme[0]); continue; }
         if (ecran === 'feu' && !panneau && j.absence > 45) partir(j);
       }
       const s = j.source && entrees.trouver(j.source); if (attente.has(j.place) && (!s || !(s.action || s.second || s.tiers || s.pause))) attente.delete(j.place);

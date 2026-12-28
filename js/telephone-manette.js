@@ -125,7 +125,7 @@ function creerManetteTactile(racine, options = {}) {
     hote = l[0] || null; seul.hidden = !!hote; if (!hote) { return; }
     const moi = room.peers().find((p) => p.sameTab)?.peer, d = hote.presence, complet = d.mode === 'complet', place = d.places?.[moi];
     m.classList.toggle('complet', complet); m.classList.toggle('simple', !complet);
-    montrerCadre(String(place?.ecran || ''), !!place?.vu);
+    montrerCadre(String(place?.ecran || (cadre && d.ecran === cadre.page ? d.ecran : '')), !!place?.vu); // une coupure cache la vue du jeu sans la recharger
     const noms = d.noms || {}; for (const x of touches) { const s = x.e.querySelector('small'), v = String(noms[x.i] || '').slice(0, 26); if (s.textContent !== v) s.textContent = v; }
     m.querySelector('[data-i="5"] b').textContent = complet ? 'R1' : 'Gâchette';
     const couleur = /^#[0-9a-f]{6}$/i.test(place?.couleur) ? place.couleur : '#c4552b'; m.style.setProperty('--c', couleur);
