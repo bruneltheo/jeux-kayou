@@ -16,5 +16,5 @@ html,body{margin:0;height:100%%;overflow:hidden;background:#2a1710}canvas{displa
 </script>
 <script>
 %s
-</script></body></html>'''%(polices,'\n'.join(c(f) for f in ['three.js','kayou3d.js']),'\n'.join(r(f) for f in ['manettes.js','monde.js','haut.js','dessin.js','dinos3d.js','scene3d.js','son.js','main.js']))
+</script></body></html>'''%(polices,'\n'.join(c(f) for f in ['three.js','kayou3d.js']),'\n'.join(r(f) for f in ['manettes.js','monde.js','haut.js','dessin.js','dinos3d.js','profondeur.js','scene3d.js','son.js','main.js']))
 open('gare-au-troupeau.html','w',encoding='utf8').write(h);print(len(h))

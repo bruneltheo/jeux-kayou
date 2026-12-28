@@ -3,22 +3,27 @@
    la caméra regarde droit devant, un peu en hauteur, et l'image est décalée vers le bas pour montrer le sol. */
 const U = 42, RECUL = 40, HAUTEUR_CAM = 8.5, DUREE_BIOME = 32, FONDU = 3.5;
 const BIOMES = [
-  { nom: 'La jungle', sol: '#aeb25c', piste: '#ecd6a4', ciel: '#a9dccf', haut: '#4fa3a8', soleil: '#fff1d6', force: 3.6, forceCiel: 1.35, astre: ['#fff3c4', 0.62, 13.5], part: 'pollen',
+  { nom: 'La jungle', relief: 'foret', horizon: '#2f6b45', ombre: '#12301f', nuages: 0.9, rayons: 0.2,
+    sol: '#96a84a', piste: '#ecd6a4', ciel: '#a9dccf', haut: '#3f93a8', soleil: '#fff1d6', force: 3.6, forceCiel: 1.35, astre: ['#fff3c4', 0.62, 13.5], part: 'pollen',
     pres: ['fougere', 'rocher', 'fougere', 'fleurs', 'crosse', 'agave', 'fougere', 'oeufs'], moyen: ['arbre', 'palmier', 'arbre', 'palmier', 'mesa'], loin: ['mesa', 'arbreLoin'], avant: ['herbe', 'fleurs', 'herbe'], geants: true, vert: ['#4f8f3a', '#6fae3c', '#98c84a'] },
-  { nom: 'La vallée des géants', sol: '#dca863', piste: '#f3dcae', ciel: '#ffd49a', haut: '#e58a55', soleil: '#ffe0b0', force: 3.7, forceCiel: 1.25, astre: ['#fff0b8', 0.3, 11], part: 'pollen',
+  { nom: 'La vallée des géants', relief: 'canyon', horizon: '#a8502f', ombre: '#4a2114', nuages: 0.75, rayons: 0.1, herbe: 0.6,
+    sol: '#dca863', piste: '#f3dcae', ciel: '#ffd49a', haut: '#e58a55', soleil: '#ffe0b0', force: 3.7, forceCiel: 1.25, astre: ['#fff0b8', 0.3, 11], part: 'pollen',
     pres: ['cactus', 'rocher', 'cotes', 'agave', 'crane', 'buisson', 'herbe'], moyen: ['mesa', 'pilier', 'arche', 'mesa', 'cactus'], loin: ['mesa', 'mesa', 'arche'], avant: ['herbe', 'caillou', 'buisson'], geants: true, vert: ['#7d8f3a', '#a5a548', '#c9c063'] },
-  { nom: 'Les terres de lave', sol: '#7c4f45', piste: '#c39a80', ciel: '#f08a55', haut: '#6d2f42', soleil: '#ffc9a0', force: 3.3, forceCiel: 1.1, volcan: true, part: 'braise',
+  { nom: 'Les terres de lave', relief: 'volcans', horizon: '#3c1c28', ombre: '#1c0d12', nuages: 0.4, herbe: 0.25,
+    sol: '#7c4f45', piste: '#c39a80', ciel: '#f08a55', haut: '#6d2f42', soleil: '#ffc9a0', force: 3.3, forceCiel: 1.1, volcan: true, part: 'braise',
     pres: ['mort', 'basalte', 'lave', 'cotes', 'rocherNoir', 'crane'], moyen: ['basalte', 'mort', 'rocherNoir', 'basalte'], loin: ['basalte', 'mesaNoire'], avant: ['caillou', 'lave'], vert: ['#7a4a38', '#8f5a3e', '#a86e48'] },
-  { nom: 'La grotte aux champignons', sol: '#6d8f93', piste: '#b9cdc0', ciel: '#3d7480', haut: '#1b3b4c', soleil: '#d5f2ff', force: 2.9, forceCiel: 1.25, part: 'spore', grotte: true,
+  { nom: 'La grotte aux champignons', relief: 'grotte', horizon: '#173a48', ombre: '#0a1c26', rayons: 0.16, herbe: 0.7,
+    sol: '#6d8f93', piste: '#b9cdc0', ciel: '#3d7480', haut: '#1b3b4c', soleil: '#d5f2ff', force: 2.9, forceCiel: 1.25, part: 'spore', grotte: true,
     pres: ['champi', 'crosse', 'cristal', 'champi', 'oeufs', 'champi'], moyen: ['stalagmite', 'champi', 'stalactite', 'champi', 'stalagmite'], loin: ['stalagmite', 'stalactite'], avant: ['cristal', 'caillou', 'petitChampi'], vert: ['#3f8f86', '#56b0a0', '#8ad8bf'] },
-  { nom: 'La nuit d’orage', sol: '#66875f', piste: '#aeb193', ciel: '#4a6b7a', haut: '#1b2c3c', soleil: '#cfe0ff', force: 2.6, forceCiel: 1.2, part: 'pluie', orage: true,
+  { nom: 'La nuit d’orage', relief: 'foret', horizon: '#14283a', ombre: '#0a1620', nuages: 0.55,
+    sol: '#66875f', piste: '#aeb193', ciel: '#4a6b7a', haut: '#1b2c3c', soleil: '#cfe0ff', force: 2.6, forceCiel: 1.2, part: 'pluie', orage: true,
     pres: ['torche', 'fougere', 'totem', 'rocher', 'torche', 'buisson', 'fougere'], moyen: ['palmier', 'arbre', 'totem', 'mort', 'arbre'], loin: ['mesa', 'arbreLoin'], avant: ['herbe', 'caillou'], geants: true, vert: ['#3c7348', '#518b4e', '#74a85c'] }
 ];
 const biomes = t => { const n = BIOMES.length, i = Math.floor(t / DUREE_BIOME), r = t - i * DUREE_BIOME, k = borne((r - DUREE_BIOME + FONDU) / FONDU, 0, 1); return [i % n, (i + 1) % n, k]; };
 
 const Vue = (() => {
   const K = Kayou3D, { T, M, G, pose, boule, boyau, pic, tour, tube, cone, dalle: pave, caillasse, bruitR, lueur, OS: OSK } = K;
-  let w, fx, sol, piste, astre, lueurCiel, volcan, geants = [], parts, partA, partB, eclairT = 0, actif = false, calme = false, cadre = -1, visee = 745, camX = 0, haut = false, profondeur = 0, formes = [], secoue = 0, tempsCam = 0, dernierBiome = -1;
+  let w, fx, profond, sol, piste, astre, lueurCiel, volcan, geants = [], parts, partA, partB, eclairT = 0, actif = false, calme = false, cadre = -1, visee = 745, camX = 0, haut = false, profondeur = 0, formes = [], secoue = 0, tempsCam = 0, dernierBiome = -1;
   const c1 = new T.Color(), c2 = new T.Color(), couleur = (a, b, k) => c1.set(a).lerp(c2.set(b), k), h = (n, a = 0, b = 1) => a + bruitR(n) * (b - a);
 
   /* ---------- Les éléments du décor : v est le vert du lieu, g la graine ---------- */
@@ -41,7 +46,7 @@ const Vue = (() => {
     stalactite: g => [0, 1, 2, 3].map(k => { const H = h(g + k, 3, 8); return M(K.secoue(new T.ConeGeometry(h(g + k + 5, 0.9, 1.7), H, 9, 5), (x, y, z, n) => [x * h(n + g, 0.8, 1.2), y, z * h(n + g + 2, 0.8, 1.2)]), ['#4a7480', '#7fa9ab'], [(k - 1.5) * 2.2, 18.5 - H / 2, 0], [Math.PI, 0, 0]); }),
     palmier: (g, v) => { const H = h(g, 4.5, 7.5), b = h(g + 1, -0.9, 0.9), l = [M(boyau([[0, 0, 0], [b * 0.2, H * 0.45, 0], [b, H, 0]], [0.44, 0.27, 0.24], 9, 5, 1, 4), '#8a5a36')]; for (let k = 1; k < 7; k++) l.push(M(new T.TorusGeometry(0.34 - k * 0.012, 0.055, 5, 10), '#6b4427', [b * (k / 7) ** 1.6, H * k / 7, 0], [1.57, 0, 0])); for (let k = 0; k < 12; k++) l.push(feuille(v[k % 3], [b, H, 0], k * 2.4 + g, h(g + k, 2.2, 3.2), 0.32, 0.72, k < 5 ? 0.6 : 0.38)); for (let k = 0; k < 3; k++) l.push(M(boule(0.24, 9, 7), '#6b4427', [b + Math.cos(k * 2.1) * 0.3, H - 0.2, Math.sin(k * 2.1) * 0.3])); return l; },
     arbre: (g, v) => { const H = h(g, 4.2, 7), b = h(g + 1, -0.8, 0.8), l = [M(boyau([[0, 0, 0], [0, H * 0.4, 0], [b, H, 0]], [0.62, 0.34, 0.26], 10, 4, 1, 4), '#7c4f33')]; for (const s of [-1, 1]) l.push(M(boyau([[s * 0.9, 0, 0.3], [s * 0.35, 0.35, 0.1], [0, 1.1, 0]], [0.12, 0.2, 0.22], 7, 3, 1, 4), '#7c4f33'), M(boyau([[b * 0.4, H * 0.55, 0], [b + s * 0.9, H * 0.82, 0.2], [b + s * 1.7, H * 0.95, 0.2]], [0.2, 0.15, 0.1], 7, 3, 1, 4), '#7c4f33')); for (const [x, y, z, r, q] of [[0, 0.35, 0, 2.1, 1], [-1.8, -0.15, 0.3, 1.35, 0], [1.8, 0, 0.2, 1.45, 0], [0.5, 1.05, -0.2, 1.3, 2]]) l.push(M(G(0, caillasse(r, g + q + x, 2, 0.12)), [v[q], K.melange(v[q], '#fff3b0', 0.25)], [b + x, H + y, z], [0, g, 0], [1.12, 0.52, 1])); return l; },
-    arbreLoin: (g, v) => [0, 1, 2].flatMap(k => { const H = h(g + k, 6, 11), x = (k - 1) * 5; return [M(tube(0.35, 0.6, H, 7), '#7c4f33', [x, H / 2, 0]), M(G(0, caillasse(3.2, g + k, 1, 0.14)), [v[k % 2], v[2]], [x, H, 0], [0, k, 0], [1.2, 0.5, 1])]; }),
+    arbreLoin: (g, v) => [0, 1, 2].flatMap(k => { const H = h(g + k, 6, 11), x = (k - 1) * 5; return [M(tube(0.35, 0.6, H, 7), '#7c4f33', [x, H / 2, 0]), ...[[0, 0, 0, 2.6], [-2.1, -0.7, 0.4, 1.7], [2.2, -0.5, 0.3, 1.8], [0.4, 1.1, -0.2, 1.8]].map(([a, y, z, r], q) => M(G(0, caillasse(r, g + k * 5 + q, 2, 0.13)), [v[(k + q) % 2], v[2]], [x + a, H + y, z], [0, k + q, 0], [1.15, 0.56, 1]))]; }),
     mesa: g => K.mesa(0, 0, h(g, 2, 3.2), h(g + 1, 3.4, 6.5), g), mesaNoire: g => K.mesa(0, 0, h(g, 2, 3.2), h(g + 1, 3.4, 6.5), g, ['#6b444a', '#553439', '#7c5250'], '#8f625c', '#7a5048'),
     arche: g => { const c = ['#b5653a', '#e0a870'], l = []; for (let k = 0; k <= 10; k++) { const a = Math.PI * k / 10, x = -Math.cos(a) * 3.2, y = Math.sin(a) * 4.6; l.push(M(caillasse(k === 5 ? 1.15 : 1.35 - Math.sin(a) * 0.25, g + k, 1, 0.22), c, [x, y, h(g + k, -0.2, 0.2)], [k, g, 0])); } l.push(M(pave(3, 0.9, 2, g, 0.8), c, [-3.2, 0, 0]), M(pave(2.8, 0.8, 2, g + 1, 0.8), c, [3.2, 0, 0])); return l; },
     totem: g => { const l = []; [[1.7, 1.7, 0], [1.45, 1.5, 1.6], [1.2, 1.2, 3]].forEach(([L, H, y], k) => { l.push(M(pave(L, H, L * 0.85, g + k, 0.88, 0.1), ['#8f8a7c', '#bdb6a0'], [0, y, 0])); for (const s of [-1, 1]) l.push(M(boule(0.17 * L, 9, 7), k === 1 ? '#ffc93c' : '#2a1710', [s * L * 0.23, y + H * 0.62, L * 0.38], [0, 0, 0], [1, 1, 0.5], 0)); l.push(M(new T.BoxGeometry(L * 0.5, 0.13, 0.2), '#2a1710', [0, y + H * 0.28, L * 0.38], [0, 0, 0], 1, 0), M(pave(0.26 * L, 0.36, 0.3, g, 0.7, 0.04), ['#8f8a7c', '#bdb6a0'], [0, y + H * 0.34, L * 0.42])); }); return l; },
@@ -58,7 +63,7 @@ const Vue = (() => {
     modeles.set(cle, m); return m;
   }
   /* Rangées du décor : largeur d'un morceau, nombre d'éléments, profondeur mini et maxi, taille */
-  const RANGEES = [{ nom: 'pres', l: 9, n: 3, z: [-7.5, -3.4], e: [0.8, 1.15], ombre: true }, { nom: 'moyen', l: 17, n: 3, z: [-27, -12], e: [0.95, 1.4], ombre: true }, { nom: 'loin', l: 34, n: 2, z: [-85, -45], e: [2, 3.4] }, { nom: 'avant', l: 12, n: 2, z: [3.6, 6.2], e: [0.6, 0.85], ombre: true }];
+  const RANGEES = [{ nom: 'pres', l: 9, n: 3, z: [-7.5, -3.4], e: [0.8, 1.15], ombre: true }, { nom: 'moyen', l: 17, n: 3, z: [-27, -12], e: [0.95, 1.4], ombre: true }, { nom: 'loin', l: 34, n: 2, z: [-53, -44], e: [1.5, 2.5] }, { nom: 'avant', l: 12, n: 2, z: [3.6, 6.2], e: [0.6, 0.85], ombre: true }];
   /* Vu du haut : la piste occupe le milieu, le décor borde les deux côtés, rien de grand ne passe devant les joueurs */
   const RANGEES_HAUT = [{ nom: 'pres', l: 9, n: 3, z: [-10.6, -8.6], e: [0.75, 1], ombre: true }, { nom: 'moyen', l: 13, n: 2, z: [-17, -13], e: [0.7, 0.95], ombre: true }, { nom: 'pres', l: 8, n: 3, z: [9.2, 10.6], e: [0.6, 0.85], ombre: true }, { nom: 'sol', l: 7, n: 3, z: [-6.6, 6.6], e: [0.35, 0.55] }];
   const elements = (b, nom) => nom === 'sol' ? ['caillou'] : BIOMES[b][nom].filter(n => !haut || (n !== 'stalactite' && n !== 'arche'));
@@ -73,16 +78,23 @@ const Vue = (() => {
   function vider() { for (const m of morceaux.values()) w.scene.remove(m); morceaux.clear(); graine = Math.floor(Math.random() * 1000); }
 
   function brachio() { const c = '#7f9a6a', cc = '#5f7a55'; K.GENRES.set(c, 2); const l = [M(boyau([[-7, 5.4, 0], [-4, 6.4, 0], [0, 7.2, 0], [3, 7.6, 0], [5, 9.5, 0], [6.2, 13.5, 0], [6.9, 16.8, 0]], [0.1, 1, 2.5, 2.1, 1.1, 0.75, 0.55], 14, 4), c), M(boyau([[6.4, 17.1, 0], [7.6, 17.4, 0], [9, 16.9, 0]], [0.6, 0.85, 0.42], 12, 3), c), ...K.oeil(1, 0, 0, 0, 0.01)]; for (const s of [-1, 1]) l.push(M(boule(0.34, 9, 7), '#fffdf2', [7.4, 18, s * 0.62]), M(boule(0.16, 7, 5), '#160c08', [7.6, 18.05, s * 0.9])); for (const [x, z] of [[-1.6, 1.1], [2.6, 1.1], [-0.9, -1.1], [3.2, -1.1]]) l.push(M(tube(0.72, 0.85, 6.4, 9), z > 0 ? c : cc, [x, 3.2, z])); return pose(l, { trait: K.TRAIT_GROS, ombre: false }); }
+  /* Le sol n'est pas uni : grandes taches et bord de piste plus sombre pour l'herbe, ornières et bords tassés pour la piste */
+  function terre(quoi) {
+    const m = K.matiere({ color: BIOMES[0][quoi] }, 7), avant = m.onBeforeCompile;
+    const code = quoi === 'sol' ? 'float t=fb(vec3(vPo.x*.11,2.,vPo.z*.2)),u=fb(vec3(vPo.x*.8,5.,vPo.z*1.3)),d=abs(vPo.z-.2)-2.4;diffuseColor.rgb*=mix(.7,1.14,smoothstep(.32,.68,t))*(.86+.26*u)*mix(.74,1.,smoothstep(0.,1.5,d+u*.8));'
+      : 'float u=fb(vec3(vPo.x*.7,9.,vPo.z*2.2)),o=abs(abs(vPo.z-.2)-1.05),d=2.5-abs(vPo.z-.2);diffuseColor.rgb*=mix(.8,1.,smoothstep(.05,.5,o+u*.35))*mix(.72,1.,smoothstep(0.,.8,d+u*.4))*(.9+.18*u);';
+    m.onBeforeCompile = (s, r) => { avant(s, r); s.fragmentShader = s.fragmentShader.replace('#include <alphamap_fragment>', `#include <alphamap_fragment>\n{${code}}`); }; m.customProgramCacheKey = () => 'dino-squive-' + quoi; return m;
+  }
   function construire(canvas) {
     w = K.monde({ canvas, qualite: 'auto', ombres: 27, fond: BIOMES[0].ciel }); fx = K.effets(w.scene); w.cam.near = 5; w.cam.far = 260;
-    sol = new T.Mesh(new T.PlaneGeometry(340, 240), K.matiere({ color: BIOMES[0].sol }, 7)); sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; w.scene.add(sol);
-    piste = new T.Mesh(bandeDePiste(), K.matiere({ color: BIOMES[0].piste }, 7)); piste.receiveShadow = true; w.scene.add(piste); formes = [piste.geometry, bandeDePiste(-8.5, 8.4)];
+    sol = new T.Mesh(new T.PlaneGeometry(340, 240), terre('sol')); sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; w.scene.add(sol);
+    piste = new T.Mesh(bandeDePiste(), terre('piste')); piste.receiveShadow = true; w.scene.add(piste); formes = [piste.geometry, bandeDePiste(-8.5, 8.4)];
     const ciel = K.toile(4, 128, (g, l, H) => { const d = g.createLinearGradient(0, 0, 0, H); d.addColorStop(0, 'rgba(255,255,255,1)'); d.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = d; g.fillRect(0, 0, l, H); });
     lueurCiel = new T.Mesh(new T.PlaneGeometry(300, 75), new T.MeshBasicMaterial({ map: ciel, transparent: true, depthWrite: false, fog: false })); lueurCiel.position.z = -200; w.scene.add(lueurCiel);
     astre = new T.Group(); for (const [r, o] of [[1, 1], [1.35, 0.35], [1.9, 0.18]]) { const m = new T.Mesh(new T.CircleGeometry(7.5 * r, 40), new T.MeshBasicMaterial({ color: '#fff3c4', transparent: true, opacity: o, depthWrite: false, fog: false, toneMapped: false })); m.position.z = -r * 0.1; astre.add(m); } w.scene.add(astre);
     volcan = new T.Group(); volcan.add(pose([M(K.secoue(new T.CylinderGeometry(9, 42, 44, 22, 8), (x, y, z, n) => { const k = h(n, 0.92, 1.1); return [x * k, y + 20 + (y > 21 ? h(n, -2, 2) : 0), z * k]; }), ['#6b3b42', '#8a4d48'])], { trait: K.TRAIT_GROS, ombre: false })); for (const [a, L, e] of [[-0.35, 34, 2.2], [0.2, 40, 3], [0.62, 26, 1.8]]) { const q = [0, 0.3, 0.65, 1].map((u, k) => { const y = 41 - L * u, r = 9 + 33 * (1 - (y + 2) / 44) + 0.8; return [Math.sin(a + Math.sin(k * 2) * 0.07) * r, y, Math.cos(a) * r]; }), m = new T.Mesh(boyau(q, [e * 0.7, e * 0.8, e * 0.6, 0.1], 8, 6), new T.MeshBasicMaterial({ color: '#ff8a2c', toneMapped: false, fog: false })); volcan.add(m); } volcan.traverse(o => { if (o.isMesh) o.frustumCulled = false; }); w.scene.add(volcan);
     for (let i = 0; i < 2; i++) { const g = brachio(); g.scale.setScalar(i ? 1.25 : 0.95); w.scene.add(g); geants.push(g); }
-    parts = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.85 }), 90); parts.frustumCulled = false; w.scene.add(parts); actif = true;
+    profond = creerProfondeur(w, BIOMES); parts = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.85 }), 90); parts.frustumCulled = false; w.scene.add(parts); actif = true;
   }
   /* La piste de course : une bande de terre claire aux bords irréguliers, qui boucle tous les 40 pas */
   function bandeDePiste(g0 = -2.3, g1 = 2.7) { const n = 480, pos = [], idx = [], q = (x, s) => Math.sin(x * 0.157 * 3 + s) * 0.28 + Math.sin(x * 0.157 * 7 + s * 2) * 0.16; for (let i = 0; i <= n; i++) { const x = i * 0.25 - 60; pos.push(x, 0.012, g0 + q(x, 1), x, 0.012, g1 + q(x, 4)); if (i < n) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
@@ -103,6 +115,7 @@ const Vue = (() => {
     }
     const au = haut ? (j.gesteT > 0 ? Math.atan2(j.dx, j.dz) : cap) : j.dir < 0 && (j.gesteT > 0) ? -PROFIL : PROFIL, tp = o.T - (o.poses[j.no] || -9), et = j.sol && tp < 0.16 ? -0.2 * Math.sin(tp / 0.16 * Math.PI) : 0, y = j.h / U, s = j.sens || -1; let ex = 1 - et * 0.6, ey = 1 + et;
     if (j.chute) p.joue('tombe', dt, { q: 0.9 }); else if (j.terre > 0) p.joue('tombe', dt, { q: 1 }); else if (j.sonne > 0) p.joue('assomme', dt); else if (j.gesteT > 0) p.joue(j.geste === 'pousse' ? 'pousse' : 'lance', dt, { v: 5, q: 1 - j.gesteT / 0.25, fondu: 0.04 }); else if (j.baisse) p.joue('accroupi', dt, { v: 5.5, fondu: 0.05 }); else if (j.sol) p.joue('court', dt, { v: 6 + o.vitesse }); else p.joue('saut', dt, { q: borne(0.5 - j.vh / 2200, 0, 1), fondu: 0.06 });
+    if (j.sol && !j.chute && !j.baisse && dt) { const n = Math.floor(p.pas / Math.PI); if (n !== p.foulee) { p.foulee = n; if (p.pose === 'court' && w.qualite < 2) fx.poussiere(X(j.x) - 0.45, z + 0.15); } }
     if (j.geste === 'pousse' && j.gesteT > 0) { const q = Math.sin((1 - j.gesteT / 0.25) * Math.PI); p.corps.position.z += q * 0.75; ex *= 1 + q * 0.1; }
     if (j.ecrase > 0) { ey *= 0.5; ex *= 1.35; } if (j.enclume > 0) ey *= 0.9;
     poserPerso(p, X(j.x), y, z, j.chute || j.terre > 0 ? (haut ? Math.atan2(-(j.fx ?? -1), -(j.fz || 0)) : s < 0 ? PROFIL : -PROFIL) : au, 0.92, ex, ey);
@@ -128,9 +141,15 @@ const Vue = (() => {
       else b.anime(dt, { v: a.type === 'tricera' ? 0.9 : 1.5, gueule: a.type === 'compso' ? 0.35 : 0 });
     }
   }
+  /* Chaque pas du T-Rex soulève la terre et secoue un peu l'image, d'autant plus qu'il est près */
+  let rexPied = 0, tremble = 0;
+  function pasDuRex(c, dt, T0) {
+    const n = Math.floor(T0 * 6 / Math.PI), pres = c.rex * (0.45 + (c.faim || 0) * 0.55); if (n === rexPied || !dt) return; rexPied = n; if (pres < 0.3) return;
+    const x = rex.position.x + (n % 2 ? 0.9 : -0.6), z = rex.position.z + (n % 2 ? 1.1 : -0.8); fx.eclate(x, 0.2, z, ['#D9CDB4', '#A79A86', '#EFE6D0'], 7, 4.5, 0.22, 0.55, 0.5); for (let k = 0; k < 3; k++) fx.poussiere(x + k * 0.7 - 0.7, z + 0.3); if (!calme) tremble = Math.max(tremble, 0.13 * pres);
+  }
   let rex; function leRex(c, dt, T0) {
     if (c.rex < 0) { if (rex) rex.visible = false; return; } if (!rex) rex = creerBete('rex'); rex.visible = true; const mord = c.morsure > 0, faim = c.faim || 0;
-    rex.position.set(X((haut ? -70 : -190) - (1 - c.rex) * 420 + faim * 46 + (mord ? 62 : 0)), Math.abs(Math.sin(T0 * 6)) * 0.12, haut ? c.rexZ / U : -1.6); rex.rotation.set(mord ? 0.16 : 0, haut ? Math.PI / 2 : PROFIL + 0.16, 0); rex.anime(dt, { v: 1.1, gueule: mord ? 0 : faim > 0.45 ? 1 : 0.25 + Math.sin(T0 * 3) * 0.2 });
+    rex.position.set(X((haut ? -70 : -140) - (1 - c.rex) * 420 + faim * 46 + (mord ? 62 : 0)), Math.abs(Math.sin(T0 * 6)) * 0.12, haut ? c.rexZ / U : -1.6); rex.rotation.set(mord ? 0.16 : 0, haut ? Math.PI / 2 : PROFIL + 0.16, 0); pasDuRex(c, dt, T0); rex.anime(dt, { v: 1.1, gueule: mord ? 0 : faim > 0.45 ? 1 : 0.25 + Math.sin(T0 * 3) * 0.2 });
   }
 
   /* ---------- Caisses et os ---------- */
@@ -146,9 +165,9 @@ const Vue = (() => {
   function ambiance(t, T0, dt, eruption) {
     const [a, b, k] = biomes(t), A = BIOMES[a], B = BIOMES[b], m = (x, y) => x + (y - x) * k; if (a !== dernierBiome) dernierBiome = a;
     let eclair = 0; if ((A.orage && k < 0.5) && !calme && !sansEclairs) { const u = (T0 % 7) / 7 * 7; eclair = u < 0.09 || (u > 0.17 && u < 0.24) ? 1 : 0; }
-    w.scene.background.copy(couleur(A.ciel, B.ciel, k)); if (!w.scene.fog) w.scene.fog = new T.Fog('#fff', 52, 190); w.scene.fog.color.copy(c1); if (eruption) w.scene.background.lerp(c2.set('#ff9a5a'), 0.25);
+    w.scene.background.copy(couleur(A.ciel, B.ciel, k)); if (!w.scene.fog) w.scene.fog = new T.Fog('#fff', 46, 165); w.scene.fog.color.copy(c1); if (eruption) w.scene.background.lerp(c2.set('#ff9a5a'), 0.25);
     lueurCiel.material.color.copy(couleur(A.haut, B.haut, k)); lueurCiel.position.set(camX, HAUTEUR_CAM + 37 + 6, -200); sol.material.color.copy(couleur(A.sol, B.sol, k)); piste.material.color.copy(couleur(A.piste, B.piste, k));
-    w.soleil.color.copy(couleur(A.soleil, B.soleil, k)); w.soleil.intensity = m(A.force, B.force) + eclair * 5; w.ciel.intensity = m(A.forceCiel, B.forceCiel) + eclair * 1.5;
+    profond.place({ camX, a, b, k, T0, haut, rapide: w.qualite === 2 }); w.soleil.color.copy(couleur(A.soleil, B.soleil, k)); w.soleil.intensity = m(A.force, B.force) + eclair * 5; w.ciel.intensity = m(A.forceCiel, B.forceCiel) + eclair * 1.5;
     sol.position.set(Math.round(camX), 0, -90); piste.position.x = Math.round(camX / 40) * 40; const S = k < 0.5 ? A : B, q = Math.abs(1 - 2 * k);
     astre.visible = !!S.astre; if (S.astre) { astre.position.set(camX + (S.astre[1] - 0.5) * 210, HAUTEUR_CAM + S.astre[2] * 2 - (1 - q) * 45, -198); astre.children.forEach(o => o.material.color.set(S.astre[0])); }
     const v = (A.volcan ? 1 - k : 0) + (B.volcan ? k : 0); volcan.visible = v > 0 && !haut; volcan.position.set(camX + 46, -(1 - v) * 48, -165); if (volcan.visible && dt && Math.random() < (eruption ? 0.9 : 0.25)) fx.eclate(camX + 9, 15.5, -22, ['#ff7a1c', '#ffd24a', '#5a4148'], eruption ? 4 : 1, 5, 0.3, 1.1, 1.4);
@@ -179,7 +198,7 @@ const Vue = (() => {
   /* ---------- Une image ----------
      o : { px, T, dt, t (temps de course), course, partie, etat, poses, eruption, secousse, rang: [{ j, c, x, e, pose, n }], solY } */
   function dessine(o) {
-    if (!actif) return; image++; const dt = pasRendu = Math.min(0.05, o.dt); camX = o.px / U; const s = calme ? 0 : Math.max(o.secousse, fx.secousse * 0.5); const h0 = !!(o.course && o.course.haut && o.etat === 'course'); if (h0 !== haut) { haut = h0; vider(); } if (haut) { survoler(o, s); if (w.scene.fog) { w.scene.fog.near = 200; w.scene.fog.far = 400; } } else { viser(o.solY, o.dt); w.cam.position.set(camX + Math.sin(o.T * 90) * s * 0.35, HAUTEUR_CAM + Math.cos(o.T * 77) * s * 0.22, RECUL); w.cam.rotation.set(0, 0, 0); if (w.scene.fog) { w.scene.fog.near = 52; w.scene.fog.far = 190; } } w.suit(camX, 0, 0);
+    if (!actif) return; image++; const dt = pasRendu = Math.min(0.05, o.dt); camX = o.px / U; const s = calme ? 0 : Math.max(o.secousse, fx.secousse * 0.5); const h0 = !!(o.course && o.course.haut && o.etat === 'course'); if (h0 !== haut) { haut = h0; vider(); } if (haut) { survoler(o, s); if (w.scene.fog) { w.scene.fog.near = 200; w.scene.fog.far = 400; } } else { viser(o.solY, o.dt); w.cam.position.set(camX + Math.sin(o.T * 90) * s * 0.35, HAUTEUR_CAM + Math.cos(o.T * 77) * s * 0.22 + Math.sin(o.T * 60) * tremble, RECUL); tremble *= Math.exp(-dt * 9); w.cam.rotation.set(0, 0, 0); if (w.scene.fog) { w.scene.fog.near = 46; w.scene.fog.far = 165; } } w.suit(camX, 0, 0);
     defiler(ambiance(o.t, o.T, dt, o.eruption)); const C = o.course;
     if (C && o.etat === 'course') { dinos(C, dt, o.T); objets(C, o.T); leRex(C, dt, o.T); C.js.forEach((j, i) => joueur(j, o.partie.joueurs.find(f => f.no === j.no), i, dt, { T: o.T, poses: o.poses, vitesse: borne((C.vit - 430) / 200, 0, 3) })); }
     else { for (const [a, b] of enCours) { b.visible = false; if (b.motte) b.motte.visible = false; libres[b.userData.t].push(b); enCours.delete(a); } for (const [q, m] of caisses) { w.scene.remove(m); caisses.delete(q); } osVus.forEach(m => m.visible = false); if (rex) rex.visible = false;

@@ -23,7 +23,7 @@ const JEUX = [
     ],
   },
   {
-    id: 'esquive', fichier: 'jeux/esquive.html?v=baefc421', nom: 'Dino-squive', accroche: 'Fuis les dinos, bouscule', centre: 330,
+    id: 'esquive', fichier: 'jeux/esquive.html?v=82eb831f', nom: 'Dino-squive', accroche: 'Fuis les dinos, bouscule', centre: 330,
     min: 1, max: 8, duree: '5 à 15 min', tiers: 5,
     regles: ['Les dinos chargent, le T-rex suit : saute ou baisse-toi !', 'Pousse tes rivaux, aide ton équipe, vole des vies.', 'La dernière équipe debout gagne la course. En solo, le dernier debout ; tous ensemble, c’est la distance qui compte.'],
     commandes: [['action', 'Sauter'], ['bas', 'Se baisser'], ['second', 'Pousser'], ['tiers', 'Propulser un équipier'], ['bastiers', 'Donner une vie']],
