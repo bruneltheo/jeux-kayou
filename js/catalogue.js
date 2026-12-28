@@ -10,7 +10,7 @@ const EQUIPES = [{ nom: 'Rouges', c: '#f0382b', f: '#a8231a' }, { nom: 'Bleus', 
 
 const JEUX = [
   {
-    id: 'cache-cache', fichier: 'jeux/cache-cache.html?v=57894b1e', nom: 'Cache Kayou', accroche: 'Fonds-toi dans la foule', centre: 252, signes: true,
+    id: 'cache-cache', fichier: 'jeux/cache-cache.html?v=b058303a', nom: 'Cache Kayou', accroche: 'Fonds-toi dans la foule', centre: 252, signes: true,
     min: 2, max: 8, duree: '5 à 20 min', tiers: 5,
     reglesSi: ['partie', 'desert', ['Tout le monde est un caillou : au chasseur de trouver les vrais joueurs, 50 points chacun.', 'Un caillou qui roule se remarque : déplace-toi pendant les tempêtes de sable.', 'Fais des signes, colle le chasseur et survis pour marquer des points.']],
     regles: ['Chasse à ton tour, ou avec toute ton équipe : chaque joueur trouvé vaut 50 points.', 'Caché, tu gagnes en faisant des signes, en touchant le décor et surtout en collant le chasseur.', 'Tous les cachés crient à 1 minute, 30 et 10 secondes. Immobile 12 secondes, tu éternues !'],
@@ -106,7 +106,7 @@ const JEUX = [
     ],
   },
   {
-    id: 'cro-paumes', fichier: 'jeux/cro-paumes.html?v=0aed9fc5', nom: 'Cro-Paumés', accroche: 'Perdus la nuit', centre: 262,
+    id: 'cro-paumes', fichier: 'jeux/cro-paumes.html?v=975687f5', nom: 'Cro-Paumés', accroche: 'Perdus la nuit', centre: 262,
     min: 1, max: 8, duree: '10 à 20 min', tiers: 5,
     regles: ['Tous dans la même tribu : retrouvez le village avant l’aube. Une seule carte pour tous.', 'Les coffres jaunes cachent des armes. Bois, silex et os allument les feux et réparent les ponts.', 'La lampe éclaire, mais les dinos la voient. Relève tes amis à terre.'],
     commandes: [['action', 'Taper'], ['second', 'Prendre, ouvrir, rouler'], ['second', 'Garder : relever un ami'], ['tiers', 'Lampe (garder : lire la carte)']],

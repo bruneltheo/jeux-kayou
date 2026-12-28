@@ -5964,28 +5964,80 @@ const Vue = (() => {
     for (const no of C.noeuds) { if (no.role === 'grotte') { tas(no, 0.6, '#5b514a'); tas(no, -0.4, '#77695f'); } else if (no.role !== 'village') { tas(no, -1.6, '#7f9447'); for (let k = 0; k < 14; k++) { const a = R(0, 6.28), r = R(0, no.rayon - 1.5); tache(X(no.x + Math.cos(a) * r), Y(no.z + Math.sin(a) * r), R(0.4, 1.5) * e, ['#93a852', '#6d8340', '#a88f56'][k % 3], 0.5); } } else tas(no, -0.4, '#c7a468'); }
     for (const a of C.aretes) { chemin(a.p, a.larg * 1.05, 'rgba(196,168,104,.55)'); for (let k = 0; k < 16; k++) { const q = a.p[R(0, 14.9) | 0]; tache(X(q.x + R(-1, 1) * a.larg), Y(q.z + R(-1, 1) * a.larg), R(0.2, 0.9) * e, k % 2 ? '#8f7a45' : '#c4a868', 0.4); } }
     for (let k = 0; k < 2600; k++) { const x = R(C.minX, C.maxX), z = R(C.minZ, C.maxZ); if (C.sol(x, z) < -0.5) continue; g.fillStyle = k % 3 ? 'rgba(84,62,34,.5)' : 'rgba(220,196,130,.5)'; g.beginPath(); g.ellipse(X(x), Y(z), R(0.06, 0.2) * e, R(0.05, 0.12) * e, R(0, 3), 0, 7); g.fill(); }
+    /* des bords mangés par l'herbe et la mousse, au lieu d'un trait net */
+    for (let k = 0; k < 15000; k++) { const x = R(C.minX, C.maxX), z = R(C.minZ, C.maxZ), d = C.sol(x, z); if (d < -1.3 || d > 0.9) continue; tache(X(x), Y(z), R(0.18, 0.62) * e, ['#4c6b38', '#3f5c30', '#5d7d40', '#6d8340'][k & 3], d > 0.3 ? 0.4 : 0.75); }
+    for (let k = 0; k < 2600; k++) { const x = R(C.minX, C.maxX), z = R(C.minZ, C.maxZ), d = C.sol(x, z); if (d < -1.6 || d > 0.4) continue; const a = R(0, 6.28), l = R(0.6, 1.7); g.strokeStyle = k % 2 ? 'rgba(74,52,32,.75)' : 'rgba(108,78,48,.7)'; g.lineWidth = R(0.08, 0.2) * e; g.beginPath(); g.moveTo(X(x), Y(z)); g.quadraticCurveTo(X(x + Math.cos(a + 0.6) * l * 0.6), Y(z + Math.sin(a + 0.6) * l * 0.6), X(x + Math.cos(a) * l), Y(z + Math.sin(a) * l)); g.stroke(); }
+    for (const c of C.camps) { tas({ ...c, rayon: 4.6, f1: 1, f2: 2 }, 0, 'rgba(142,112,66,.55)'); tas({ ...c, rayon: 3.4, f1: 2, f2: 1 }, 0, 'rgba(120,92,58,.6)'); const d = g.createRadialGradient(X(c.x), Y(c.z), 0, X(c.x), Y(c.z), 2.7 * e); d.addColorStop(0, 'rgba(32,24,20,.95)'); d.addColorStop(0.5, 'rgba(48,38,32,.75)'); d.addColorStop(1, 'rgba(48,38,32,0)'); g.fillStyle = d; g.beginPath(); g.arc(X(c.x), Y(c.z), 2.7 * e, 0, 7); g.fill(); }
     const eau = []; for (let z = C.minZ - 2; z <= C.maxZ + 2; z += 2) eau.push({ x: C.riviere(z), z }); chemin(eau, 7, '#5f4a2c'); chemin(eau, 5.8, '#2d6c86'); chemin(eau, 3.4, '#3f8aa3'); for (let k = 0; k < 90; k++) { const z = R(C.minZ, C.maxZ), x = C.riviere(z) + R(-2, 2); g.strokeStyle = 'rgba(190,235,240,.6)'; g.lineWidth = 0.1 * e; g.beginPath(); g.moveTo(X(x), Y(z)); g.quadraticCurveTo(X(x + 0.3), Y(z + 0.7), X(x), Y(z + 1.5)); g.stroke(); }
     return c;
   }
 
-  /* ---------- La nuit : un voile qui multiplie l'image, percé par chaque lumière ---------- */
-  function voile() {
-    U = { inv: { value: new T.Matrix4() }, oeil: { value: new T.Vector3() }, l: { value: Array.from({ length: NL }, () => new T.Vector4(0, 0, 0.001, 0)) }, c: { value: Array.from({ length: NL }, () => new T.Vector3(1, 1, 1)) }, n: { value: 0 }, t: { value: 0 }, noir: { value: new T.Vector3(0.035, 0.055, 0.12) } };
-    const m = new T.ShaderMaterial({ uniforms: U, transparent: true, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.ZeroFactor, blendDst: T.SrcColorFactor,
-      vertexShader: 'uniform mat4 inv;uniform vec3 oeil;varying vec3 d;varying vec2 v;void main(){vec4 p=inv*vec4(position.xy,1.,1.);d=p.xyz/p.w-oeil;v=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
-      fragmentShader: `precision highp float;varying vec3 d;varying vec2 v;uniform vec3 oeil,noir;uniform vec4 l[${NL}];uniform vec3 c[${NL}];uniform int n;uniform float t;
+  /* ---------- La nuit ----------
+     Les lumières sont calculées à demi-résolution dans une image à part, avec l'ombre des troncs.
+     Le voile multiplie ensuite la scène par cette image, puis la brume s'y éclaire. */
+  const ECRAN = 'uniform mat4 inv;uniform vec3 oeil;varying vec3 d;varying vec2 v;void main(){vec4 p=inv*vec4(position.xy,1.,1.);d=p.xyz/p.w-oeil;v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}';
+  const BRUIT = `precision highp float;varying vec3 d;varying vec2 v;uniform vec3 oeil,noir;uniform float t,aube;uniform sampler2D lum,plan;uniform vec4 cadre;
       float h(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}
       float b(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-      void main(){vec2 p=(oeil+d*((.7-oeil.y)/d.y)).xz;vec3 s=vec3(0.);float br=b(p*.55+t*.25)-.5;
-        for(int i=0;i<${NL};i++){if(i>=n)break;float q=distance(p,l[i].xy)/l[i].z;if(q>1.25)continue;q+=br*.14;float a=1.-smoothstep(.3,1.,q);a*=l[i].w;vec3 e=mix(c[i]*vec3(.95,.72,.5),c[i],smoothstep(.0,.65,a))*a;s=s+e*(1.-s*.85);}
-        vec3 brume=noir*(.75+.6*b(p*.09+t*.03));gl_FragColor=vec4(clamp(brume+s*(1.-noir),0.,1.)+(h(gl_FragCoord.xy)-.5)*.008,1.);}` });
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); nuit = new T.Mesh(g, m); nuit.frustumCulled = false; nuit.renderOrder = 10; w.scene.add(nuit);
+      vec2 sol(float y){return (oeil+d*((y-oeil.y)/d.y)).xz;}vec3 lieu(vec2 p){return texture2D(plan,(p-cadre.xy)/cadre.zw).rgb;}`;
+  let cible, scLum, camLum, plein;
+  function voile() {
+    const V4 = () => Array.from({ length: NL }, () => new T.Vector4(0, 0, 0.001, 0));
+    U = { inv: { value: new T.Matrix4() }, oeil: { value: new T.Vector3() }, l: { value: V4() }, o: { value: V4() }, c: { value: Array.from({ length: NL }, () => new T.Vector3(1, 1, 1)) }, n: { value: 0 }, t: { value: 0 }, aube: { value: 0 }, noir: { value: new T.Vector3(0.035, 0.055, 0.12) }, lum: { value: null }, plan: { value: null }, cadre: { value: new T.Vector4(0, 0, 1, 1) } };
+    plein = new T.BufferGeometry(); plein.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+    const couche = (scene, ordre, frag, o) => { const m = new T.Mesh(plein, new T.ShaderMaterial({ uniforms: U, vertexShader: ECRAN, fragmentShader: BRUIT + frag, depthTest: false, depthWrite: false, toneMapped: false, ...o })); m.frustumCulled = false; m.renderOrder = ordre; scene.add(m); return m; };
+    cible = new T.WebGLRenderTarget(8, 8, { type: T.HalfFloatType, depthBuffer: false }); scLum = new T.Scene(); camLum = new T.Camera(); U.lum.value = cible.texture;
+    /* o : direction de la lampe, force du faisceau, et 1 si les troncs lui font de l'ombre */
+    couche(scLum, 0, `uniform vec4 l[${NL}],o[${NL}];uniform vec3 c[${NL}];uniform int n;
+      float ombre(vec2 a,vec2 p){vec2 u=p-a;float L=length(u);if(L<2.)return 1.;u/=L;float s=0.,k=1.4,pas=(L-2.1)/11.;if(pas<=0.)return 1.;k+=pas*h(gl_FragCoord.xy)*.6;for(int i=0;i<11;i++){s=max(s,lieu(a+u*k).r);k+=pas;}return 1.-s*.8;}
+      void main(){vec2 p=sol(.7);vec3 s=vec3(0.);float br=b(p*.55+t*.25)-.5;
+        for(int i=0;i<${NL};i++){if(i>=n)break;vec2 u=p-l[i].xy;float D=length(u),q=D/l[i].z,av=0.;if(q>1.6)continue;
+          if(o[i].z>0.){av=dot(u/max(D,.01),o[i].xy);q/=1.+o[i].z*smoothstep(.1,1.,av)*.34-o[i].z*smoothstep(.2,-1.,av)*.1;}
+          q+=br*.14;float a=1.-smoothstep(.3,1.,q);if(a<=0.)continue;a*=l[i].w;if(o[i].w>0.)a*=mix(1.,ombre(l[i].xy,p),o[i].w);
+          vec3 e=mix(c[i]*vec3(.95,.72,.5),c[i],smoothstep(0.,.65,a))*a;s=s+e*(1.-s*.85);}
+        gl_FragColor=vec4(s,1.);}`, {});
+    nuit = couche(w.scene, 10, `void main(){vec2 p=sol(.7);vec3 s=texture2D(lum,v).rgb;float lune=smoothstep(.42,.75,b(p*.13+vec2(t*.02,0.)))*(.6+.8*b(p*.7));
+        vec3 brume=noir*(.7+.5*b(p*.09+t*.03)+lune*vec3(1.9,2.1,1.9));gl_FragColor=vec4(clamp(brume+s*(1.-noir),0.,1.)+(h(gl_FragCoord.xy)-.5)*.008,1.);}`, { transparent: true, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.ZeroFactor, blendDst: T.SrcColorFactor });
+    /* la brume dort dans les sous-bois et sur l'eau, et s'écarte des lampes pour laisser lire le jeu */
+    couche(w.scene, 10.5, `void main(){vec2 p=sol(.45);vec3 s=texture2D(lum,v).rgb,g=lieu(p);float e=max(s.r,s.b),
+        a=b(p*.16+vec2(t*.10,t*.03))*.55+b(p*.37-vec2(t*.07,-t*.05))*.3+b(p*.9+vec2(t*.12,0.))*.15,n=smoothstep(.40,.78,a)*(.28+.5*g.g+.45*g.b);
+        vec3 lueur=mix(vec3(.10,.17,.30),vec3(.95,.62,.50),aube*.75);float f=n*(.62-.46*smoothstep(.2,.85,e));vec3 c=lueur*f+s*vec3(1.,.86,.66)*n*.26*(1.-e*.6)+pow(e,3.)*vec3(.085,.040,.0)*step(s.b,s.r);
+        float r=smoothstep(.80,.93,b(vec2(p.x*4.2+sin(p.y*.8+t)*.5,p.y*.7-t*.9)))*g.b*g.b;c+=r*(vec3(.16,.27,.42)+s*.5+vec3(.4,.22,.1)*aube);
+        float x=p.x*.8+p.y*.45,ray=smoothstep(.5,.95,b(vec2(x*.32+t*.03,3.)))*(.6+.4*b(p*.3+t*.05));c+=vec3(1.,.62,.34)*ray*aube*.20;
+        gl_FragColor=vec4(c,f*.55);}`, { transparent: true, premultipliedAlpha: true, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor });
     const h = document.createElement('canvas'); h.width = h.height = 64; const q = h.getContext('2d'), d = q.createRadialGradient(32, 32, 0, 32, 32, 32); d.addColorStop(0, 'rgba(255,255,255,1)'); d.addColorStop(0.3, 'rgba(255,255,255,.35)'); d.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = d; q.fillRect(0, 0, 64, 64); halos = { tex: new T.CanvasTexture(h), l: [] };
   }
   const halo = (couleur, taille, op = 0.6) => { const s = new T.Sprite(new T.SpriteMaterial({ map: halos.tex, color: couleur, blending: T.AdditiveBlending, transparent: true, opacity: op, depthTest: false, depthWrite: false, toneMapped: false })); s.scale.setScalar(taille); s.renderOrder = 11; return s; };
 
+  /* des points lumineux dessinés en une fois : lucioles et regards */
+  function semeur(n, taille) {
+    const g = new T.BufferGeometry(), pos = new Float32Array(n * 3).fill(-99), cou = new Float32Array(n * 3); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(cou, 3));
+    const m = new T.Points(g, new T.PointsMaterial({ map: halos.tex, size: taille / Math.tan(FOV / 2 * Math.PI / 180), vertexColors: true, blending: T.AdditiveBlending, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); m.frustumCulled = false; m.renderOrder = 11;
+    m.met = (k, x, y, z, [r, v, b], f) => { pos.set([x, y, z], k * 3); cou.set([r * f, v * f, b * f], k * 3); }; m.maj = () => { g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true; }; m.jette = () => { g.dispose(); m.material.dispose(); }; return m;
+  }
+  /* le plan de la forêt pour la lumière : rouge = troncs, vert = sous-bois, bleu = eau */
+  function dresserPlan() {
+    const e = 4, c = document.createElement('canvas'), L = c.width = Math.round(C.L * e), H = c.height = Math.round(C.H * e), g = c.getContext('2d'), img = g.createImageData(C.L, C.H), q = document.createElement('canvas'); q.width = C.L; q.height = C.H;
+    for (let k = 0; k < C.H; k++) for (let i = 0; i < C.L; i++) { const o = (k * C.L + i) * 4, z = k + C.minZ, x = i + C.minX, d = C.sol(x, z); img.data[o + 1] = 255 * Math.max(0, Math.min(1, 0.35 - d * 0.22)); let b = Math.max(0, Math.min(1, 3.6 - Math.abs(x - C.riviere(z)))); for (const p of C.ponts) if (Math.hypot(p.x - x, p.z - z) < 4.6) b = 0; img.data[o + 2] = 255 * b; img.data[o + 3] = 255; }
+    q.getContext('2d').putImageData(img, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(q, 0, 0, L, H); g.globalCompositeOperation = 'lighter'; g.fillStyle = '#f00'; g.filter = 'blur(1px)';
+    for (const [k, r] of [['sapin0', 0.6], ['sapin1', 0.6], ['sapin2', 0.6], ['feuillu0', 0.75], ['feuillu1', 0.75], ['mort', 0.55], ['roc0', 1.2], ['roc1', 1.2], ['pin', 0.42]]) for (const [x, z, , s] of monde.semis[k]) { g.beginPath(); g.arc((x - C.minX) * e, (z - C.minZ) * e, r * s * e, 0, 7); g.fill(); }
+    const x = new T.CanvasTexture(c); x.flipY = false; x.generateMipmaps = false; x.minFilter = T.LinearFilter; U.plan.value = x; U.cadre.value.set(C.minX, C.minZ, C.L, C.H); return x;
+  }
+  /* feuilles mortes, brindilles et cailloux : une tuile de 9 unités qui assombrit le sol peint */
+  let litiere;
+  function creeLitiere() {
+    if (litiere) return litiere; const S = 768, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); let n = 900; const R = (a, b) => a + alea(n++) * (b - a); g.fillStyle = '#fff'; g.fillRect(0, 0, S, S);
+    const tuile = f => { const x = R(0, S), y = R(0, S), a = R(0, 6.3), k = n; for (const i of [-S, 0, S]) for (const j of [-S, 0, S]) { n = k; g.save(); g.translate(x + i, y + j); g.rotate(a); f(); g.restore(); } };
+    for (let k = 0; k < 90; k++) tuile(() => { const r = R(20, 70), d = g.createRadialGradient(0, 0, 0, 0, 0, r); d.addColorStop(0, k % 2 ? 'rgba(150,128,96,.20)' : 'rgba(120,150,110,.18)'); d.addColorStop(1, 'rgba(150,128,96,0)'); g.fillStyle = d; g.fillRect(-r, -r, r * 2, r * 2); });
+    for (let k = 0; k < 420; k++) tuile(() => { const l = R(4, 10); g.fillStyle = ['rgba(150,92,44,.6)', 'rgba(188,120,52,.55)', 'rgba(110,86,52,.55)', 'rgba(128,142,72,.5)'][k % 4]; g.beginPath(); g.moveTo(-l, 0); g.quadraticCurveTo(0, -l * 0.6, l, 0); g.quadraticCurveTo(0, l * 0.6, -l, 0); g.fill(); g.strokeStyle = 'rgba(70,46,26,.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-l, 0); g.lineTo(l * 1.3, 0); g.stroke(); });
+    for (let k = 0; k < 60; k++) tuile(() => { const l = R(14, 38); g.strokeStyle = 'rgba(92,66,42,.7)'; g.lineWidth = R(1.5, 3); g.lineCap = 'round'; g.beginPath(); g.moveTo(-l, 0); g.quadraticCurveTo(0, R(-9, 9), l, 0); g.moveTo(l * 0.2, 0); g.lineTo(l * 0.6, R(-10, 10)); g.stroke(); });
+    for (let k = 0; k < 110; k++) tuile(() => { const r = R(2.5, 7); g.fillStyle = 'rgba(96,78,58,.5)'; g.beginPath(); g.ellipse(1, 2, r * 1.15, r * 0.85, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(236,228,214,.9)'; g.beginPath(); g.ellipse(0, 0, r, r * 0.7, 0, 0, 7); g.fill(); });
+    for (let k = 0; k < 700; k++) tuile(() => { g.strokeStyle = 'rgba(96,118,58,.42)'; g.lineWidth = 1.6; g.beginPath(); for (const a of [-0.5, 0, 0.45]) { g.moveTo(0, 0); g.lineTo(Math.sin(a) * 8, -Math.cos(a) * 10); } g.stroke(); });
+    litiere = new T.CanvasTexture(c); litiere.wrapS = litiere.wrapT = T.RepeatWrapping; litiere.anisotropy = 4; return litiere;
+  }
+
   /* ---------- Décor semé ---------- */
-  function vider() { if (!monde) return; for (const p of persos.values()) { p.perso.jette(); w.scene.remove(p.g, p.anneau); } persos.clear(); for (const b of betes.values()) { w.scene.remove(b); (libres[b.type] ??= []).push(b); } betes.clear(); w.scene.remove(monde.g); monde.g.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); monde.sol.material.map.dispose(); monde = null; C = null; fx.vide(); }
+  function vider() { if (!monde) return; for (const p of persos.values()) { p.perso.jette(); w.scene.remove(p.g, p.anneau); } persos.clear(); for (const b of betes.values()) { w.scene.remove(b); (libres[b.type] ??= []).push(b); } betes.clear(); w.scene.remove(monde.g); monde.g.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); monde.sol.material.map.dispose(); monde.grain.geometry.dispose(); monde.grain.material.map.dispose(); monde.grain.material.dispose(); monde.plan.dispose(); monde.lucioles.jette(); monde.regards.jette(); monde = null; C = null; fx.vide(); }
   let formes = null;
   function fabriques() {
     if (formes) return formes; const cuit = (f, q = 0.55) => K.avecFinesse(q, () => K.cuit(K.pose(f(), { trait: null }))), M = Modeles; formes = { sapin0: cuit(() => M.sapin(0)), sapin1: cuit(() => M.sapin(1)), sapin2: cuit(() => M.sapin(2)), feuillu0: cuit(() => M.feuillu(0)), feuillu1: cuit(() => M.feuillu(1)), mort: cuit(() => M.mort(1)), fougere: cuit(() => M.fougere(1)), buisson0: cuit(() => M.buisson(0)), buisson1: cuit(() => M.buisson(1)), lueur: cuit(M.lueur), herbe: cuit(M.herbe), roc0: cuit(() => M.roc(1)), roc1: cuit(() => M.roc(4)), pin: cuit(() => [K.M(K.tube(0.3, 0.34, 3.2, 8), '#a5622f', [0, 1.6, 0]), K.pic('#d9a86a', [0, 3.1, 0], [0, 1, 0], 0.9, 0.3)]) }; return formes;
@@ -5993,12 +6045,13 @@ const Vue = (() => {
   const NB = { sapin0: 130, sapin1: 130, sapin2: 130, feuillu0: 90, feuillu1: 90, mort: 60, fougere: 150, buisson0: 130, buisson1: 130, lueur: 40, herbe: 260, roc0: 60, roc1: 60, pin: 60 };
   function charger(P) {
     if (!actif) return; vider(); C = P.C; const g = new T.Group(), F = fabriques(); w.scene.add(g); const tex = new T.CanvasTexture(peindre(C)); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4; const sol = new T.Mesh(new T.PlaneGeometry(C.L, C.H), K.matiere({ map: tex }, 7)); sol.rotation.x = -Math.PI / 2; sol.position.set(C.minX + C.L / 2, 0, C.minZ + C.H / 2); sol.receiveShadow = true; g.add(sol);
-    monde = { g, sol, semis: {}, inst: {}, lum: [], P }; for (const k in F) { monde.semis[k] = []; const i = monde.inst[k] = K.instances(F[k], NB[k], { trait: k === 'herbe' || k === 'fougere' ? null : K.TRAIT, ombre: k !== 'herbe' && k !== 'fougere' && k !== 'lueur' }); g.add(i); }
+    const gt = creeLitiere().clone(); gt.repeat.set(C.L / 9, C.H / 9); gt.needsUpdate = true; const grain = new T.Mesh(sol.geometry.clone(), new T.MeshBasicMaterial({ map: gt, blending: T.MultiplyBlending, premultipliedAlpha: true, transparent: true, depthWrite: false, toneMapped: false })); grain.rotation.x = -Math.PI / 2; grain.position.copy(sol.position).setY(0.015); grain.renderOrder = -1; g.add(grain);
+    monde = { g, sol, grain, semis: {}, inst: {}, lum: [], P }; for (const k in F) { monde.semis[k] = []; const i = monde.inst[k] = K.instances(F[k], NB[k], { trait: k === 'herbe' || k === 'fougere' ? null : K.TRAIT, ombre: k !== 'herbe' && k !== 'fougere' && k !== 'lueur' }); g.add(i); }
     const S = monde.semis, met = (k, x, z, e, r) => S[k].push([x, z, r, e]); let n = 1;
     const libre = (x, z, m) => Math.abs(x - C.riviere(z)) > 3 + m; const G = C.grotte, V = C.village;
     for (let a = C.minX + 1; a < C.maxX; a += 2.55) for (let b = C.minZ + 1; b < C.maxZ; b += 2.55) { n++; const x = a + (alea(n) - 0.5) * 1.8, z = b + (alea(n + 0.3) - 0.5) * 1.8, d = C.sol(x, z), h = alea(n + 0.7); if (d > -0.55 || !libre(x, z, 0.3)) continue;
       if (Math.hypot(x - G.x, z - G.z) < G.rayon + 9 && x < G.x + 7.5) { if (d < -1) met(h < 0.5 ? 'roc0' : 'roc1', x, z, 0.85 + h * 0.6, h * 6); continue; } if (Math.hypot(x - V.x, z - V.z) < V.rayon + 2.4) continue;
-      if (d > -2) { met(h < 0.3 ? 'buisson0' : h < 0.55 ? 'buisson1' : h < 0.93 ? 'fougere' : 'lueur', x, z, 0.75 + alea(n + 0.9) * 0.5, h * 60); continue; } if (h < 0.12 && d < -3) continue; const q = alea(n + 0.5); met(q < 0.26 ? 'sapin0' : q < 0.5 ? 'sapin1' : q < 0.72 ? 'sapin2' : q < 0.84 ? 'feuillu0' : q < 0.95 ? 'feuillu1' : 'mort', x, z, 0.8 + h * 0.45, h * 60); }
+      if (d > -2) { met(h < 0.3 ? 'buisson0' : h < 0.55 ? 'buisson1' : h < 0.9 ? 'fougere' : 'lueur', x, z, 0.75 + alea(n + 0.9) * 0.5, h * 60); continue; } if (h < 0.12 && d < -3) continue; const q = alea(n + 0.5); met(q < 0.26 ? 'sapin0' : q < 0.5 ? 'sapin1' : q < 0.72 ? 'sapin2' : q < 0.84 ? 'feuillu0' : q < 0.95 ? 'feuillu1' : 'mort', x, z, 0.8 + h * 0.45, h * 60); }
     for (const h of C.herbes) { const m = Math.round(h.r * h.r * 2.3); for (let k = 0; k < m; k++) { const a = k * 2.4, d = Math.sqrt((k + 0.5) / m) * h.r; met('herbe', h.x + Math.cos(a) * d, h.z + Math.sin(a) * d, 0.85 + alea(k + h.x) * 0.35, k); } }
     /* la palissade du village */
     const porte = C.aretes.find(a => a.b === V.i || a.a === V.i), pv = porte.p[porte.b === V.i ? 9 : 5], av = Math.atan2(pv.z - V.z, pv.x - V.x); for (let k = 0; k < 62; k++) { const a = k / 62 * 6.283, r = V.rayon * (1 + Math.sin(a * 3 + V.f1) * 0.09 + Math.sin(a * 5 + V.f2) * 0.05) + 0.7; if (Math.abs(K.ecartAngle(a, av)) < 0.43) continue; met('pin', V.x + Math.cos(a) * r, V.z + Math.sin(a) * r, 0.9 + alea(k) * 0.25, k); }
@@ -6013,7 +6066,7 @@ const Vue = (() => {
     monde.ponts = P.ponts.map(p => { const o = new T.Group(), a = Modeles.pont(false), b = p.ok ? null : Modeles.pont(true); o.add(a); if (b) o.add(b); o.bon = a; o.casse = b; o.position.set(p.x, 0, p.z); o.rotation.y = -p.a; g.add(o); return o; });
     const cR = {}, fR = (k, q) => cR[k] ??= K.cuit(K.avecFinesse(0.7, () => K.pose(q(), { trait: null }))); monde.recoltes = P.recoltes.map(r => { const o = new T.Group(), a = K.pose(fR(r.type, Modeles.RECOLTES[r.type]), { trait: K.TRAIT_FIN }), b = K.pose(fR(r.type + 'x', Modeles.reste[r.type]), { trait: K.TRAIT_FIN }); b.visible = false; o.add(a, b); o.plein = a; o.vide = b; o.position.set(r.x, 0, r.z); o.rotation.y = r.a; if (r.type === 'resine') { o.halo = halo('#ffa02e', 4.5, 0.35); o.halo.position.y = 1; o.add(o.halo); } g.add(o); return o; });
     monde.carte = Modeles.carte(); monde.carte.halo = halo('#ffe9a8', 4.5, 0.5); monde.carte.add(monde.carte.halo); g.add(monde.carte); monde.sols = new Map(); monde.tirs = [];
-    monde.lucioles = Array.from({ length: 26 }, (_, k) => { const s = halo(k % 3 ? '#c8ff7a' : '#8affe0', 0.55, 0.9); w.scene.add(s); g.add(s); s.k = k; return s; }); vuX = 1e9; const J = P.js[0]; cam = { x: J.x, z: J.z, h: 11 };
+    g.add(monde.lucioles = semeur(34, 0.62), monde.regards = semeur(18, 0.42)); monde.paires = Array.from({ length: 9 }, (_, k) => ({ k, t: k * 0.7, vu: 0, x: 0, z: 0, y: 1 })); monde.plan = dresserPlan(); vuX = 1e9; const J = P.js[0]; cam = { x: J.x, z: J.z, h: 11 };
     for (const k in Modeles.TYPES) if (P.betes.some(b => b.type === k)) (libres[k] ??= []).length || libres[k].push(neuve(k));
   }
   function neuve(type) { const b = Modeles.bete(type); b.type = type; w.scene.add(b); b.visible = false; return b; }
@@ -6046,13 +6099,13 @@ const Vue = (() => {
   function eclaire(x, z) { let m = 0; for (const [a, b, r, i] of lampes) { const q = Math.hypot(a - x, b - z) / r, v = q < 0.3 ? 1 : q > 1 ? 0 : 1 - (q - 0.3) / 0.7; m = Math.max(m, v * i); } return Math.min(1, m); }
 
   /* ---------- Lumières de l'instant ---------- */
-  function lumieres(P) {
-    const l = [], v = (n, a = 0.04) => 1 + Math.sin(t * 11 + n * 5) * a * 0.6 + Math.sin(t * 17.3 + n) * a * 0.4; for (const j of P.js) { l.push([j.x, j.z, P.rayon(j) * v(j.no), j.lampe && !j.ko ? 1 : 0.42, j.lampe ? CHAUD : [0.55, 0.7, 1]]); if (j.feuT > 0) l.push([j.x + Math.sin(j.a) * 3, j.z + Math.cos(j.a) * 3, 7, 1, ORANGE]); }
-    P.camps.forEach((c, i) => { if (c.allume) l.push([c.x, c.z, 13 * v(i + 20, 0.03), 1, CHAUD]); }); for (const q of monde.lum) l.push([q[0], q[1], q[2] * v(q[0], 0.03), q[3], q[4]]); if (P.carte.porteur === null) l.push([P.carte.x, P.carte.z, 3.6, 0.85, PALE]);
+  function lumieres(P, dt) {
+    const l = [], v = (n, a = 0.04) => 1 + Math.sin(t * 11 + n * 5) * a * 0.6 + Math.sin(t * 17.3 + n) * a * 0.4; for (const j of P.js) { { const p = persos.get(j.no); if (p) p.vise = p.vise === undefined ? j.a : p.vise + K.ecartAngle(j.a, p.vise) * Math.min(1, dt * 9); const a = p ? p.vise : j.a, f = j.lampe && !j.ko; l.push([j.x, j.z, P.rayon(j) * v(j.no), f ? 1 : 0.42, j.lampe ? CHAUD : [0.55, 0.7, 1], [Math.sin(a), Math.cos(a), f ? 1 : 0, f ? 1 : 0]]); } if (j.feuT > 0) l.push([j.x + Math.sin(j.a) * 3, j.z + Math.cos(j.a) * 3, 7, 1, ORANGE]); }
+    P.camps.forEach((c, i) => { if (c.allume) l.push([c.x, c.z, 13 * v(i + 20, 0.03), 1, CHAUD, [0, 0, 0, 1]]); }); for (const q of monde.lum) l.push([q[0], q[1], q[2] * v(q[0], 0.03), q[3], q[4]]); if (P.carte.porteur === null) l.push([P.carte.x, P.carte.z, 3.6, 0.85, PALE]);
     P.recoltes.forEach(r => { if (r.type === 'resine' && r.reste > 0) l.push([r.x, r.z, 3.2, 0.75, ORANGE]); }); for (const o of P.sols) if (o.type === 'arme') l.push([o.x, o.z, 2.7, 0.75, PALE]); for (const c of P.coffres) if (!c.ouvert) l.push([c.x, c.z, 2, 0.34, PALE]); if (P.fini?.gagne) l.push([P.C.village.x, P.C.village.z, 24, 1, CHAUD]);
-    const portee = cam.h * 2.1 + 8, pres = l.filter(q => Math.abs(q[0] - cam.x) < portee && Math.abs(q[1] - cam.z) < portee); if (pres.length < NL - 6) { let n = 0; for (const [x, z, , e] of monde.semis.lueur) { if (n > 5) break; if (Math.abs(x - cam.x) < cam.h * 1.7 && Math.abs(z - cam.z) < cam.h * 1.1) { n++; pres.push([x, z, 2.3 * e, 0.42, FROID]); } } } lampes = pres.slice(0, NL); lampes.forEach(([x, z, r, i, c], k) => { U.l.value[k].set(x, z, r, i); U.c.value[k].set(...c); }); U.n.value = lampes.length;
+    const portee = cam.h * 2.1 + 8, pres = l.filter(q => Math.abs(q[0] - cam.x) < portee && Math.abs(q[1] - cam.z) < portee); if (pres.length < NL - 6) { let n = 0; for (const [x, z, , e] of monde.semis.lueur) { if (n > 9 || pres.length >= NL) break; if (Math.abs(x - cam.x) < cam.h * 1.7 && Math.abs(z - cam.z) < cam.h * 1.1) { n++; pres.push([x, z, (2.9 + Math.sin(t * 0.9 + x) * 0.3) * e, 0.8, FROID]); } } } lampes = pres.slice(0, NL); lampes.forEach(([x, z, r, i, c, o], k) => { U.l.value[k].set(x, z, r, i); if (o) U.o.value[k].set(...o); else U.o.value[k].set(0, 0, 0, 0); U.c.value[k].set(...c); }); U.n.value = lampes.length;
     /* l'aube blanchit la fin de la nuit */
-    const a = Math.max(0, (P.t / P.duree - 0.78) / 0.22), k = a * a; U.noir.value.set(0.035 + k * 0.42, 0.055 + k * 0.36, 0.12 + k * 0.36);
+    const a = Math.max(0, (P.t / P.duree - 0.78) / 0.22), k = Math.min(1, P.fini?.gagne ? monde.aube = Math.min(1, Math.max(monde.aube || 0, a * a) + dt * 0.22) : a * a); U.aube.value = k; U.noir.value.set(0.035 + k * 0.50, 0.055 + k * 0.34, 0.12 + k * 0.30);
   }
   function objets(P, dt) {
     const danse = (f, n) => { const s = Math.sin(t * 12 + n * 2.3); f.scale.set(f.base * (1 - s * 0.1), f.base * (1 + s * 0.18), f.base); }; P.camps.forEach((c, i) => { const o = monde.camps[i]; o.flammes.forEach((f, k) => { f.visible = c.allume; danse(f, k); }); o.halo.visible = c.allume; o.etals.forEach((e, k) => { e.scale.setScalar(c.allume ? 1 + Math.sin(t * 2.5 + k) * 0.025 : 0.0001); }); if (c.allume && dt > 0 && Math.random() < dt * 5) fx.eclate(c.x, 1.8, c.z, ['#ffc93c', '#ff7a1c'], 1, 1, 0.09, 1.1, 3); }); monde.feuVillage.flammes.forEach(danse); if (Math.abs(P.C.village.x - cam.x) < 60) monde.villageois.forEach((p, k) => p.joue(P.fini?.gagne ? 'fete' : 'danse', dt, { n: k * 2 }));
@@ -6060,13 +6113,23 @@ const Vue = (() => {
     const c = monde.carte; c.visible = P.carte.porteur === null; c.position.set(P.carte.x, 1 + Math.sin(t * 2.6) * 0.18, P.carte.z); c.rotation.y = t * 1.3; const vus = new Set(P.sols); for (const [o, m] of monde.sols) if (!vus.has(o)) { monde.g.remove(m); monde.sols.delete(o); }
     for (const o of P.sols) { let m = monde.sols.get(o); if (m && m.arme !== o.arme) { monde.g.remove(m); m = null; } if (!m) { m = o.type === 'arme' ? new T.Group() : o.type === 'os' ? Modeles.os() : Modeles.gigot(); if (o.type === 'arme') { const a = K.objet(o.arme); a.scale.setScalar(1.35); a.position.z = -0.6; m.add(a); m.add(halo('#ffe9a8', 3.6, 0.35)); } m.arme = o.arme; monde.g.add(m); monde.sols.set(o, m); } const s = Math.max(0, 1 - o.t * 2.5); m.position.set(o.x, (o.type === 'arme' ? 0.95 + Math.sin(t * 3) * 0.12 : 0.1) + Math.sin(Math.min(1, o.t * 2.5) * Math.PI) * 1.4 + s * 0.3, o.z); m.rotation.y = t * 1.5 + o.x; }
     while (monde.tirs.length < P.tirs.length) { const g = new T.Group(); w.scene.add(g); monde.g.add(g); monde.tirs.push(g); } monde.tirs.forEach((g, i) => { const q = P.tirs[i]; g.visible = !!q; if (!q) return; if (g.type_ !== q.type) { g.clear(); const m = K.objet(q.type); m.scale.setScalar(q.type === 'caillou' ? 1.2 : 1.4); g.add(m); g.type_ = q.type; } g.position.set(q.x, 1.25, q.z); g.rotation.y = q.type === 'Boomerang' ? t * 22 : q.a; });
-    for (const s of monde.lucioles) { const k = s.k, a = t * 0.25 + k * 1.7; let x = cam.x + Math.sin(k * 3.7) * cam.h * 1.6 + Math.sin(a) * 3, z = cam.z + Math.cos(k * 5.1) * cam.h * 0.95 + Math.cos(a * 1.3) * 3; s.position.set(x, 1.4 + Math.sin(a * 2) * 0.7, z); s.material.opacity = Math.max(0, Math.sin(t * 1.4 + k * 2)) * 0.75; }
+    for (let k = 0; k < 34; k++) { const a = t * 0.25 + k * 1.7; monde.lucioles.met(k, cam.x + Math.sin(k * 3.7) * cam.h * 1.6 + Math.sin(a) * 3, 1.4 + Math.sin(a * 2) * 0.7, cam.z + Math.cos(k * 5.1) * cam.h * 0.95 + Math.cos(a * 1.3) * 3, k % 3 ? [0.6, 1, 0.22] : [0.25, 1, 0.78], Math.max(0, Math.sin(t * 1.4 + k * 2)) * 0.8 * (1 - U.aube.value)); } monde.lucioles.maj();
+    regarder(dt);
+  }
+  /* des regards au fond du bois : ils clignent, et disparaissent dès qu'une lumière approche. Ce ne sont pas des bêtes du jeu. */
+  function regarder(dt) {
+    for (const o of monde.paires) {
+      o.t -= dt; const loinDeVue = Math.abs(o.x - cam.x) > cam.h * 1.8 || Math.abs(o.z - cam.z) > cam.h * 1.05, clair = eclaire(o.x, o.z) > 0.12;
+      if (o.t <= 0 || loinDeVue) { if (o.vu <= 0.02) { const l = monde.semis[['sapin0', 'sapin1', 'feuillu0', 'buisson0'][Math.random() * 4 | 0]]; for (let k = 0; k < 12 && l.length; k++) { const q = l[Math.random() * l.length | 0]; if (Math.abs(q[0] - cam.x) < cam.h * 1.6 && Math.abs(q[1] - cam.z) < cam.h * 0.9 && eclaire(q[0], q[1]) < 0.02) { o.x = q[0]; o.z = q[1] + 0.8; o.y = 0.9 + Math.random() * 1.6; o.t = 4 + Math.random() * 7; break; } } } }
+      const but = o.t > 0.4 && !clair && !loinDeVue ? 1 : 0; o.vu += (but - o.vu) * Math.min(1, dt * (but ? 1.6 : 9)); const cil = Math.sin(t * 0.8 + o.k * 5) > 0.97 ? 0 : 1, f = o.vu * cil * (1 - U.aube.value) * 0.85, dx = Math.sin(t * 0.5 + o.k * 3) * 0.12; for (const s of [0, 1]) monde.regards.met(o.k * 2 + s, o.x + dx + (s - 0.5) * 0.42, o.y, o.z, o.k % 3 ? [0.75, 1, 0.45] : [1, 0.72, 0.3], f);
+    } monde.regards.maj();
   }
 
   /* ---------- Caméra et image ---------- */
   function cadrer(pts, dt) { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const p of pts) { a = Math.min(a, p.x); b = Math.max(b, p.x); c = Math.min(c, p.z); d = Math.max(d, p.z); } const x = (a + b) / 2, z = (c + d) / 2, H = Math.max(pts.length > 1 ? 13 : 11.8, ((b - a) / 2 + 6) / (16 / 9), (d - c) / 2 * COS + 6.5), k = dt <= 0 ? 0 : 1 - Math.exp(-dt * 3.2); cam.h += (H - cam.h) * k * 0.6; cam.x += (x - cam.x) * k; cam.z += (z - cam.z) * k; }
   function placer() { const d = cam.h / Math.tan(FOV / 2 * Math.PI / 180), s = calme ? 0 : fx.secousse, a = Math.sin(t * 71) * s * 0.6, b = Math.cos(t * 63) * s * 0.6; w.cam.position.set(cam.x + a, d * COS, cam.z + d * SIN + b); w.cam.lookAt(cam.x + a, 0.6, cam.z + b); w.cam.updateMatrixWorld(); w.suit(cam.x, 0, cam.z); U.oeil.value.copy(w.cam.position); U.inv.value.multiplyMatrices(w.cam.matrixWorld, w.cam.projectionMatrixInverse); U.t.value = t; }
-  function dessine(P, fiche, dt, pts) { if (!actif || !monde) return; t += dt; if (pts && pts.length) cadrer(pts, dt); placer(); planter(); lumieres(P); personnages(P, fiche, dt); lesBetes(P, dt); objets(P, dt); fx.vit(dt); w.avance(dt); w.dessine(); }
+  function eclairer() { const r = w.rendu, q = r.getSize(new T.Vector2()), l = Math.max(2, q.x >> 1), h = Math.max(2, q.y >> 1); if (cible.width !== l || cible.height !== h) cible.setSize(l, h); r.setRenderTarget(cible); r.render(scLum, camLum); r.setRenderTarget(null); }
+  function dessine(P, fiche, dt, pts) { if (!actif || !monde) return; t += dt; if (pts && pts.length) cadrer(pts, dt); placer(); planter(); lumieres(P, dt); personnages(P, fiche, dt); lesBetes(P, dt); objets(P, dt); fx.vit(dt); w.avance(dt); eclairer(); w.dessine(); }
 
   /* ---------- Portraits pour les menus ---------- */
   const images = new Map(); let studio;

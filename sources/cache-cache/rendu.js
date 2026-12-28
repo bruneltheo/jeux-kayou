@@ -71,6 +71,7 @@ function creerRendu(canvas, son) {
     const poser = (o, i) => { const e = Decors3D.element(o.type); e.position.set(X(o.x), 0, Z(o.y)); scenePlan.add(e); const v = Decors3D.vie[o.type]?.(); if (v) { v.objet.position.copy(e.position); scenePlan.add(v.objet); animes.push({ maj: v.maj, i }); } };
     [...p.objets, ...p.solides].forEach(poser);
     for (const s of [-1, 1]) poser({ type: Decors3D.COINS[d.id][s < 0 ? 0 : 1], x: 960 + s * 905, y: 1052 }, 9);
+    const vif = Vivant3D.creer(d.id, cam, Z(322)); scenePlan.add(vif.objet); animes.push({ maj: calme ? () => vif.maj(12) : vif.maj, i: 0 });
     const v = Decors3D.vie[d.id]?.(); if (v) { scenePlan.add(v.objet); animes.push({ maj: v.maj, i: 0 }); }
   }
 
