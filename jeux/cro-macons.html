@@ -7260,12 +7260,72 @@ if (typeof module !== 'undefined') module.exports = { creerEntrees };
   racine.Formes = { MAT, pan, cabane, CABANES, objet, source, arbre, touffe, roc, ROCS, bete, tronc, ligature, rondin, flamme, FLAMMES, DECO, BOIS, BOIS2, COUPE, CORDE, ENCRE, OS };
 })(typeof JEU !== 'undefined' ? JEU : window);
 
+/* L'habillage propre à chaque terrain : la peinture du sol, puis de grands décors posés hors de portée des joueurs.
+   Rien ici ne bloque ni ne ralentit personne : tout est au-delà des bords du terrain, ou peint à plat. */
+(function (racine) {
+  'use strict';
+  const K = Kayou3D, T = K.T, { M, nuance, melange } = K, { rondin, ligature, CORDE, OS } = racine.Formes, TAU = Math.PI * 2;
+
+  // ---------- la peinture du sol ----------
+  const voronoi = (o, L, H, pas, jeu) => { const P = [], n = Math.ceil(L / pas) + 3, m = Math.ceil(H / pas / 0.72) + 3; for (let j = -1; j < m; j++) for (let i = -1; i < n; i++) P.push([(i + (j & 1 ? 0.5 : 0)) * pas + o.R(-jeu, jeu), j * pas * 0.72 + o.R(-jeu, jeu) * 0.72, i, j]); return P; };
+  const plaque = (g, o, x, y, r, k, dessin, mou = 0.86) => { const pts = Array.from({ length: 6 }, (_, i) => { const a = i / 6 * TAU + 0.52; return [x + Math.cos(a) * r * o.R(mou, 1.04), y + Math.sin(a) * r * k * o.R(mou, 1.04)]; }); g.beginPath(); pts.forEach(q => g.lineTo(...q)); g.closePath(); dessin(pts); };
+  const feuille = (g, x, y, a, l) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(-l, 0); g.quadraticCurveTo(0, -l * 0.55, l, 0); g.quadraticCurveTo(0, l * 0.55, -l, 0); g.fill(); g.restore(); };
+  const bord = (g, L, H, coul, force) => { for (const [x0, y0, x1, y1] of [[0, 90, 0, 330], [0, H, 0, H - 190], [0, 0, 210, 0], [L, 0, L - 210, 0]]) { const d = g.createLinearGradient(x0, y0, x1, y1), q = new T.Color(coul).convertLinearToSRGB(), s = `${q.r * 255 | 0},${q.g * 255 | 0},${q.b * 255 | 0}`; d.addColorStop(0, `rgba(${s},${force})`); d.addColorStop(1, `rgba(${s},0)`); g.fillStyle = d; g.fillRect(-100, -100, L + 200, H + 200); } };
+  const PEINTURES = {
+    foret(g, o, L, H) { // sous-bois : mousses sombres, trèfles, feuilles tombées
+      for (let i = 0; i < 26; i++) { const x = o.R(0, L), y = o.R(140, H), n = 9; g.globalAlpha = 0.16; for (let k = 0; k < n; k++) o.tache(x + o.R(-90, 90), y + o.R(-46, 46), o.R(26, 62), k % 2 ? '#5f8a36' : '#7ba040'); }
+      for (let i = 0; i < 34; i++) { const x = o.R(0, L), y = o.R(150, H); for (let k = 0; k < 16; k++) { const u = x + o.R(-46, 46), v = y + o.R(-24, 24), s = o.R(2.6, 4.4); g.globalAlpha = 0.6; g.fillStyle = k % 3 ? '#7fae3a' : '#96c04a'; for (let q = 0; q < 3; q++) { g.beginPath(); g.arc(u + Math.cos(q * 2.09) * s, v + Math.sin(q * 2.09) * s * 0.7, s, 0, TAU); g.fill(); } } }
+      for (let i = 0; i < 420; i++) { g.globalAlpha = o.R(0.35, 0.8); g.fillStyle = ['#c98a3c', '#a8642c', '#d9b04a', '#8f9c3a'][i % 4]; feuille(g, o.R(0, L), o.R(130, H), o.R(0, 6), o.R(4, 9)); }
+      bord(g, L, H, '#3f6a2c', 0.5);
+    },
+    plage(g, o, L, H) { // sable ridé par le vent, étoiles de mer, bois flotté
+      g.lineCap = 'round'; for (let y = 120; y < H + 60; y += 17) { const f = o.R(0, 6); for (let x = -60; x < L + 60; x += 230) { if (o.r() < 0.42) continue; const l = o.R(120, 260); g.globalAlpha = o.R(0.12, 0.34); for (const [d, c] of [[0, '#c98e4c'], [3.4, '#fff4d2']]) { g.strokeStyle = c; g.lineWidth = d ? 2.4 : 3.4; g.beginPath(); for (let k = 0; k <= 8; k++) g.lineTo(x + l * k / 8, y + d + Math.sin((x + l * k / 8) / 46 + f) * 6); g.stroke(); } } }
+      for (let i = 0; i < 60; i++) { const x = o.R(0, L), y = o.R(150, H), s = o.R(5, 9), a = o.R(0, 6); g.globalAlpha = 0.9; if (i % 4 === 0) { g.fillStyle = i % 8 ? '#e2683f' : '#e89a3c'; g.beginPath(); for (let k = 0; k < 10; k++) { const q = k % 2 ? s * 0.45 : s * 1.3; g.lineTo(x + Math.cos(a + k * 0.628) * q, y + Math.sin(a + k * 0.628) * q * 0.75); } g.closePath(); g.fill(); } else { g.fillStyle = ['#fff6e2', '#f4c6b0', '#e8d2b0'][i % 3]; g.beginPath(); g.ellipse(x, y, s * 0.8, s * 0.55, a, 0, TAU); g.fill(); g.strokeStyle = 'rgba(150,90,50,.55)'; g.lineWidth = 1; for (const q of [-0.4, 0, 0.4]) { g.beginPath(); g.moveTo(x, y + s * 0.4); g.lineTo(x + q * s, y - s * 0.4); g.stroke(); } } }
+      bord(g, L, H, '#c07a3c', 0.4);
+    },
+    banquise(g, o, L, H) { // grandes plaques de glace, fentes bleues, congères
+      for (const [x, y, i, j] of voronoi(o, L, H, 190, 62)) { if (o.r() < 0.25) continue; const c = ['#eef8fc', '#d4e8f2', '#e2f1f8', '#c6dfec'][(i * 7 + j * 3 & 3)]; plaque(g, o, x, y, 108, 0.72, () => { g.globalAlpha = 0.5; g.fillStyle = c; g.fill(); g.globalAlpha = 0.5; g.strokeStyle = '#5a9cc4'; g.lineWidth = 5; g.stroke(); g.globalAlpha = 0.9; g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.save(); g.translate(0, -3); g.stroke(); g.restore(); }); }
+      for (let i = 0; i < 36; i++) { let x = o.R(0, L), y = o.R(130, H), a = o.R(0, 6); g.strokeStyle = '#2f7fb0'; g.lineCap = 'round'; for (let k = 0; k < 6; k++) { g.globalAlpha = 0.45 * (1 - k / 7); g.lineWidth = 4 - k * 0.55; g.beginPath(); g.moveTo(x, y); g.lineTo(x += Math.cos(a) * 26, y += Math.sin(a) * 17); g.stroke(); a += o.R(-0.8, 0.8); } }
+      for (let i = 0; i < 40; i++) { const x = o.R(0, L), y = o.R(140, H), s = o.R(24, 70); g.globalAlpha = 0.18; g.fillStyle = '#4f8fb8'; g.beginPath(); g.ellipse(x + 4, y + s * 0.2, s, s * 0.3, 0, 0, TAU); g.fill(); g.globalAlpha = 0.75; g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(x, y, s, s * 0.26, 0, 0, TAU); g.fill(); }
+      bord(g, L, H, '#5a9cc8', 0.4);
+    },
+    canyon(g, o, L, H) { // terre craquelée, veines de lave près des bords, cendre
+      for (const [x, y, i, j] of voronoi(o, L, H, 96, 33)) { if (o.r() < 0.42) continue; const u = Math.hypot((x - L / 2) / (L / 2), (y - H / 2) / (H / 2)); plaque(g, o, x, y, 50, 0.72, () => { g.globalAlpha = 0.34; g.fillStyle = ['#e2a062', '#c97c44', '#d88f52', '#efb67a'][(i * 5 + j * 3 & 3)]; g.fill(); g.globalAlpha = 0.34; g.strokeStyle = '#7c3a1c'; g.lineWidth = 2.6; g.stroke(); if (u > 0.86 && o.r() < 0.3) { g.globalAlpha = 0.85; g.strokeStyle = '#ff7a1c'; g.lineWidth = 4; g.stroke(); g.strokeStyle = '#ffd23c'; g.lineWidth = 1.5; g.stroke(); } }, 0.6); }
+      for (let i = 0; i < 60; i++) { g.globalAlpha = 0.12; o.tache(o.R(0, L), o.R(130, H), o.R(20, 80), '#4a2a26'); }
+      bord(g, L, H, '#5a2418', 0.55);
+    },
+    grotte(g, o, L, H) { // bassins calcaires emboîtés, veines de cristal, tapis luisant
+      for (let i = 0; i < 17; i++) { const x = o.R(0, L), y = o.R(150, H), s = o.R(50, 120); for (let k = 0; k < 6; k++) { const q = s * (1 - k * 0.15); g.globalAlpha = 0.26; g.strokeStyle = k % 2 ? '#d8cdf2' : '#5a4c8c'; g.lineWidth = 3; g.beginPath(); for (let a = 0; a < TAU; a += 0.35) g.lineTo(x + Math.cos(a) * q * (1 + Math.sin(a * 3 + i) * 0.09), y + Math.sin(a) * q * 0.56 * (1 + Math.cos(a * 2 + i) * 0.09)); g.closePath(); g.stroke(); } g.globalAlpha = 0.3; g.fillStyle = '#3fd0c0'; g.beginPath(); g.ellipse(x, y, s * 0.22, s * 0.12, 0, 0, TAU); g.fill(); }
+      for (let i = 0; i < 24; i++) { let x = o.R(0, L), y = o.R(140, H), a = o.R(0, 6); const c = ['#5fe6d4', '#c49aff', '#ff8ac0'][i % 3]; for (let k = 0; k < 7; k++) { const nx = x + Math.cos(a) * 22, ny = y + Math.sin(a) * 14; for (const [l, q, d] of [[9, 0.16, c], [2.4, 0.9, '#ffffff']]) { g.globalAlpha = q * (1 - k / 8); g.strokeStyle = l > 5 ? c : melange(c, d, 0.4); g.lineWidth = l; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke(); } x = nx; y = ny; a += o.R(-0.7, 0.7); } }
+      for (let i = 0; i < 260; i++) { g.globalAlpha = o.R(0.3, 0.8); g.fillStyle = ['#5fe6d4', '#c49aff', '#ff8ac0'][i % 3]; g.beginPath(); g.arc(o.R(0, L), o.R(130, H), o.R(1, 3), 0, TAU); g.fill(); }
+      bord(g, L, H, '#241a48', 0.6);
+    }
+  };
+
+  // ---------- les grands décors ----------
+  const suite = (n, f) => Array.from({ length: n }, (_, i) => f(i)).flat(), h = K.bruitR;
+  const geant = n => [M(K.boyau([[0, -0.3, 0], [0.2, 2.6, 0], [-0.1, 5.2, 0]], [1.25, 0.85, 0.7], 12, 5, 1, 4), '#7a5132'), ...suite(6, k => { const a = k * 1.05 + n; return M(K.boyau([[Math.cos(a) * 0.6, 1.4, Math.sin(a) * 0.6], [Math.cos(a) * 1.3, 0.5, Math.sin(a) * 1.3], [Math.cos(a) * 2.2, -0.1, Math.sin(a) * 2.2]], [0.3, 0.36, 0.12], 7, 3, 1, 4), '#6b452a'); }), ...suite(4, k => M(K.boule(0.42 - k * 0.05, 10, 5), ['#e8b04a', '#fff0cc'], [0.95 + h(k + n) * 0.25, 0.9 + k * 0.62, 0.5 - k * 0.18], [0, 0, -0.2], [1.2, 0.35, 1])), ...suite(9, k => { const a = k * 2.4 + n; return M(K.boule(1.35 + h(k + n) * 0.6, 12, 9), ['#4f8a34', '#6fa83c', '#93c04c'][k % 3], [Math.cos(a) * 1.7, 5.4 + h(k) * 1.1, Math.sin(a) * 1.3], [0, 0, 0], [1.2, 0.75, 1], 3); })];
+  const DECORS_3D = {
+    foret: p => { p(geant(1), 0.4, 146, 0.8); p(geant(4), 0.605, 142, 0.72); p([M(K.boyau([[-2.6, 0.62, 0], [0, 0.7, 0.1], [2.6, 0.6, 0]], [0.72, 0.66, 0.62], 14, 6, 1, 4), '#8a5c38'), M(K.tube(0.48, 0.48, 0.1, 16), '#3a2214', [2.64, 0.6, 0], [0, 0, Math.PI / 2]), ...suite(7, k => M(K.boule(0.3 + h(k) * 0.2, 9, 6), k % 2 ? '#7fae3a' : '#5f8f2f', [-2.2 + k * 0.7, 1.18, (h(k + 3) - 0.5) * 0.7], [0, 0, 0], [1.3, 0.45, 1], 3))], 0.505, 156, 0.95, 0.15); },
+    plage: p => { const coque = [M(K.boyau([[-3.2, 1.05, 0], [-1.8, 0.4, 0], [0, 0.28, 0], [1.8, 0.4, 0], [3.2, 1.05, 0]], [0.1, 0.5, 0.62, 0.5, 0.1], 14, 6, 0.8, 4), '#b5653a'), M(K.boyau([[-2.7, 1, 0], [0, 0.72, 0], [2.7, 1, 0]], [0.06, 0.46, 0.06], 12, 5, 0.35, 4), '#5a3520'), ...[-1.1, 0, 1.1].map(x => M(K.boite(0.28, 0.1, 1.05), '#e0b070', [x, 0.95, 0], [0, 0, 0], 1, 4)), ...[-1.2, 1.2].map(x => M(rondin(0.07, 2.3, 7, 1), '#8f5228', [x, 1, 1.1], [Math.PI / 2, 0, 0])), M(rondin(0.17, 4, 8, 1), '#c98a4e', [0, 0.55, 2.15], [0, 0, Math.PI / 2]), ...suite(5, k => K.pic('#ffc93c', [-2 + k, 0.78, 0.6], [0, -1, 0.3], 0.3, 0.12))];
+      p(coque, 0.5, 166, 1.06, 0.12); p([M(rondin(0.12, 4.6, 8, 1), '#8f5228', [0, 2.3, 0]), M(rondin(0.12, 4.6, 8, 1), '#8f5228', [2.6, 2.3, 0]), ...suite(9, k => M(K.boule(0.16, 8, 6), ['#ff8a5a', '#fff0cc', '#4fd0c8'][k % 3], [0.15 + k * 0.29, 3.9 - Math.sin((k + 0.5) / 9 * Math.PI) * 0.9, 0.05])), M(K.boyau([[0, 4.2, 0], [1.3, 3.1, 0], [2.6, 4.2, 0]], [0.035, 0.035, 0.035], 5, 4), CORDE)], 0.385, 166, 1.01); },
+    banquise: p => { const os = '#f2ead6'; p([M(K.boyau([[-2.6, 1.1, 0], [-1, 2.2, 0], [1, 2.3, 0], [2.6, 1.5, 0]], [0.12, 0.24, 0.26, 0.16], 9, 5, 1, 6), os), ...suite(7, k => [-1, 1].map(s => M(K.boyau([[-1.7 + k * 0.55, 2.05, 0], [-1.7 + k * 0.55, 1.5, s * 1.15], [-1.6 + k * 0.55, 0.1, s * 0.95]], [0.13, 0.11, 0.04], 7, 4, 1, 6), os))), M(K.boule(0.75, 14, 10), os, [3.1, 1.5, 0], [0, 0, -0.2], [1.1, 1, 0.9], 6), ...[-1, 1].flatMap(s => [M(K.boule(0.2, 8, 6), '#2a1710', [3.5, 1.65, s * 0.5]), M(K.boyau([[3.6, 1, s * 0.4], [4.6, 0.6, s * 0.7], [5.3, 1.4, s * 0.45]], [0.2, 0.15, 0.02], 8, 5, 1, 6), '#fff6e2')])], 0.475, 166, 1.06, 0.1);
+      const bloc = (n, r, ht) => suite(4, k => M(K.caillasse(1, n + k * 3, 1, 0.16), [k % 2 ? '#8fc4e2' : '#6fb0d8', '#ffffff'], [Math.cos(k * 2.4 + n) * (k ? r * 0.8 : 0), ht * (k ? 0.22 : 0.4), Math.sin(k * 2.4 + n) * (k ? r * 0.6 : 0)], [0.1, k, 0.1], [r * (k ? 0.5 : 0.8), ht * (k ? 0.42 : 0.75), r * (k ? 0.45 : 0.65)], 1)); p(bloc(3, 1.9, 4.6), 0.375, 166, 0.90); p(bloc(11, 1.7, 3.8), 0.625, 166, 0.90); },
+    canyon: p => { const c = ['#a9532e', '#cb8650']; p([M(K.dalle(1.5, 4.2, 1.5, 3, 0.75, 0.16), c, [-2.3, 0, 0], undefined, 1, 1), M(K.dalle(1.7, 3.9, 1.6, 7, 0.78, 0.16), c, [2.3, 0, 0], undefined, 1, 1), M(K.dalle(6.6, 1.1, 1.7, 5, 0.86, 0.14), ['#8f3f24', '#e09a5c'], [0, 3.7, 0], [0, 0, 0.03], 1, 1)], 0.5, 166, 0.95); p(suite(11, k => M(K.tube(0.32 + h(k) * 0.12, 0.38, 1.4 + h(k + 4) * 3, 6), k % 2 ? '#5a3a36' : '#6e4840', [(k % 4 - 1.5) * 0.7 + (k > 3 ? 0.3 : 0), 0.8, (k / 4 | 0) * 0.6 - 0.7], [0, k, 0], 1, 1)), 0.385, 166, 1.01); p(suite(9, k => M(K.tube(0.32 + h(k + 9) * 0.12, 0.38, 1.4 + h(k + 14) * 2.6, 6), k % 2 ? '#5a3a36' : '#6e4840', [(k % 3 - 1) * 0.7, 0.8, (k / 3 | 0) * 0.6 - 0.7], [0, k, 0], 1, 1)), 0.62, 166, 1.01); },
+    grotte: p => { const gemme = (n, c, c2, ht) => suite(7, k => { const a = k * 0.95 + n, q = k ? 0.65 : 0, l = k ? ht * (0.4 + h(k + n) * 0.35) : ht; return M(new T.CylinderGeometry(0.03, 0.42 * (k ? 0.7 : 1), l, 6), [k % 2 ? c : c2, '#ffffff'], [Math.cos(a) * q, l * 0.44, Math.sin(a) * q], [Math.sin(a) * 0.42 * (k ? 1 : 0), 0, -Math.cos(a) * 0.42 * (k ? 1 : 0)], 1, 5); }); p(gemme(1, '#4fdccb', '#8ff5e6', 4.6), 0.39, 166, 0.95); p(gemme(3, '#a77bff', '#d2b8ff', 5.4), 0.5, 166, 0.95); p(gemme(6, '#ff7fb8', '#ffc0dc', 4), 0.61, 166, 0.95); }
+  };
+
+  /* poser(formes, x, y, échelle, tour) : x en part de la largeur, y en points */
+  function relief(decor, { ici, L, E, surEau }) { DECORS_3D[decor]((l, x, y, e = 1, ry = 0) => { if (!surEau(x * L, y * E, 70)) ici(l.filter(Boolean), x * L, y * E, e, ry); }); }
+  racine.Terrains = { peindre: (g, o, decor, L, H) => { g.save(); PEINTURES[decor](g, o, L, H); g.restore(); g.globalAlpha = 1; }, relief, OMBRE: { foret: 0.3, plage: 0.22, banquise: 0.16, canyon: 0.24, grotte: 0 } };
+})(JEU);
+
 /* Le dessin du jeu, en 3D dans le style de Kayou. Le monde est en trois dimensions ; les bulles, les mots et le bandeau
    sont dessinés par-dessus, dans la toile à deux dimensions. L'écran fait 1600 x 900 ; à plus de quatre,
    le terrain est plus grand (LT x HT) et la caméra recule de EC. */
 (function (racine) {
   'use strict';
-  const K = Kayou3D, T = K.T, { Carte, Partie, Formes } = racine, { L, H, DECORS, hasard } = Carte, { M, nuance, melange } = K, { MAT, ENCRE, OS } = Formes;
+  const K = Kayou3D, T = K.T, { Carte, Partie, Formes, Terrains } = racine, { L, H, DECORS, hasard } = Carte, { M, nuance, melange } = K, { MAT, ENCRE, OS } = Formes;
   const TAU = Math.PI * 2, P = 34, SIN = 0.76, COS = Math.sqrt(1 - SIN * SIN), D = 1500, TAILLE = 1.14;
   let LT = L, HT = H, EC = 1; // taille du terrain en cours, et recul de la caméra
   const X = x => (x - LT / 2) / P, Z = y => (y - HT / 2) / P / SIN, HAUT = px => px / P / COS; // du terrain vers le monde
@@ -7282,12 +7342,12 @@ if (typeof module !== 'undefined') module.exports = { creerEntrees };
 
   // ---------- le monde ----------
   const toile3 = document.querySelector('#monde');
-  let w = null, fx = null, panne = false;
+  let w = null, fx = null, ombres = null, terreau = null, panne = false;
   try { w = K.monde({ canvas: toile3, transparent: true, ombres: 30, fov: 20 }); } catch (e) { panne = true; }
   const gCarte = new T.Group(), gJeu = new T.Group(), gVitrine = new T.Group();
-  if (w) { w.scene.add(gCarte, gJeu, gVitrine); fx = K.effets(w.scene); }
+  if (w) { w.scene.add(gCarte, gJeu, gVitrine); fx = K.effets(w.scene); terreau = fx.sol({ duree: 40 }); ombres = K.ombresNuages(w.scene, { l: 90, h: 70, echelle: 50 }); }
   const cam = w && w.cam; let vueCam = '';
-  function camera(nom, decor) {
+  function camera(nom, decor) { if (ombres && nom !== 'jeu') ombres.m.visible = false;
     const cle = nom === 'jeu' ? nom + EC : nom; if (vueCam === cle) return; vueCam = cle;
     if (nom === 'jeu') { cam.clearViewOffset(); cam.fov = 2 * Math.atan(LT / P / (16 / 9) / 2 / D) * 180 / Math.PI; cam.near = D - 80; cam.far = D + 70; cam.position.set(0, SIN * D, COS * D); cam.up.set(0, 1, 0); cam.lookAt(0, 0, 0); }
     else { cam.fov = 21; cam.near = 1; cam.far = 260; cam.position.set(0, 11, 38); cam.lookAt(0, 3.4, 0); if (nom === 'reduit') cam.setViewOffset(1600, 900, 800 - 1240 / 0.7, 450 - 335 / 0.7, 1600 / 0.7, 900 / 0.7); else cam.setViewOffset(1600, 900, -338, 0, 1600, 900); }
@@ -7392,7 +7452,7 @@ if (typeof module !== 'undefined') module.exports = { creerEntrees };
     };
     const tex = peindre(decor, graine, (g, o) => {
       const terre = (e, a) => { const t = document.createElement('canvas'); t.width = L; t.height = H; const q = t.getContext('2d'); q.lineCap = q.lineJoin = 'round'; q.strokeStyle = q.fillStyle = p.chemin; q.lineWidth = 44 + e; for (const v of voies) { q.beginPath(); q.moveTo(...v[0]); for (let i = 1; i < v.length - 1; i++) q.quadraticCurveTo(v[i][0], v[i][1], (v[i][0] + v[i + 1][0]) / 2, (v[i][1] + v[i + 1][1]) / 2); q.lineTo(...v.at(-1)); q.stroke(); } for (const [x, y, u, k] of places) { q.beginPath(); q.ellipse(x, y, u + e / 2, k + e / 2, 0, 0, TAU); q.fill(); } g.globalAlpha = a; g.drawImage(t, 0, 0); g.globalAlpha = 1; };
-      terre(30, 0.25); terre(12, 0.4); terre(-6, 0.8);
+      Terrains.peindre(g, o, decor, L, H); terre(30, 0.25); terre(12, 0.4); terre(-6, 0.8);
       g.globalAlpha = 0.1; for (let i = 0; i < 90; i++) { const q = places[i % places.length], a = o.r() * TAU, d = Math.sqrt(o.r()); o.tache(q[0] + Math.cos(a) * q[2] * d, q[1] + Math.sin(a) * q[3] * d, o.R(10, 40), i % 2 ? '#7c4522' : '#fff6da'); } g.globalAlpha = 1;
       dallage(g, o, ...places[0]);
       for (const s of scies) { g.globalAlpha = 0.75; for (let i = 0; i < 60; i++) { const a = o.r() * TAU, d = Math.sqrt(o.r()) * 80; g.fillStyle = i % 2 ? '#e8bd7c' : '#c98a4e'; g.fillRect(s.x + Math.cos(a) * d, s.y + 10 + Math.sin(a) * d * 0.5, 6, 2.5); } } g.globalAlpha = 1;
@@ -7413,6 +7473,7 @@ if (typeof module !== 'undefined') module.exports = { creerEntrees };
     for (const x of [-14, L + 14]) for (let y = 190; y < H - 40; y += 58 + r() * 30) if (!surEau(x, y, 40)) ici(Formes.roc(decor, 0.8 + r() * 0.35, 0.9 + r() * 0.8, Math.floor(r() * 90)), x, y, 1, r() * 6);
     for (let x = 0; x < L; x += 90 + r() * 90) if (!surEau(x, H, 40)) ici(Formes.roc(decor, 0.6 + r() * 0.4, 0.4 + r() * 0.35, Math.floor(r() * 90)), x, H - 4, 1, r() * 6);
     for (let i = 0, n = 0; i < 900 && n < 46; i++) { const x = r() * L, y = 170 * E + r() * 720 * E, b = carte.bordEau(x, y); if (b > 12 || b < 2 || carte.surPont(x, y, -26)) continue; n++; ici([M(K.caillasse(0.3 + r() * 0.28, i, 1), Formes.ROCS[decor][n % 2], [0, 0.03, 0], undefined, [1.2, 0.7, 1], 1)], x, y, 1, r() * 6); }
+    Terrains.relief(decor, { ici, L, E, surEau });
     for (const q of carte.ponts) { // ponts de rondins et de cordes
       const v = carte.eau === 'riviere', l = v ? q.l - 60 : q.l, h = v ? q.h : q.h - 50, n = Math.floor((v ? l : h) / 20), pas = (v ? l : h) / n, tr = ((v ? h : l) + 6) / P / (v ? SIN : 1);
       for (let i = 0; i < n; i++) { const a = -(v ? l : h) / 2 + (i + 0.5) * pas; ici([M(Formes.rondin(0.27, tr + r() * 0.3, 8, 1), nuance('#a5622f', 0.85 + r() * 0.35), [0, 0, 0], v ? [Math.PI / 2, 0, 0] : [0, 0, Math.PI / 2], 1, 4)], q.x + (v ? a : 0), q.y + (v ? 0 : a), 1, 0, -0.08); }
@@ -7456,7 +7517,7 @@ if (typeof module !== 'undefined') module.exports = { creerEntrees };
     constructor() { this.mots = []; this.tremble = 0; }
     jet(x, y, n, coul, v) { if (fx) fx.eclate(X(x), 1, Z(y + 20), coul, Math.min(24, n), v / 55, 0.16, 0.6); }
     poussiere(x, y, n) { if (fx) fx.poussiere(X(x), Z(y), Math.min(5, n)); }
-    choc(x, y, coul, r) { if (fx) { fx.etoile(X(x), 1.8, Z(y + 34), coul, (r || 62) / 34); fx.onde(X(x), Z(y + 34), (r || 62) / 24, '#fff3d6'); } }
+    choc(x, y, coul, r) { if (fx) { fx.etoile(X(x), 1.8, Z(y + 34), coul, (r || 62) / 34); fx.onde(X(x), Z(y + 34), (r || 62) / 24, '#fff3d6'); terreau.marque(X(x), Z(y + 34), (r || 62) / 40, { force: 0.3 }); } }
     mot(t, x, y, coul, taille) {
       if (taille >= 46) while (this.mots.some(m => m.taille >= 46 && m.age < m.duree * 0.8 && Math.abs(m.y - y) < 60)) y += 72;
       this.mots.push({ t, x, y, coul, taille: taille || 26, age: 0, duree: t.length > 18 ? 2.6 : 1.1, a: (Math.random() - 0.5) * (t.length > 18 ? 0.03 : 0.16) }); if (this.mots.length > (EC > 1 ? 13 : 9)) this.mots.shift();
@@ -7472,7 +7533,7 @@ if (typeof module !== 'undefined') module.exports = { creerEntrees };
     const S = scene, t = v.t, dt = Math.max(0, Math.min(0.1, t - dernier)); dernier = t;
     const carte = p.carte, pal = PALETTES[carte.decor], tard = Math.max(0, 1 - p.temps / Partie.REGLES.orage), nuit = pal.nuit || tard > 0;
     gVitrine.visible = false; gCarte.visible = gJeu.visible = true; camera('jeu'); w.scene.background = null; w.scene.fog = null;
-    v.eclair = tard > 0 && Math.sin(t * 1.7) > 0.985 && !v.calme; ambiance(carte.decor, tard, v.eclair); tEau.value = t;
+    v.eclair = tard > 0 && Math.sin(t * 1.7) > 0.985 && !v.calme; ambiance(carte.decor, tard, v.eclair); tEau.value = t; ombres.m.visible = !!Terrains.OMBRE[carte.decor]; ombres.va(t * (1 + tard), Terrains.OMBRE[carte.decor] * (1 + tard * 0.8));
     const tr = v.effets.tremble / P * 0.5; cam.position.x = (Math.random() - 0.5) * tr; cam.position.z = COS * D + (Math.random() - 0.5) * tr;
 
     for (const { a, m } of S.arbres) { fondre(m, p.joueurs.some(j => Math.abs(j.x - a.x) < 62 && j.y < a.y - 6 && j.y > a.y - 118 * a.t) || p.objets.some(o => Math.abs(o.x - a.x) < 44 && o.y < a.y && o.y > a.y - 100 * a.t)); }

@@ -4,7 +4,7 @@ import pathlib
 ici = pathlib.Path(__file__).resolve().parent
 commun = next(p for p in (ici.parent / 'plateforme/commun', pathlib.Path('/mnt/project-files/plateforme/commun')) if p.exists())
 lire = lambda p: p.read_text('utf-8')
-FICHIERS = ['manettes', 'entrees', 'carte', 'partie', 'robots', 'formes', 'rendu', 'sons', 'principal']
+FICHIERS = ['manettes', 'entrees', 'carte', 'partie', 'robots', 'formes', 'terrains', 'rendu', 'sons', 'principal']
 # Tout le jeu vit dans une seule fonction : la page n'expose que window.CroMacons, plus THREE et Kayou3D.
 balise = lambda t: '<script>\n' + t.replace('</script', '<\\/script') + '\n</script>'
 scripts = '\n'.join([balise(lire(commun / 'three.js')), balise(lire(commun / 'kayou3d.js')),

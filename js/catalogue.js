@@ -40,7 +40,7 @@ const JEUX = [
     ],
   },
   {
-    id: 'cro-macons', fichier: 'jeux/cro-macons.html?v=936a9525', nom: 'Cro-Maçon', accroche: 'Bâtis avant l’orage', centre: 240,
+    id: 'cro-macons', fichier: 'jeux/cro-macons.html?v=da3c4ed1', nom: 'Cro-Maçon', accroche: 'Bâtis avant l’orage', centre: 240,
     min: 2, max: 8, duree: '5 à 10 min', tiers: 5,
     regles: ['Une cabane par équipe : la première finie gagne. À 10 minutes, c’est la plus avancée.', 'Une seule réserve au milieu pour tout le monde : scier à deux donne 3 planches, seul 2.', 'Vole dans les mains, porte et lance un rival, ou démonte sa cabane en gardant le bouton principal.'],
     commandes: [['action', 'Prendre, poser, lancer'], ['second', 'Foncer'], ['tiers', 'Chiper, porter un copain']],

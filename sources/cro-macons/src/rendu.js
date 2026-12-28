@@ -3,7 +3,7 @@
    le terrain est plus grand (LT x HT) et la caméra recule de EC. */
 (function (racine) {
   'use strict';
-  const K = Kayou3D, T = K.T, { Carte, Partie, Formes } = racine, { L, H, DECORS, hasard } = Carte, { M, nuance, melange } = K, { MAT, ENCRE, OS } = Formes;
+  const K = Kayou3D, T = K.T, { Carte, Partie, Formes, Terrains } = racine, { L, H, DECORS, hasard } = Carte, { M, nuance, melange } = K, { MAT, ENCRE, OS } = Formes;
   const TAU = Math.PI * 2, P = 34, SIN = 0.76, COS = Math.sqrt(1 - SIN * SIN), D = 1500, TAILLE = 1.14;
   let LT = L, HT = H, EC = 1; // taille du terrain en cours, et recul de la caméra
   const X = x => (x - LT / 2) / P, Z = y => (y - HT / 2) / P / SIN, HAUT = px => px / P / COS; // du terrain vers le monde
@@ -20,12 +20,12 @@
 
   // ---------- le monde ----------
   const toile3 = document.querySelector('#monde');
-  let w = null, fx = null, panne = false;
+  let w = null, fx = null, ombres = null, terreau = null, panne = false;
   try { w = K.monde({ canvas: toile3, transparent: true, ombres: 30, fov: 20 }); } catch (e) { panne = true; }
   const gCarte = new T.Group(), gJeu = new T.Group(), gVitrine = new T.Group();
-  if (w) { w.scene.add(gCarte, gJeu, gVitrine); fx = K.effets(w.scene); }
+  if (w) { w.scene.add(gCarte, gJeu, gVitrine); fx = K.effets(w.scene); terreau = fx.sol({ duree: 40 }); ombres = K.ombresNuages(w.scene, { l: 90, h: 70, echelle: 50 }); }
   const cam = w && w.cam; let vueCam = '';
-  function camera(nom, decor) {
+  function camera(nom, decor) { if (ombres && nom !== 'jeu') ombres.m.visible = false;
     const cle = nom === 'jeu' ? nom + EC : nom; if (vueCam === cle) return; vueCam = cle;
     if (nom === 'jeu') { cam.clearViewOffset(); cam.fov = 2 * Math.atan(LT / P / (16 / 9) / 2 / D) * 180 / Math.PI; cam.near = D - 80; cam.far = D + 70; cam.position.set(0, SIN * D, COS * D); cam.up.set(0, 1, 0); cam.lookAt(0, 0, 0); }
     else { cam.fov = 21; cam.near = 1; cam.far = 260; cam.position.set(0, 11, 38); cam.lookAt(0, 3.4, 0); if (nom === 'reduit') cam.setViewOffset(1600, 900, 800 - 1240 / 0.7, 450 - 335 / 0.7, 1600 / 0.7, 900 / 0.7); else cam.setViewOffset(1600, 900, -338, 0, 1600, 900); }
@@ -130,7 +130,7 @@
     };
     const tex = peindre(decor, graine, (g, o) => {
       const terre = (e, a) => { const t = document.createElement('canvas'); t.width = L; t.height = H; const q = t.getContext('2d'); q.lineCap = q.lineJoin = 'round'; q.strokeStyle = q.fillStyle = p.chemin; q.lineWidth = 44 + e; for (const v of voies) { q.beginPath(); q.moveTo(...v[0]); for (let i = 1; i < v.length - 1; i++) q.quadraticCurveTo(v[i][0], v[i][1], (v[i][0] + v[i + 1][0]) / 2, (v[i][1] + v[i + 1][1]) / 2); q.lineTo(...v.at(-1)); q.stroke(); } for (const [x, y, u, k] of places) { q.beginPath(); q.ellipse(x, y, u + e / 2, k + e / 2, 0, 0, TAU); q.fill(); } g.globalAlpha = a; g.drawImage(t, 0, 0); g.globalAlpha = 1; };
-      terre(30, 0.25); terre(12, 0.4); terre(-6, 0.8);
+      Terrains.peindre(g, o, decor, L, H); terre(30, 0.25); terre(12, 0.4); terre(-6, 0.8);
       g.globalAlpha = 0.1; for (let i = 0; i < 90; i++) { const q = places[i % places.length], a = o.r() * TAU, d = Math.sqrt(o.r()); o.tache(q[0] + Math.cos(a) * q[2] * d, q[1] + Math.sin(a) * q[3] * d, o.R(10, 40), i % 2 ? '#7c4522' : '#fff6da'); } g.globalAlpha = 1;
       dallage(g, o, ...places[0]);
       for (const s of scies) { g.globalAlpha = 0.75; for (let i = 0; i < 60; i++) { const a = o.r() * TAU, d = Math.sqrt(o.r()) * 80; g.fillStyle = i % 2 ? '#e8bd7c' : '#c98a4e'; g.fillRect(s.x + Math.cos(a) * d, s.y + 10 + Math.sin(a) * d * 0.5, 6, 2.5); } } g.globalAlpha = 1;
@@ -151,6 +151,7 @@
     for (const x of [-14, L + 14]) for (let y = 190; y < H - 40; y += 58 + r() * 30) if (!surEau(x, y, 40)) ici(Formes.roc(decor, 0.8 + r() * 0.35, 0.9 + r() * 0.8, Math.floor(r() * 90)), x, y, 1, r() * 6);
     for (let x = 0; x < L; x += 90 + r() * 90) if (!surEau(x, H, 40)) ici(Formes.roc(decor, 0.6 + r() * 0.4, 0.4 + r() * 0.35, Math.floor(r() * 90)), x, H - 4, 1, r() * 6);
     for (let i = 0, n = 0; i < 900 && n < 46; i++) { const x = r() * L, y = 170 * E + r() * 720 * E, b = carte.bordEau(x, y); if (b > 12 || b < 2 || carte.surPont(x, y, -26)) continue; n++; ici([M(K.caillasse(0.3 + r() * 0.28, i, 1), Formes.ROCS[decor][n % 2], [0, 0.03, 0], undefined, [1.2, 0.7, 1], 1)], x, y, 1, r() * 6); }
+    Terrains.relief(decor, { ici, L, E, surEau });
     for (const q of carte.ponts) { // ponts de rondins et de cordes
       const v = carte.eau === 'riviere', l = v ? q.l - 60 : q.l, h = v ? q.h : q.h - 50, n = Math.floor((v ? l : h) / 20), pas = (v ? l : h) / n, tr = ((v ? h : l) + 6) / P / (v ? SIN : 1);
       for (let i = 0; i < n; i++) { const a = -(v ? l : h) / 2 + (i + 0.5) * pas; ici([M(Formes.rondin(0.27, tr + r() * 0.3, 8, 1), nuance('#a5622f', 0.85 + r() * 0.35), [0, 0, 0], v ? [Math.PI / 2, 0, 0] : [0, 0, Math.PI / 2], 1, 4)], q.x + (v ? a : 0), q.y + (v ? 0 : a), 1, 0, -0.08); }
@@ -194,7 +195,7 @@
     constructor() { this.mots = []; this.tremble = 0; }
     jet(x, y, n, coul, v) { if (fx) fx.eclate(X(x), 1, Z(y + 20), coul, Math.min(24, n), v / 55, 0.16, 0.6); }
     poussiere(x, y, n) { if (fx) fx.poussiere(X(x), Z(y), Math.min(5, n)); }
-    choc(x, y, coul, r) { if (fx) { fx.etoile(X(x), 1.8, Z(y + 34), coul, (r || 62) / 34); fx.onde(X(x), Z(y + 34), (r || 62) / 24, '#fff3d6'); } }
+    choc(x, y, coul, r) { if (fx) { fx.etoile(X(x), 1.8, Z(y + 34), coul, (r || 62) / 34); fx.onde(X(x), Z(y + 34), (r || 62) / 24, '#fff3d6'); terreau.marque(X(x), Z(y + 34), (r || 62) / 40, { force: 0.3 }); } }
     mot(t, x, y, coul, taille) {
       if (taille >= 46) while (this.mots.some(m => m.taille >= 46 && m.age < m.duree * 0.8 && Math.abs(m.y - y) < 60)) y += 72;
       this.mots.push({ t, x, y, coul, taille: taille || 26, age: 0, duree: t.length > 18 ? 2.6 : 1.1, a: (Math.random() - 0.5) * (t.length > 18 ? 0.03 : 0.16) }); if (this.mots.length > (EC > 1 ? 13 : 9)) this.mots.shift();
@@ -210,7 +211,7 @@
     const S = scene, t = v.t, dt = Math.max(0, Math.min(0.1, t - dernier)); dernier = t;
     const carte = p.carte, pal = PALETTES[carte.decor], tard = Math.max(0, 1 - p.temps / Partie.REGLES.orage), nuit = pal.nuit || tard > 0;
     gVitrine.visible = false; gCarte.visible = gJeu.visible = true; camera('jeu'); w.scene.background = null; w.scene.fog = null;
-    v.eclair = tard > 0 && Math.sin(t * 1.7) > 0.985 && !v.calme; ambiance(carte.decor, tard, v.eclair); tEau.value = t;
+    v.eclair = tard > 0 && Math.sin(t * 1.7) > 0.985 && !v.calme; ambiance(carte.decor, tard, v.eclair); tEau.value = t; ombres.m.visible = !!Terrains.OMBRE[carte.decor]; ombres.va(t * (1 + tard), Terrains.OMBRE[carte.decor] * (1 + tard * 0.8));
     const tr = v.effets.tremble / P * 0.5; cam.position.x = (Math.random() - 0.5) * tr; cam.position.z = COS * D + (Math.random() - 0.5) * tr;
 
     for (const { a, m } of S.arbres) { fondre(m, p.joueurs.some(j => Math.abs(j.x - a.x) < 62 && j.y < a.y - 6 && j.y > a.y - 118 * a.t) || p.objets.some(o => Math.abs(o.x - a.x) < 44 && o.y < a.y && o.y > a.y - 100 * a.t)); }
