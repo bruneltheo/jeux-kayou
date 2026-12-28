@@ -61,7 +61,7 @@ const JEUX = [
     ],
   },
   {
-    id: 'ptero-squad', fichier: 'jeux/ptero-squad.html?v=59ebd3a7', nom: 'Ptéro-Squad', accroche: 'En route ou en guerre', centre: 222,
+    id: 'ptero-squad', fichier: 'jeux/ptero-squad.html?v=8d48927a', nom: 'Ptéro-Squad', accroche: 'En route ou en guerre', centre: 222,
     min: 1, max: 8, duree: '3 à 7 min', tiers: 5,
     regles: ['Choisis ton ptéro : chacun a son tir, sa vitesse, sa vie et son super.', 'Traversez les époques et battez leurs chefs. Entre deux époques, vole dans une porte pour gagner un pouvoir.', 'Tire sur un autre joueur pour le ralentir, et couve un ami tombé dans l’œuf.'],
     variante: { cle: 'jeu', valeur: 'battle', regles: ['Choisis ton ptéro : chacun a son tir, sa vitesse, sa vie et son super.', 'Chacun part de son coin et tire sur les autres.', 'Le dernier en vol gagne la manche. En deux minutes, c’est le nombre de rivaux abattus qui compte.'] },
