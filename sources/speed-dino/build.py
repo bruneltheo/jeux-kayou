@@ -14,7 +14,7 @@ html,body{{margin:0;height:100%;overflow:hidden;background:#2a1710}}canvas{{disp
 {J(lire(C / f) for f in ['three.js', 'kayou3d.js'])}
 </script>
 <script>
-{J(lire('src/' + f) for f in ['manettes.js', 'circuits.js', 'course.js', 'releve.js', 'dessin.js', 'dinos3d.js', 'modeles.js', 'scene.js', 'sons.js', 'son.js', 'main.js'])}
+{J(lire('src/' + f) for f in ['manettes.js', 'circuits.js', 'course.js', 'releve.js', 'dessin.js', 'dinos3d.js', 'modeles.js', 'habillage.js', 'scene.js', 'sons.js', 'son.js', 'main.js'])}
 </script></body></html>'''
 pathlib.Path('speed-dino.html').write_text(page, 'utf-8'); print(len(page) // 1024, 'Ko')
 
@@ -30,6 +30,6 @@ tel = f'''<!DOCTYPE html>
 {J(lire(C / f) for f in ['three.js', 'kayou3d.js'])}
 </script>
 <script>
-{J(lire('src/' + f) for f in ['circuits.js', 'course.js', 'releve.js', 'dessin.js', 'dinos3d.js', 'modeles.js', 'scene.js', 'telephone.js'])}
+{J(lire('src/' + f) for f in ['circuits.js', 'course.js', 'releve.js', 'dessin.js', 'dinos3d.js', 'modeles.js', 'habillage.js', 'scene.js', 'telephone.js'])}
 </script></body></html>'''
 pathlib.Path('telephone.html').write_text(tel, 'utf-8'); print(len(tel) // 1024, 'Ko pour le téléphone')

@@ -92,7 +92,7 @@ const JEUX = [
     ],
   },
   {
-    id: 'speed-dino', fichier: 'jeux/speed-dino.html?v=72d39704', nom: 'Speed Dino', accroche: 'Fonce à dos de dino', centre: 262,
+    id: 'speed-dino', fichier: 'jeux/speed-dino.html?v=d5894289', nom: 'Speed Dino', accroche: 'Fonce à dos de dino', centre: 262,
     min: 1, max: 8, duree: 'environ 5 min', tiers: 5,
     regles: ['Choisis ton dino : vitesse, accélération, maniabilité et force changent tout.', 'Croque les œufs pour avoir un objet, et sers-t’en contre les autres.', 'Un coup d’épaule vole l’objet d’un rival, ou donne de l’élan à un ami.'],
     commandes: [['action', 'Utiliser l’objet'], ['second', 'Coup d’épaule'], ['tiers', 'Garder en virage : déraper']],
@@ -120,4 +120,4 @@ const JEUX = [
 ];
 
 const SURNOMS = ['Mamou', 'Silex', 'Grok', 'Ouga', 'Bouga', 'Kayou', 'Fougère', 'Gourdin', 'Griotte', 'Rexou', 'Trico', 'Lianou', 'Tonnerre', 'Plume', 'Granit', 'Mousse', 'Braise', 'Volcan', 'Ptéro', 'Galet', 'Racine', 'Orage', 'Ambre', 'Zouga', 'Bidou', 'Croco', 'Tapir', 'Pépite', 'Gronk', 'Loulou'];
-const PAGES_TELEPHONE = { 'cro-paumes-telephone.html': 'c4d7d3b8', 'speed-dino-telephone.html': 'b692c4cd' };
+const PAGES_TELEPHONE = { 'cro-paumes-telephone.html': 'c4d7d3b8', 'speed-dino-telephone.html': '16104812' };
