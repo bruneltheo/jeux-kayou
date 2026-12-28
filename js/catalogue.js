@@ -10,7 +10,7 @@ const EQUIPES = [{ nom: 'Rouges', c: '#f0382b', f: '#a8231a' }, { nom: 'Bleus', 
 
 const JEUX = [
   {
-    id: 'cache-cache', fichier: 'jeux/cache-cache.html?v=2be0152a', nom: 'Cache Kayou', accroche: 'Fonds-toi dans la foule', centre: 252, signes: true,
+    id: 'cache-cache', fichier: 'jeux/cache-cache.html?v=89d8a7c5', nom: 'Cache Kayou', accroche: 'Fonds-toi dans la foule', centre: 252, signes: true,
     min: 2, max: 8, duree: '5 à 20 min', tiers: 5,
     reglesSi: ['partie', 'desert', ['Tout le monde est un caillou : au chasseur de trouver les vrais joueurs, 50 points chacun.', 'Un caillou qui roule se remarque : déplace-toi pendant les tempêtes de sable.', 'Fais des signes, colle le chasseur et survis pour marquer des points.']],
     regles: ['Chasse à ton tour, ou avec toute ton équipe : chaque joueur trouvé vaut 50 points.', 'Caché, tu gagnes en faisant des signes, en touchant le décor et surtout en collant le chasseur.', 'Tous les cachés crient à 1 minute, 30 et 10 secondes. Immobile 12 secondes, tu éternues !'],
@@ -23,7 +23,7 @@ const JEUX = [
     ],
   },
   {
-    id: 'esquive', fichier: 'jeux/esquive.html?v=a983885a', nom: 'Dino-squive', accroche: 'Fuis les dinos, bouscule', centre: 330,
+    id: 'esquive', fichier: 'jeux/esquive.html?v=e7a40eab', nom: 'Dino-squive', accroche: 'Fuis les dinos, bouscule', centre: 330,
     min: 1, max: 8, duree: '5 à 15 min', tiers: 5,
     regles: ['Les dinos chargent, le T-rex suit : saute ou baisse-toi !', 'Pousse tes rivaux, aide ton équipe, vole des vies.', 'La dernière équipe debout gagne la course. En solo, le dernier debout ; tous ensemble, c’est la distance qui compte.'],
     commandes: [['action', 'Sauter'], ['bas', 'Se baisser'], ['second', 'Pousser'], ['tiers', 'Propulser un équipier'], ['bastiers', 'Donner une vie']],
@@ -40,7 +40,7 @@ const JEUX = [
     ],
   },
   {
-    id: 'cro-macons', fichier: 'jeux/cro-macons.html?v=9d3c3206', nom: 'Cro-Maçon', accroche: 'Bâtis avant l’orage', centre: 240,
+    id: 'cro-macons', fichier: 'jeux/cro-macons.html?v=210d1823', nom: 'Cro-Maçon', accroche: 'Bâtis avant l’orage', centre: 240,
     min: 2, max: 8, duree: '5 à 10 min', tiers: 5,
     regles: ['Une cabane par équipe : la première finie gagne. À 10 minutes, c’est la plus avancée.', 'Une seule réserve au milieu pour tout le monde : scier à deux donne 3 planches, seul 2.', 'Vole dans les mains, porte et lance un rival, ou démonte sa cabane en gardant le bouton principal.'],
     commandes: [['action', 'Prendre, poser, lancer'], ['second', 'Foncer'], ['tiers', 'Chiper, porter un copain']],
@@ -48,7 +48,7 @@ const JEUX = [
     options: [modes('equipes:2', 'solo', 'equipes:2', 'equipes:3', 'equipes:4', 'ensemble')],
   },
   {
-    id: 'chateau-magnon', fichier: 'jeux/chateau-magnon.html?v=24fde397', nom: 'Château-Magnon', accroche: 'Repousse les dinos', centre: 240,
+    id: 'chateau-magnon', fichier: 'jeux/chateau-magnon.html?v=aae8d486', nom: 'Château-Magnon', accroche: 'Repousse les dinos', centre: 240,
     min: 1, max: 8, duree: '7 à 12 min', tiers: 5,
     regles: ['Chacun sa tour : repousse les vagues de dinos, tes victoires améliorent ton arme.', 'Descends réparer le mur, planter des pieux ou catapulter un copain.', 'Entre deux vagues, améliore-toi, agrandis le château ou répare-le.'],
     commandes: [['action', 'Garder : tirer, réparer'], ['second', 'Descendre, bousculer'], ['monter', 'Au sol : remonter'], ['tiers', 'Gigot (garder : boue)']],
@@ -61,7 +61,7 @@ const JEUX = [
     ],
   },
   {
-    id: 'ptero-squad', fichier: 'jeux/ptero-squad.html?v=3944189e', nom: 'Ptéro-Squad', accroche: 'En route ou en guerre', centre: 222,
+    id: 'ptero-squad', fichier: 'jeux/ptero-squad.html?v=80669d28', nom: 'Ptéro-Squad', accroche: 'En route ou en guerre', centre: 222,
     min: 1, max: 8, duree: '3 à 7 min', tiers: 5,
     regles: ['Choisis ton ptéro : chacun a son tir, sa vitesse, sa vie et son super.', 'Traversez les époques et battez leurs chefs. Entre deux époques, vole dans une porte pour gagner un pouvoir.', 'Tire sur un autre joueur pour le ralentir, et couve un ami tombé dans l’œuf.'],
     variante: { cle: 'jeu', valeur: 'battle', regles: ['Choisis ton ptéro : chacun a son tir, sa vitesse, sa vie et son super.', 'Chacun part de son coin et tire sur les autres.', 'Le dernier en vol gagne la manche. En deux minutes, c’est le nombre de rivaux abattus qui compte.'] },
@@ -77,7 +77,7 @@ const JEUX = [
     ],
   },
   {
-    id: 'kayou', fichier: 'jeux/kayou.html?v=4c2151fb', nom: 'Kayou', accroche: 'Meurs, évolue, cogne', centre: 262, signes: true,
+    id: 'kayou', fichier: 'jeux/kayou.html?v=97e01124', nom: 'Kayou', accroche: 'Meurs, évolue, cogne', centre: 262, signes: true,
     min: 1, max: 8, duree: '5 à 15 min', tiers: 6,
     regles: ['Sois le dernier debout. À chaque mort, tu ressors de ta grotte avec une arme plus forte.', 'Un coup de près fait aussi mal qu’un tir, même à mains vides. La roulade esquive tout.', 'Attrape les pouvoirs qui flottent, cache-toi dans les hautes herbes, fuis les dinos.'],
     commandes: [['gauche', 'Lancer, tirer'], ['second', 'Taper'], ['action', 'Roulade'], ['haut', 'Crier'], ['signes:2', 'Emote']],
@@ -92,7 +92,7 @@ const JEUX = [
     ],
   },
   {
-    id: 'speed-dino', fichier: 'jeux/speed-dino.html?v=b53f98db', nom: 'Speed Dino', accroche: 'Fonce à dos de dino', centre: 262,
+    id: 'speed-dino', fichier: 'jeux/speed-dino.html?v=54e71468', nom: 'Speed Dino', accroche: 'Fonce à dos de dino', centre: 262,
     min: 1, max: 8, duree: 'environ 5 min', tiers: 5,
     regles: ['Choisis ton dino : vitesse, accélération, maniabilité et force changent tout.', 'Croque les œufs pour avoir un objet, et sers-t’en contre les autres.', 'Un coup d’épaule vole l’objet d’un rival, ou donne de l’élan à un ami.'],
     commandes: [['action', 'Utiliser l’objet'], ['second', 'Coup d’épaule'], ['tiers', 'Garder en virage : déraper']],
@@ -106,7 +106,7 @@ const JEUX = [
     ],
   },
   {
-    id: 'cro-paumes', fichier: 'jeux/cro-paumes.html?v=328e921c', nom: 'Cro-Paumés', accroche: 'Perdus la nuit', centre: 262,
+    id: 'cro-paumes', fichier: 'jeux/cro-paumes.html?v=a4b778ba', nom: 'Cro-Paumés', accroche: 'Perdus la nuit', centre: 262,
     min: 1, max: 8, duree: '10 à 20 min', tiers: 5,
     regles: ['Tous dans la même tribu : retrouvez le village avant l’aube. Une seule carte pour tous.', 'Les coffres jaunes cachent des armes. Bois, silex et os allument les feux et réparent les ponts.', 'La lampe éclaire, mais les dinos la voient. Relève tes amis à terre.'],
     commandes: [['action', 'Taper'], ['second', 'Prendre, ouvrir, rouler'], ['second', 'Garder : relever un ami'], ['tiers', 'Lampe (garder : lire la carte)']],
@@ -120,4 +120,4 @@ const JEUX = [
 ];
 
 const SURNOMS = ['Mamou', 'Silex', 'Grok', 'Ouga', 'Bouga', 'Kayou', 'Fougère', 'Gourdin', 'Griotte', 'Rexou', 'Trico', 'Lianou', 'Tonnerre', 'Plume', 'Granit', 'Mousse', 'Braise', 'Volcan', 'Ptéro', 'Galet', 'Racine', 'Orage', 'Ambre', 'Zouga', 'Bidou', 'Croco', 'Tapir', 'Pépite', 'Gronk', 'Loulou'];
-const PAGES_TELEPHONE = { 'cro-paumes-telephone.html': 'c4d7d3b8', 'speed-dino-telephone.html': '5bf4e813' };
+const PAGES_TELEPHONE = { 'cro-paumes-telephone.html': 'c4d7d3b8', 'speed-dino-telephone.html': '13977efd' };

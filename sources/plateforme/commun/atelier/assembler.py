@@ -19,7 +19,7 @@ m = change(m, 'soude=l=>T.mergeGeometries(l)', 'soude=l=>T.mergeGeometries(l.fil
 m = change(m, 'function meche(c,p,d,l,r,chute=.5,aplat=.45,n=5){', 'let nMeche=0;function meche(c,p,d,l,r,chute=.5,aplat=.45,n=5){if(FIN<.5){if(++nMeche%2)return null;r*=1.5}')
 m = change(m, 'function creePerso(ks){\n  const P=SKINS[ks],', "function creePerso(ks,opt={}){\n  const P=opt.couleur?{...SKINS[ks],nu:0,F:[opt.couleur,nuance(opt.couleur,.62),melange(opt.couleur,'#ffffff',.22)],bord:'#fff3d6'}:SKINS[ks],")
 m = change(m, 'map:texSlip(ks)', 'map:opt.couleur?slipCouleur(opt.couleur,opt.symbole):texSlip(ks)')
-p += ['let FIN=1;const cotes=(n,min)=>FIN===1?n:Math.max(min,Math.round(n*FIN));', m, change(s, "const COULEURS=['#3be02c','#ff3fa8','#3f7bff','#f0382b'];", ''), lire('betes.js')]
+p += ['let FIN=1;const cotes=(n,min)=>FIN===1?n:Math.max(min,Math.round(n*FIN));', m, re.sub(r'const COULEURS=\[[^\]]*\];', '', s, count=1), lire('betes.js')]
 # le décor
 p.append("const texSol=()=>texSol.t??=" + entre(w, 'toile(1024,1024,', '\ntexSol.wrapT').rstrip(';') + ';')
 p.append("const matHerbe=toon({vertexColors:true,color:'#6cc043'}),matNeige=toon({color:'#ffffff'});")
@@ -41,7 +41,7 @@ p.append("/* les effets, liés à une scène : const fx=K.effets(scene); fx.boum
 p.append(entre(j, 'function animeDanse', 'function vitObjets')); p.append(entre(j, 'const elan=', '; //') + ';')
 p.append((ici / 'suite.js').read_text('utf-8'))
 sorties = """T,matiere,toon,detail,MAT,TRAIT,TRAIT_FIN,TRAIT_GROS,contour,lueur,GENRES,G,M,soude,pose,lisse,plat,secoue,boule,tube,cone,boite,pilule,pic,tour,boyau,meche,dalle,caillasse,mesa,toile,bruitR,nuance,melange,hasard,pioche,borne,ecartAngle,
-objet,FORMES,SKINS,PEAUX_BETE,texSlip,bonhomme,joue,POSES,pantin:creePantin,bete,bipede,patteDe,oeil,cuit,instances,avecFinesse:(f,g)=>{const a=FIN;FIN=f;try{return g()}finally{FIN=a}},
+jambes:v=>{JAMBES=v},objet,FORMES,SKINS,PEAUX_BETE,texSlip,bonhomme,joue,POSES,pantin:creePantin,bete,bipede,patteDe,oeil,cuit,instances,avecFinesse:(f,g)=>{const a=FIN;FIN=f;try{return g()}finally{FIN=a}},
 herbe:herbe_,agave,buisson,fleurs,cactus,crane,rocher,pilier,touffeHerbe,torche,ombreSol,murDalles,solPeint,texSol,neigeSur,neige:q=>{q=Math.max(.001,q);for(const m of caps){const e=m.userData.e;m.visible=q>.04;m.scale.set(e[0]*q,e[1]*q,e[2]*q)}},matHerbe,matNeige,GRES,DESSUS,TOITS,TONS,VERTS,BOIS,BOIS2,OS,LIEN,SILEX,SILEX2,CORDE,FER,FER2,SAISONS,
 SYMBOLES,JOUEURS,traceSymbole,pastille,anneau,effets:creeEffets,monde,temps"""
 js = "/* KAYOU3D : les matières, les personnages, les bêtes, le décor et la lumière de Kayou, pour les autres jeux.\n   Fabriqué par atelier/assembler.py : ne pas modifier ici. Se charge après three.js et ne crée qu'un seul nom global, Kayou3D. Mode d'emploi : LISEZMOI.md */\nconst Kayou3D=(()=>{'use strict';\nconst T=THREE;\n" + '\n'.join(p) + "\nreturn{" + sorties + "}})();\n"

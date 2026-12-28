@@ -27,7 +27,7 @@ Unités : un bonhomme fait environ 2,5 de haut et regarde vers +z. y est la haut
 - `finesse` : 1 comme dans Kayou, 0.6 à huit joueurs, 0.35 pour une foule.
 - `w.scene.add(p.racine)`, puis à chaque image `p.joue(nom, dt, { v, q, tenu, sens, n, force, fondu })`. `v` vitesse, `q` avancée 0 à 1 d'un geste bref, `tenu` arme en main, `n` numéro de danse ou d'emote.
 - Poses : `repos marche court saut accroupi pousse porte porteDevant assis vise bande lance frappe toupie roule crie touche assomme tombe transporte scie corde nage fete salut danse emote`.
-- Groupes à bouger soi-même après `joue` : `p.corps p.tete p.bg p.bd` (bras gauche, droit) `p.jg p.jd` (jambes) `p.main` (y ajouter un objet). Il n'y a pas de genou ni de coude séparés.
+- Groupes à bouger soi-même après `joue` : `p.corps p.tete p.bg p.bd` (bras gauche, droit) `p.jg p.jd` (jambes) `p.main` (y ajouter un objet). Coudes `p.cg p.cd` et genoux `p.gg p.gd` se plient tout seuls selon la pose (table `COUDES` de `atelier/suite.js`) ; les changer après `joue` si besoin. `p.main` suit l'avant-bras droit ; un objet tenu à gauche s'ajoute à `p.cg`. `K.jambes(0.28)`, avant de créer les personnages, allonge les jambes ; il faut alors réduire l'échelle d'autant.
 - `p.tient('Hache')`, `p.teinte('#ff0000', .5)` (éclair de couleur, `0` pour l'enlever), `p.taille(1.5)`, `p.evolue(niveau, sur)` (bijoux et muscles), `p.jette()`.
 - `K.anneau(couleur)` au sol, `K.pastille(symbole, couleur)` au-dessus de la tête, `K.JOUEURS`, `K.SYMBOLES`, `K.traceSymbole(ctx, nom, x, y, r)`.
 - `K.objet(nom)` : une arme ou un outil, voir `K.FORMES`. `K.pantin()`.

@@ -74,7 +74,7 @@ const Vue = (() => {
   /* ---------- Les personnages ---------- */
   function perso(j, f, couleur) {
     let p = persos.get(j.no); if (p) return p; const g = new T.Group(), b = K.bonhomme(f.look, { couleur, symbole: f.signe ?? f.no, finesse: 0.6 }); g.add(b.racine); w.scene.add(g); const anneau = K.anneau(couleur, 1.05); anneau.position.y = 0.05; w.scene.add(anneau);
-    const to = new T.Group(); to.position.set(0.03, -1.2, 0.13); to.rotation.x = 1.35; to.add(K.pose([K.M(K.tube(0.055, 0.045, 0.95, 7), '#a5622f', [0, 0.3, 0]), K.M(K.tube(0.13, 0.08, 0.24, 8), '#4a2f22', [0, 0.8, 0])], { trait: K.TRAIT_FIN })); const fl = Modeles.flamme(0.62); fl.position.y = 0.86; to.add(fl); const ha = halo('#ff9a3c', 3, 0.42); ha.position.y = 1.1; to.add(ha); b.bg.add(to); const ca = Modeles.carteOuverte(); ca.position.set(0, 1.5, 0.95); ca.rotation.x = -0.5; g.add(ca);
+    const to = new T.Group(); to.position.set(0.03, -0.7, 0.14); to.rotation.x = 1.35; to.add(K.pose([K.M(K.tube(0.055, 0.045, 0.95, 7), '#a5622f', [0, 0.3, 0]), K.M(K.tube(0.13, 0.08, 0.24, 8), '#4a2f22', [0, 0.8, 0])], { trait: K.TRAIT_FIN })); const fl = Modeles.flamme(0.62); fl.position.y = 0.86; to.add(fl); const ha = halo('#ff9a3c', 3, 0.42); ha.position.y = 1.1; to.add(ha); b.cg.add(to); const ca = Modeles.carteOuverte(); ca.position.set(0, 1.5, 0.95); ca.rotation.x = -0.5; g.add(ca);
     p = { g, perso: b, anneau, torche: to, flamme: fl, halo: ha, carte: ca, pas: 0, ko: 0 }; persos.set(j.no, p); return p;
   }
   function personnages(P, fiche, dt) {

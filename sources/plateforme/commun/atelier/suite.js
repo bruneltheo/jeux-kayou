@@ -21,7 +21,7 @@ function anneau(couleur,r=.9){const m=new T.Mesh(new T.RingGeometry(r*.73,r,28),
    couleur : colore le slip et la peau de bête. symbole : dessiné sur le slip. finesse : 1 comme dans Kayou, .6 pour beaucoup de monde, .4 pour une foule. */
 function bonhomme(tete=0,{couleur=null,symbole=null,finesse=1}={}){const av=FIN;FIN=finesse;let p;try{p=creePerso(tete,{couleur,symbole})}finally{FIN=av}
   const f=SKINS[tete].forme||[1,1,1];p.nom=SKINS[tete].nom;p.ms.userData.couleur=couleur||SKINS[tete].bord;p.taille=k=>{p.racine.scale.set(f[0]*1.12*k,f[1]*1.12*k,f[2]*1.12*k);return p};p.taille(1);p.evolue(1);p.pas=0;p.tps=0;
-  p.joue=(nom,dt=0,o)=>joue(p,nom,dt,o);p.jette=()=>{p.main.clear();p.racine.removeFromParent();p.racine.traverse(o=>o.geometry?.dispose());p.mat.dispose();p.ms.dispose()};return p}
+  p.joue=(nom,dt=0,o)=>joue(p,nom,dt,o);p.jette=()=>{p.main.clear();p.racine.removeFromParent();p.racine.traverse(o=>{o.geometry?.dispose();o.skeleton?.dispose()});p.mat.dispose();p.ms.dispose()};return p}
 
 /* ---------- les poses ----------
    p.joue(nom, dt, { v, q, tenu, sens, n, force }) à chaque image. Le passage d'une pose à l'autre est adouci tout seul.
@@ -54,10 +54,15 @@ const POSES={
   fete:(m)=>{const p=m.tps*9;m.corps.position.y=Math.abs(Math.sin(p))*.35;R_(m.bg,-2.8,0,-.4+Math.sin(p*2)*.2);R_(m.bd,-2.8,0,.4-Math.sin(p*2)*.2);R_(m.tete,-.2,0,0)},
   danse:(m,o)=>animeDanse(m,(o.n??0)%8,m.tps), emote:(m,o)=>animeEmote(m,(o.n??0)%8,m.tps)};
 POSES.salut=(m)=>animeEmote(m,0,m.tps);
-const os_=p=>[p.corps,p.tete,p.bg,p.bd,p.jg,p.jd,p.main],qa=new T.Quaternion();
+/* les coudes de chaque pose, [gauche, droit] : bras tendus quand la main tient ou pousse quelque chose. Sans entrée : pose de marche */
+const COUDES={saut:[-.6,-.6],accroupi:[-.15,-.15],pousse:[-.15,-.15],porte:[-.08,-.08],porteDevant:[0,0],assis:[-.45,-.45],vise:[-.1,0],bande:[0,0],toupie:[0,0],roule:[-1.3,-1.3],crie:[-.5,-.5],touche:[-.6,-.6],assomme:[-.25,-.25],tombe:[-.45,-.45],transporte:[-.5,-.5],scie:[-.1,-.1],nage:[-.25,-.25],fete:[-.55,-.55],danse:[-.4,-.4],emote:[-.4,-.4],salut:[-.4,-.4],
+  corde:m=>{const s=Math.sin(m.tps*4);return[-.35-s*.25,-.35-s*.25]},lance:(m,o)=>{const q=Math.min(1,o.q??1);return[-.6,-1.4*(1-Math.min(1,q*2.4))]},frappe:(m,o)=>{const q=Math.min(1,o.q??1);return[-.9,-.9*(1-Math.sin(Math.min(1,q*1.15)*Math.PI))]}};
+function plieVers(p,nom,o,v){const l=COUDES[nom],c=Math.min(1,v/4.5),s=Math.sin(p.pas)*c;if(!l){plie(p,c,p.pas,-.22-c*.75+s*.2,p.armeNom?-.12:-.22-c*.75-s*.2);return}
+  const[g,d]=typeof l==='function'?l(p,o):l;plie(p,c,nom==='porte'||nom==='porteDevant'||nom==='vise'?p.pas:null,g,d)}
+const os_=p=>[p.corps,p.tete,p.bg,p.bd,p.jg,p.jd,p.main,p.cg,p.cd,p.gg,p.gd],qa=new T.Quaternion();
 function joue(p,nom='repos',dt=0,o={}){const v=o.v??(nom==='marche'?2.6:nom==='court'?6:0);if(o.tenu!==undefined)p.tient(o.tenu||'');p.v_=v;const nouvelle=p.pose!==nom||(nom==='danse'||nom==='emote')&&p.n_!==o.n;
   if(nouvelle){if(p.pose!==undefined&&dt>0){p.de_=os_(p).map(b=>[b.position.clone(),b.quaternion.clone(),b.scale.clone()]);p.k_=0}p.pose=nom;p.n_=o.n;p.tps=0}
-  p.tps+=dt;p.pas+=dt*(3+v*2.3);base(p,v);(POSES[nom]||POSES.repos)(p,o);
+  p.tps+=dt;p.pas+=dt*(3+v*2.3);base(p,v);(POSES[nom]||POSES.repos)(p,o);plieVers(p,nom,o,v);
   if(p.de_){p.k_+=dt/(o.fondu??.1);if(p.k_>=1)p.de_=null;else{const k=p.k_*p.k_*(3-2*p.k_);os_(p).forEach((b,i)=>{const[x,q,s]=p.de_[i];b.position.lerpVectors(x,b.position.clone(),k);qa.copy(b.quaternion);b.quaternion.copy(q).slerp(qa,k);b.scale.lerpVectors(s,b.scale.clone(),k)})}}
   return p}
 
@@ -70,7 +75,11 @@ function bete(type,{finesse=1,couleurs=null}={}){const av=FIN;FIN=finesse;let g;
 /* ---------- beaucoup de monde à la fois ----------
    cuit(objet) : fige un personnage ou une bête dans sa pose du moment, en une seule forme.
    instances(forme, n) : n copies en deux dessins (la forme et son trait). Pour animer une foule : cuire 4 à 8 poses de marche et passer d'une forme à l'autre. */
-function cuit(o){const vu=[];o.updateMatrixWorld(true);const inv=o.matrixWorld.clone().invert();const va=(q)=>{if(!q.visible)return;if(q.isMesh&&!q.isInstancedMesh&&q.material.side!==T.BackSide){let g=q.geometry;if(g.attributes.genre){g=g.clone();g.deleteAttribute('lisse')}else g=M(g,q.material.userData.couleur||'#'+q.material.color.getHexString());if(g.index)g=g.toNonIndexed();const m=inv.clone().multiply(q.matrixWorld);g.applyMatrix4(m);vu.push(g)}q.children.forEach(va)};va(o);const g=lisse(soude(vu));vu.forEach(q=>q.dispose());return g}
+/* un membre plié devient une forme ordinaire, dans sa pose du moment */
+function defige(q){const g=q.geometry.clone(),p=g.attributes.position,n=g.attributes.normal,li=g.attributes.lisse,W=g.attributes.skinWeight,v=new T.Vector3(),M_=[0,1].map(i=>q.bindMatrixInverse.clone().multiply(q.skeleton.bones[i].matrixWorld).multiply(q.skeleton.boneInverses[i]).multiply(q.bindMatrix)),N_=M_.map(m=>new T.Matrix3().getNormalMatrix(m)),a=new T.Vector3(),b=new T.Vector3();
+  for(let i=0;i<p.count;i++){const k=W.getY(i);a.fromBufferAttribute(p,i).applyMatrix4(M_[0]);b.fromBufferAttribute(p,i).applyMatrix4(M_[1]);v.lerpVectors(a,b,k);p.setXYZ(i,v.x,v.y,v.z);a.fromBufferAttribute(n,i).applyMatrix3(N_[0]);b.fromBufferAttribute(n,i).applyMatrix3(N_[1]);v.lerpVectors(a,b,k).normalize();n.setXYZ(i,v.x,v.y,v.z)}
+  if(li)g.deleteAttribute('lisse');g.deleteAttribute('skinIndex');g.deleteAttribute('skinWeight');return g}
+function cuit(o){const vu=[];o.updateMatrixWorld(true);const inv=o.matrixWorld.clone().invert();const va=(q)=>{if(!q.visible)return;if(q.isMesh&&!q.isInstancedMesh&&q.material.side!==T.BackSide){let g=q.geometry;if(q.isSkinnedMesh)g=defige(q);else if(g.attributes.genre){g=g.clone();g.deleteAttribute('lisse')}else g=M(g,q.material.userData.couleur||'#'+q.material.color.getHexString());if(g.index)g=g.toNonIndexed();const m=inv.clone().multiply(q.matrixWorld);g.applyMatrix4(m);vu.push(g)}q.children.forEach(va)};va(o);const g=lisse(soude(vu));vu.forEach(q=>q.dispose());return g}
 function instances(g,n,{mat=MAT,trait=TRAIT_FIN,ombre=true}={}){lisse(g);const G_=new T.Group(),a=new T.InstancedMesh(g,mat,n);a.castShadow=ombre;a.receiveShadow=true;a.frustumCulled=false;G_.add(a);G_.corps=a;if(trait){const b=new T.InstancedMesh(g,trait,n);b.instanceMatrix=a.instanceMatrix;b.frustumCulled=false;G_.add(b);G_.trait=b}
   const o=new T.Object3D();G_.place=(i,x,y,z,ry=0,e=1)=>{o.position.set(x,y,z);o.rotation.set(0,ry,0);typeof e==='number'?o.scale.setScalar(e):o.scale.set(...e);o.updateMatrix();a.setMatrixAt(i,o.matrix)};G_.matrice=(i,m)=>a.setMatrixAt(i,m);G_.cache=i=>{o.position.set(0,-999,0);o.scale.setScalar(0);o.updateMatrix();a.setMatrixAt(i,o.matrix)};G_.teinte=(i,c)=>{a.setColorAt(i,new T.Color(c));a.instanceColor.needsUpdate=true};G_.combien=k=>{a.count=k;if(G_.trait)G_.trait.count=k};G_.maj=()=>{a.instanceMatrix.needsUpdate=true};return G_}
 /* ce qui brille : lasers, flammes, réacteurs. Sans ombre et sans trait. */

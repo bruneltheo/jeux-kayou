@@ -186,9 +186,12 @@ function vitObjets(dt){if(seul())return;for(let i=objets.length-1;i>=0;i--){cons
 /* ---------- animation des bonshommes ---------- */
 const elan=q=>1-(1-q)**3, sur=q=>1+2.7*(q-1)**3+1.7*(q-1)**2; // départ vif ; et dépassement avant de se poser
 /* D'un geste à l'autre, le corps glisse en 0,07 s au lieu de sauter. Un choc reçu et le recul d'une arme restent secs. */
-const FONDU=.07,MEMBRES=['corps','tete','bg','bd','jg','jd','main'];
-function fondPose(j,dt){const m=j.m,ar=armeDe(j),vu=j.vuPose||(j.vuPose=new Float32Array(27)),de=j.dePose||(j.dePose=new Float32Array(27));
+const FONDU=.07,MEMBRES=['corps','tete','bg','bd','jg','jd','main','cg','cd','gg','gd'];
+function fondPose(j,dt,v){const m=j.m,ar=armeDe(j),vu=j.vuPose||(j.vuPose=new Float32Array(39)),de=j.dePose||(j.dePose=new Float32Array(39));
   const geste=j.etat==='mort'?1:j.flash>0?2:j.tourbillon>0?3:j.roule>0?4:j.frappe>0?10+j.dernierCoup:j.cri>0?5:j.danse?6:j.emote>0?7:j.charge>CHARGE_MIN?8:j.attaque>0&&ar&&(ar.lance||ar.bras)?9:0;
+  /* coudes et genoux selon le geste */
+  {const c=Math.min(1,v/4.5),s=Math.sin(j.pas)*c,tend=(d,D)=>Math.sin(Math.min(1,(1-d/D)*1.15)*3.14159);if(geste===0||geste===9||geste===8){const arme=geste===8||geste===0&&j.m.armeNom;plie(m,c,j.pas,geste===8?0:geste===9?-.6:-.22-c*.75+s*.2,geste===8?0:geste===9?-1.4*(1-Math.min(1,(1-j.attaque/DUREE_A)*2.4)):arme?-.08:-.22-c*.75-s*.2)}
+    else if(geste>=10)plie(m,c,null,j.toupie?0:-.9,j.toupie?0:-.9*(1-tend(j.frappe,DUREE_F)));else plie(m,c,null,geste===4?-1.3:-.45,geste===4?-1.3:-.45)}
   if(geste!==j.geste){j.fondu=j.geste===undefined||geste===1||geste===2?0:FONDU;j.geste=geste;de.set(vu)}
   let k=0;if(j.fondu>0){j.fondu-=dt;k=Math.max(0,j.fondu/FONDU);k=k*k*(3-2*k)}
   let i=0;for(const n of MEMBRES){const r=m[n].rotation;if(k>0)r.set(r.x+ecartAngle(de[i],r.x)*k,r.y+ecartAngle(de[i+1],r.y)*k,r.z+ecartAngle(de[i+2],r.z)*k);vu[i++]=r.x;vu[i++]=r.y;vu[i++]=r.z}
@@ -221,7 +224,7 @@ function anime(j,dt,v){const m=j.m,r=m.racine;j.pas=(j.pas||0)+dt*(3+v*2.3);cons
     const q=Math.min(1,j.t*3.2),g=borne((j.t-MECHE0)/(MECHE-MECHE0),0,1),b=Math.abs(Math.sin(j.t*7.85))*g;r.rotation.y=j.chute+Math.PI;m.corps.rotation.set(-q*1.5,j.t<.35?j.t*7*j.sens:j.sens*.4,0);m.corps.position.y=.25*q+Math.sin(Math.min(1,j.t*2.6)*3.14)*1.1+g*.25;m.bg.rotation.set(-2.6*q,0,-.7-g*.5);m.bd.rotation.set(-2.6*q,0,.7+g*.5);m.jg.rotation.x=-.5*q;m.jd.rotation.x=.3*q;m.tient('');m.corps.scale.set(1+g*.4+b*.16,1+g*.22+b*.1,1+g*.65+b*.2)}
   if(j.fete&&j.danse)j.danse.t+=dt;else if(j.fete){m.corps.position.y=Math.abs(Math.sin(p*1.4))*.35;m.bg.rotation.set(-2.8,0,-.4+Math.sin(p*2)*.2);m.bd.rotation.set(-2.8,0,.4-Math.sin(p*2)*.2)}
   if(j.etat==='mort'&&j.t>MECHE0)m.teinte('#ff2a10',.55*Math.max(0,Math.sin(j.t*16)));else if(j.flash>0)m.teinte('#ffffff',.8);else if(j.inv>0&&enJeu()&&j.etat==='vivant')m.teinte(PERSOS[j.i].couleur,.2+.2*Math.sin(j.inv*22));else if(j.gele>0)m.teinte('#5ac8ff',.75);else if(j.poison)m.teinte('#7ad02a',.3+.12*Math.sin(p));else if(aPouv(j,'vampire'))m.teinte('#c01040',.25);else if(aPouv(j,'piment'))m.teinte('#ff3a10',.22+.1*Math.sin(p));else if(aPouv(j,'os'))m.teinte('#ffe9b0',.16);else m.teinte('#000000',0);
-  fondPose(j,dt);
+  fondPose(j,dt,v);
   m.corps.visible=!j.cache;j.anneau.visible=!j.cache&&j.etat==='vivant'&&enJeu()}
 
 /* ---------- affichage ---------- */

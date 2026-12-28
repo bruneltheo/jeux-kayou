@@ -4727,6 +4727,17 @@ function M(geo,coul,p=[0,0,0],r=[0,0,0],s=1,gen){
 const G=(n,g)=>{g.userData.genre=n;return g};
 const soude=l=>T.mergeGeometries(l.filter(Boolean));
 function pose(l,{mat=MAT,trait=TRAIT,ombre=true}={}){const m=new T.Mesh(Array.isArray(l)?soude(l):l,mat);m.castShadow=ombre;m.receiveShadow=true;lisse(m.geometry);if(trait){m.add(new T.Mesh(m.geometry,trait))}return m}
+/* un bras ou une jambe en une seule peau, qui plie en y : deux os, et un fondu de largeur l autour du pli. Rend le groupe ; .pli est l'os du bas */
+/* de combien les jambes sont allongées ; le reste du corps rapetisse d'autant, la taille totale ne change pas */
+let JAMBES=0;
+function membre(l,o,y,z,larg){const g=lisse(soude(l)),p=g.attributes.position,n=p.count,ix=new Uint16Array(n*4),w=new Float32Array(n*4);
+  for(let i=0;i<n;i++){const t=Math.min(1,Math.max(0,(y+larg-p.getY(i))/(2*larg))),k=t*t*(3-2*t);ix[i*4+1]=1;w[i*4]=1-k;w[i*4+1]=k}
+  g.setAttribute('skinIndex',new T.BufferAttribute(ix,4));g.setAttribute('skinWeight',new T.BufferAttribute(w,4));
+  const b=new T.Group(),haut=new T.Bone(),bas=new T.Bone(),I=new T.Matrix4();bas.position.set(0,y,z);b.add(haut,bas);b.updateMatrixWorld(true);const sq=new T.Skeleton([haut,bas]);
+  const fait=mat=>{const m=new T.SkinnedMesh(g,mat);m.boundingSphere=new T.Sphere(new T.Vector3(0,-.5,0),1.7);m.bind(sq,I);return m},m=fait(o.mat);m.castShadow=true;m.receiveShadow=true;if(o.trait)m.add(fait(o.trait));b.add(m);b.pli=bas;return b}
+/* Coudes et genoux, une fois la pose choisie. c : allure de 0 à 1, p : phase du pas (null hors de la marche), cg et cd : coudes */
+function plie(m,c,p,cg=-.3,cd=-.3){const G=x=>Math.min(1.5,Math.max(.05,-x*.95));
+  m.gg.rotation.x=p===null?G(m.jg.rotation.x):c*(.12+1.15*Math.max(0,-Math.cos(p)));m.gd.rotation.x=p===null?G(m.jd.rotation.x):c*(.12+1.15*Math.max(0,Math.cos(p)));m.cg.rotation.x=cg;m.cd.rotation.x=cd}
 const boule=(r=1,a=14,b=10)=>new T.SphereGeometry(r,cotes(a,6),cotes(b,4)), tube=(h,b,l,n=12)=>new T.CylinderGeometry(h,b,l,cotes(n,4)), cone=(r,h,n=8)=>new T.ConeGeometry(r,h,n), boite=(x,y,z)=>new T.BoxGeometry(x,y,z), pilule=(r,l)=>new T.CapsuleGeometry(r,l,4,10);
 /* une pointe qui part de p dans la direction d : mèches, touffes de fourrure, piquants */
 function pic(c,p,d,l,r,aplat=1,n=5){const v=new T.Vector3(...d).normalize();return M(G(3,cone(r,l,n)),c,[p[0]+v.x*l*.42,p[1]+v.y*l*.42,p[2]+v.z*l*.42],new T.Quaternion().setFromUnitVectors(Y_,v),[1,1,aplat])}
@@ -4744,7 +4755,7 @@ function boyau(pts,ray,n=9,fin=3,aplat=1,gen=0){n=cotes(n,3);fin=cotes(fin,1);co
   /* la couture entre le premier et le dernier côté doit rester invisible */
   const q=g.attributes.normal;for(let k=0;k<=m;k++){const a=k*(n+1),b=a+n,x=q.getX(a)+q.getX(b),y=q.getY(a)+q.getY(b),z=q.getZ(a)+q.getZ(b),l=Math.hypot(x,y,z)||1;q.setXYZ(a,x/l,y/l,z/l);q.setXYZ(b,x/l,y/l,z/l)}return G(gen,g)}
 /* une mèche courbée : part de p, dans la direction d, et retombe (chute) */
-let nMeche=0;function meche(c,p,d,l,r,chute=.5,aplat=.45,n=5){if(FIN<.5){if(++nMeche%2)return null;r*=1.5}const v=new T.Vector3(...d).normalize().multiplyScalar(l),q=t=>[p[0]+v.x*t,p[1]+v.y*t-chute*l*t*t,p[2]+v.z*t];return M(boyau([q(0),q(.33),q(.68),q(1)],[r*.8,r,r*.62,.002],n,2,aplat,3),c,undefined,undefined,1,n===3?3.3:undefined)}
+let nMeche=0;function meche(c,p,d,l,r,chute=.5,aplat=.45,n=5){if(FIN<.5){if(++nMeche%2)return null;r*=1.5}const v=new T.Vector3(...d).normalize().multiplyScalar(l),q=t=>[p[0]+v.x*t,p[1]+v.y*t-chute*l*t*t,p[2]+v.z*t];return M(boyau([q(0),q(.33),q(.68),q(1)],[r*.8,r,r*.62,.002],n,1,aplat,3),c,undefined,undefined,1,n===3?3.3:undefined)}
 /* les roches taillées à facettes */
 const bruitR=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)};
 const plat=g=>{const q=g.index?g.toNonIndexed():g;q.deleteAttribute('normal');q.computeVertexNormals();return q};
@@ -4845,7 +4856,7 @@ function creePerso(ks,opt={}){
   const t0=[M(tour(TORSE,34),peau),M(boyau([[0,1.6,.02],[0,1.72,.05],[0,1.86,.08]],[.2,.15,.16],12,2),peau),M(boule(.032,8,6),rose,[-.36,1.27,.3],[0,0,0],[1,1,.5]),M(boule(.032,8,6),rose,[.36,1.27,.3],[0,0,0],[1,1,.5]),M(boule(.03,8,6),fonce,[0,.86,.24],[0,0,0],[1,1.2,.4])];
   corps.add(pose(t0,o));
   /* le slip, avec son élastique */
-  const ms=matiere({map:opt.couleur?slipCouleur(opt.couleur,opt.symbole):texSlip(ks),roughness:.75},0),gs=new T.CylinderGeometry(.285,.305,.33,30,6);gs.rotateY(Math.PI);{const p=gs.attributes.position;for(let q=0;q<p.count;q++){const y=p.getY(q),k=1+.05*Math.cos(y*9);p.setX(q,p.getX(q)*k);p.setZ(q,p.getZ(q)*k)}gs.computeVertexNormals()}
+  const ms=matiere({map:opt.couleur?slipCouleur(opt.couleur,opt.symbole):texSlip(ks),roughness:.75},0),gs=new T.CylinderGeometry(.285,.305,.33,26,4);gs.rotateY(Math.PI);{const p=gs.attributes.position;for(let q=0;q<p.count;q++){const y=p.getY(q),k=1+.05*Math.cos(y*9);p.setX(q,p.getX(q)*k);p.setZ(q,p.getZ(q)*k)}gs.computeVertexNormals()}
   const slip=new T.Mesh(gs,ms);slip.scale.z=.86;slip.position.y=.54;slip.castShadow=true;corps.add(slip);
   const bordS=P.bord;corps.add(pose([M(new T.TorusGeometry(.288,.024,7,26),bordS,[0,.7,0],[Math.PI/2,0,0],[1,.86,1]),...[-1,1].map(s=>M(new T.TorusGeometry(.115,.022,6,16),bordS,[s*.145,.385,0],[Math.PI/2,0,0]))],o));
   /* la peau de bête, nouée sur une épaule */
@@ -4858,12 +4869,12 @@ function creePerso(ks,opt={}){
   if(!P.nu)corps.add(pose(peauBete(),o));
   /* tête : yeux exorbités collés, nez énorme, dents en vrac */
   const tete=new T.Group();tete.position.set(0,1.62,.1);corps.add(tete);
-  const t=[M(boule(.33,26,20),peau,[0,.3,0],[0,0,0],[1,1.14,.98]),M(boule(.25,20,14),peau,[0,.1,.06],[0,0,0],[1.1,.88,1.02]),
-    ...(P.sansNez?[]:[M(boyau([[.01,.37,.24],[.025,.32,.42],[.05,.23,.62],[.07,.14,.8],[.075,.11,.86]],[.095,.125,.165,.12,.01],18,4),nez)]),M(boule(.12,12,8),rose,[-.21,.17,.2],[0,0,0],[1,.8,.7]),M(boule(.12,12,8),rose,[.23,.17,.2],[0,0,0],[1,.8,.7])];
-  for(const s of[-1,1])t.push(M(boule(.125,16,12),peau,[s*.355,.26,-.02],[0,s*.55,0],[.42,1.15,.95]),M(new T.TorusGeometry(.082,.026,7,16),peau,[s*.392,.27,.01],[0,s*(Math.PI/2+.5),0],[1,1.2,1]),M(boule(.065,10,8),rose,[s*.375,.25,.015],[0,s*.5,0],[.5,1.1,.9]));
-  const v=[M(boule(.165,18,12),'#4a1512',[-.01,-.035,.2],[.12,0,0],[1.2,.58,.85]),M(boule(.09,12,8),'#c2473f',[0,-.09,.265],[.1,0,0],[1.1,.4,.8])];
-  for(const s of[-1,1]){v.push(M(boule(.158,26,20),'#fffdf6',[s*.138,.45,.25]),M(boule(.047,14,10),'#120b09',[s*.105,.455,.397],[0,0,0],[1,1,.45]),M(boule(.013,6,5),'#ffffff',[s*.105+.017,.474,.419]));
-    t.push(M(new T.SphereGeometry(.17,20,8,0,6.2832,0,1.02),peau,[s*.138,.45,.243],[-.42,0,s*-.1]),M(new T.SphereGeometry(.17,20,8,0,6.2832,2.35,.79),rose,[s*.138,.45,.243],[.16,0,0]))}
+  const t=[M(boule(.33,22,16),peau,[0,.3,0],[0,0,0],[1,1.14,.98]),M(boule(.25,16,11),peau,[0,.1,.06],[0,0,0],[1.1,.88,1.02]),
+    ...(P.sansNez?[]:[M(boyau([[.01,.37,.24],[.025,.32,.42],[.05,.23,.62],[.07,.14,.8],[.075,.11,.86]],[.095,.125,.165,.12,.01],16,3),nez)]),M(boule(.12,12,8),rose,[-.21,.17,.2],[0,0,0],[1,.8,.7]),M(boule(.12,12,8),rose,[.23,.17,.2],[0,0,0],[1,.8,.7])];
+  for(const s of[-1,1])t.push(M(boule(.125,16,12),peau,[s*.355,.26,-.02],[0,s*.55,0],[.42,1.15,.95]),M(new T.TorusGeometry(.082,.026,6,12),peau,[s*.392,.27,.01],[0,s*(Math.PI/2+.5),0],[1,1.2,1]),M(boule(.065,10,8),rose,[s*.375,.25,.015],[0,s*.5,0],[.5,1.1,.9]));
+  const v=[M(boule(.165,14,9),'#4a1512',[-.01,-.035,.2],[.12,0,0],[1.2,.58,.85]),M(boule(.09,12,8),'#c2473f',[0,-.09,.265],[.1,0,0],[1.1,.4,.8])];
+  for(const s of[-1,1]){v.push(M(boule(.158,20,14),'#fffdf6',[s*.138,.45,.25]),M(boule(.047,12,8),'#120b09',[s*.105,.455,.397],[0,0,0],[1,1,.45]),M(boule(.013,6,5),'#ffffff',[s*.105+.017,.474,.419]));
+    t.push(M(new T.SphereGeometry(.17,18,6,0,6.2832,0,1.02),peau,[s*.138,.45,.243],[-.42,0,s*-.1]),M(new T.SphereGeometry(.17,18,5,0,6.2832,2.35,.79),rose,[s*.138,.45,.243],[.16,0,0]))}
   const dent=(x,y,z,w,h,a,b,c='#f6e9c4')=>v.push(M(boyau([[0,h/2,0],[0,0,0],[0,-h/2,0]],[w*.46,w*.52,w*.42],7,2,.55,6),c,[x,y,z],[0,a,b]),M(boule(w*.42,8,6),c,[x,y-h/2,z],[0,a,b],[1,.4,.55]));dent(-.12,-.0,.31,.09,.11,-.3,.12);dent(-.02,.01,.345,.095,.085,0,-.06);dent(.09,-.0,.325,.075,.12,.25,.05,'#ecdba6');dent(.03,-.12,.32,.07,.07,0,.1,'#ecdba6');
   for(const s of[-1,1])for(let k=0;k<13;k++)t.push(meche(k%3?noir:nuance(noir,1.5),[s*(.035+k*.021),.6+Math.sin(k*.35)*.03-(k%2)*.02,.27-k*.008],[s*.95,.42-k*.03,.25],.15,.026,.25,.7,4));
   const crane=(r,ouvre,p=[0,.33,-.04],inc=-.3)=>M(G(3,new T.SphereGeometry(r,22,12,0,7,0,ouvre)),nuance(poil,.75),p,[inc,0,0]);
@@ -4876,14 +4887,14 @@ function creePerso(ks,opt={}){
     for(let k=0;k<40;k++){const a=(k/39-.5)*3.6;t.push(meche(noir,[Math.sin(a)*.28,-.04-(k%4)*.035+Math.abs(a)*.05,Math.cos(a)*.25+.04],[Math.sin(a)*.6,-.5,Math.cos(a)*.6],.05,.006,.2,1,3))}}
   if(P.lunettes){for(const s of[-1,1])v.push(M(new T.TorusGeometry(.18,.021,9,30),'#1b1b22',[s*.183,.45,.415],[0,s*.12,0]),M(boyau([[s*.35,.47,.4],[s*.385,.45,.2],[s*.37,.38,-.04]],[.016,.016,.014],7,3),'#1b1b22'));v.push(M(boyau([[-.03,.47,.425],[0,.49,.43],[.03,.47,.425]],[.017,.017,.017],7,2),'#1b1b22'))}
   if(i===1){ // Joe : longs cheveux frisés, bouc
-    t.push(crane(.36,1.45));for(let k=0;k<64;k++){const n=k%16,l=k/16|0,a=n/15*4.1-.48,q=.34+bruitR(k)*.05,x=Math.cos(a),z=-Math.sin(a),y0=.66-l*.13,H=.62-l*.06,W2=.045,pts=[];for(let u=0;u<=9;u++){const w=u*1.55+k;pts.push([x*(q+u*.016)+Math.cos(w)*W2,y0-u/9*H+(u<2?.03*u:0),z*(q+u*.012)*.95-.02+Math.sin(w)*W2])}t.push(M(boyau(pts,[.055,.06,.062,.06,.058,.055,.05,.045,.036,.004],5,2,1,3),[poil,poil2,nuance(poil,.82)][k%3],undefined,undefined,1,3))}
-    for(let k=0;k<34;k++){const a=k*2.4,r=Math.sqrt(k/34)*.29,x=Math.cos(a)*r,z=Math.sin(a)*r-.05,p=[];for(let u=0;u<6;u++)p.push([x*(1+u*.14)+Math.cos(u*1.9+k)*.05,.72-r*.35+Math.sin(u*.75)*.07,z*(1+u*.14)+Math.sin(u*1.9+k)*.05]);t.push(M(boyau(p,[.05,.055,.055,.05,.04,.004],5,2,1,3),k%2?poil:poil2,undefined,undefined,1,3))}
+    t.push(crane(.36,1.45));for(let k=0;k<64;k++){const n=k%16,l=k/16|0,a=n/15*4.1-.48,q=.34+bruitR(k)*.05,x=Math.cos(a),z=-Math.sin(a),y0=.66-l*.13,H=.62-l*.06,W2=.045,pts=[];for(let u=0;u<=9;u++){const w=u*1.55+k;pts.push([x*(q+u*.016)+Math.cos(w)*W2,y0-u/9*H+(u<2?.03*u:0),z*(q+u*.012)*.95-.02+Math.sin(w)*W2])}t.push(M(boyau(pts,[.055,.06,.062,.06,.058,.055,.05,.045,.036,.004],5,1,1,3),[poil,poil2,nuance(poil,.82)][k%3],undefined,undefined,1,3))}
+    for(let k=0;k<34;k++){const a=k*2.4,r=Math.sqrt(k/34)*.29,x=Math.cos(a)*r,z=Math.sin(a)*r-.05,p=[];for(let u=0;u<6;u++)p.push([x*(1+u*.14)+Math.cos(u*1.9+k)*.05,.72-r*.35+Math.sin(u*.75)*.07,z*(1+u*.14)+Math.sin(u*1.9+k)*.05]);t.push(M(boyau(p,[.05,.055,.055,.05,.04,.004],5,1,1,3),k%2?poil:poil2,undefined,undefined,1,3))}
     for(let k=0;k<17;k++){const a=(k-8)*.018;t.push(meche(k%2?noir:poil2,[a*1.3,-.13+(k%3)*.02,.235-Math.abs(a)*.3],[a*3,-1,.32],.34-Math.abs(a)*1.1,.028,.02,.7,4))}for(const s of[-1,1])for(let k=0;k<5;k++)t.push(meche(noir,[s*.03,.065,.34-k*.006],[s,-.12-k*.12,.05],.16,.017,.3,.7,4))}
   const barbe=()=>{t.push(M(G(3,boule(.27,18,12)),nuance(poil,.7),[0,-.05,.04],[0,0,0],[1.08,.82,.95]));for(let r=0;r<5;r++)for(let k=0;k<19;k++){const a=((k+(r%2)*.5)/18-.5)*3.7,q=.285-r*.012,x=Math.sin(a)*q,z=Math.cos(a)*q*.9+.03;if(r===0&&Math.abs(a)<.75)continue;t.push(meche([poil,poil2,nuance(poil,.78)][(k+r)%3],[x*1.08,.13-r*.075-Math.cos(a)*.05,z],[x*1.3,-1,z*.95],(.3+r*.055)*(1-Math.abs(a)*.13),.052,.06,.42,4))}
     for(const s of[-1,1])for(let k=0;k<9;k++)t.push(meche(k%2?poil:poil2,[s*(.02+k*.008),.085-k*.006,.33-k*.006],[s,-.15-k*.13,.12],.27,.028,.32,.6,4))};
   if(i===2){ // Théo : chignon, grosse barbe
-    t.push(crane(.36,1.35));for(let k=0;k<44;k++){const a=k/43*4.2-.53,x=Math.cos(a),z=-Math.sin(a);t.push(M(boyau([[x*.335,.36-(k%2)*.08,z*.33-.02],[x*.31,.58,z*.31-.05],[x*.13,.74,z*.13-.11]],[.034,.04,.02],5,3,.6,3),[poil,poil2,nuance(poil,.82)][k%3],undefined,undefined,1,3))}for(let k=0;k<13;k++){const x=(k/12-.5)*.5;t.push(M(boyau([[x,.61-x*x*.6,.2],[x*.8,.71-x*x*.5,.06],[x*.25,.75,-.1]],[.03,.036,.018],5,3,.6,3),k%2?poil:poil2,undefined,undefined,1,3))}
-    for(let k=0;k<13;k++){const a=k/13*6.28,p=[];for(let u=0;u<=6;u++){const w=u/6*3.0;p.push([Math.cos(a+u*.16)*Math.sin(w)*.17,.86-Math.cos(w)*.12,Math.sin(a+u*.16)*Math.sin(w)*.17-.12])}t.push(M(boyau(p,[.02,.045,.055,.058,.055,.04,.01],5,2,1,3),k%2?poil:poil2,undefined,undefined,1,3))}t.push(M(new T.TorusGeometry(.1,.035,8,20),'#ffe11f',[0,.735,-.115],[Math.PI/2-.15,0,0]));folles(7,.4)}
+    t.push(crane(.36,1.35));for(let k=0;k<44;k++){const a=k/43*4.2-.53,x=Math.cos(a),z=-Math.sin(a);t.push(M(boyau([[x*.335,.36-(k%2)*.08,z*.33-.02],[x*.31,.58,z*.31-.05],[x*.13,.74,z*.13-.11]],[.034,.04,.02],5,2,.6,3),[poil,poil2,nuance(poil,.82)][k%3],undefined,undefined,1,3))}for(let k=0;k<13;k++){const x=(k/12-.5)*.5;t.push(M(boyau([[x,.61-x*x*.6,.2],[x*.8,.71-x*x*.5,.06],[x*.25,.75,-.1]],[.03,.036,.018],5,2,.6,3),k%2?poil:poil2,undefined,undefined,1,3))}
+    for(let k=0;k<13;k++){const a=k/13*6.28,p=[];for(let u=0;u<=6;u++){const w=u/6*3.0;p.push([Math.cos(a+u*.16)*Math.sin(w)*.17,.86-Math.cos(w)*.12,Math.sin(a+u*.16)*Math.sin(w)*.17-.12])}t.push(M(boyau(p,[.02,.045,.055,.058,.055,.04,.01],5,1,1,3),k%2?poil:poil2,undefined,undefined,1,3))}t.push(M(new T.TorusGeometry(.1,.035,8,20),'#ffe11f',[0,.735,-.115],[Math.PI/2-.15,0,0]));folles(7,.4)}
   if(P.barbe)barbe();
   if(i===3){ // Semos : iroquoise, anneau dans le nez
     t.push(M(new T.SphereGeometry(.337,22,12,0,7,0,1.25),nuance(peau,.68),[0,.32,-.03],[-.28,0,0]));for(let k=0;k<70;k++){const u=k%14,a=-.8+u*.235,s=(k/14|0)-2;t.push(meche(['#e0261b','#ff5a24','#b3140f','#ff8a2c'][k%4],[s*.022,.32+Math.cos(a)*.34,-Math.sin(a)*.33-.02],[s*.11,Math.cos(a),-Math.sin(a)-.14],.5+bruitR(k)*.12-Math.abs(u-6)*.012,.05,-.02,.5,4))}
@@ -4892,14 +4903,14 @@ function creePerso(ks,opt={}){
   const cp=[];P.acc?.(t,v,cp);if(cp.length)corps.add(pose(cp,o));
   tete.add(pose(t,o),pose(v,{mat,trait:null}));
   /* membres d'un seul tenant : bras, mains en pince, jambes maigres, grands pieds */
-  const bras=s=>{const b=new T.Group();b.position.set(s*.82,1.43,0);const l=[M(boyau([[-s*.08,.03,0],[s*.02,-.02,0],[s*.045,-.26,-.01],[s*.03,-.5,-.01],[s*.035,-.72,.04],[s*.02,-.95,.1],[s*.015,-1.03,.11]],[.11,.135,.088,.07,.088,.07,.085],14,4),peau),M(boule(.135,18,14),peau,[s*.015,-1.1,.12],[.1,0,0],[.74,1.05,1.12])];
-    for(let k=0;k<4;k++){const z=.12+(k-1.5)*.074,e=k===0||k===3?.9:1;l.push(M(boyau([[s*.03,-1.12,z],[s*.055,-1.24*1,z+.005],[s*.03,-1.33*(e*.02+.98),z+.012],[-s*.045,-1.375*(e*.02+.98),z+.018],[-s*.1,-1.345,z+.02],[-s*.115,-1.325,z+.02]],[.056,.056,.053,.05,.042,.006],10,3),peau))}
-    l.push(M(boyau([[-s*.01,-1.02,.19],[-s*.075,-1.05,.27],[-s*.125,-1.14,.29],[-s*.14,-1.22,.265],[-s*.14,-1.245,.26]],[.055,.055,.052,.044,.006],10,3),peau));
-b.add(pose(l,o));corps.add(b);return b};
-  const jambe=s=>{const b=new T.Group();b.position.set(s*.14,.46,0);const l=[M(boyau([[0,.02,0],[s*.01,-.14,.01],[0,-.2,.015],[s*.005,-.33,-.005],[0,-.4,.0]],[.095,.072,.077,.056,.075],12,3),peau),M(boyau([[0,-.385,-.09],[s*.005,-.375,-.0],[s*.02,-.39,.13],[s*.035,-.405,.25],[s*.035,-.41,.3]],[.03,.078,.082,.075,.02],12,3,.8),peau)];for(let k=0;k<4;k++)l.push(M(boule(.06-k*.007,12,9),peau,[s*(-.025+k*.055)+s*.0,-.415,.315-k*k*.007],[0,0,0],[.85,.78,1.15]),M(boule(.028-k*.003,8,6),rose,[s*(-.025+k*.055),-.392,.352-k*k*.007],[.5,0,0],[.9,.35,.9]));
-b.add(pose(l,o));corps.add(b);return b};
+  const bras=s=>{const l=[M(boyau([[-s*.08,.03,0],[s*.02,-.02,0],[s*.045,-.26,-.01],[s*.03,-.5,-.01],[s*.035,-.72,.04],[s*.02,-.95,.1],[s*.015,-1.03,.11]],[.11,.135,.088,.07,.088,.07,.085],11,3),peau),M(boule(.135,12,9),peau,[s*.015,-1.1,.12],[.1,0,0],[.74,1.05,1.12])];
+    for(let k=0;k<4;k++){const z=.12+(k-1.5)*.074,e=k===0||k===3?.9:1;l.push(M(boyau([[s*.03,-1.12,z],[s*.055,-1.24*1,z+.005],[s*.03,-1.33*(e*.02+.98),z+.012],[-s*.045,-1.375*(e*.02+.98),z+.018],[-s*.1,-1.345,z+.02],[-s*.115,-1.325,z+.02]],[.056,.056,.053,.05,.042,.006],7,2),peau))}
+    l.push(M(boyau([[-s*.01,-1.02,.19],[-s*.075,-1.05,.27],[-s*.125,-1.14,.29],[-s*.14,-1.22,.265],[-s*.14,-1.245,.26]],[.055,.055,.052,.044,.006],7,2),peau));
+const b=membre(l,o,-.5,-.01,.13);b.position.set(s*.82,1.43,0);corps.add(b);return b};
+  const jambe=s=>{const l=[M(boyau([[0,.02,0],[s*.01,-.14,.01],[0,-.2,.015],[s*.005,-.33,-.005],[0,-.4,.0]],[.095,.072,.077,.056,.075],10,3),peau),M(boyau([[0,-.385,-.09],[s*.005,-.375,-.0],[s*.02,-.39,.13],[s*.035,-.405,.25],[s*.035,-.41,.3]],[.03,.078,.082,.075,.02],10,2,.8),peau)];for(let k=0;k<4;k++)l.push(M(boule(.06-k*.007,8,6),peau,[s*(-.025+k*.055)+s*.0,-.415,.315-k*k*.007],[0,0,0],[.85,.78,1.15]),M(boule(.028-k*.003,6,4),rose,[s*(-.025+k*.055),-.392,.352-k*k*.007],[.5,0,0],[.9,.35,.9]));
+if(JAMBES)for(const g of l){const p=g.attributes.position;for(let q=0;q<p.count;q++){const y=p.getY(q);p.setY(q,y-JAMBES*Math.min(1,Math.max(0,-y/.36)))}g.computeVertexNormals()}const b=membre(l,o,-.2-JAMBES*.55,.012,.075+JAMBES*.12);b.position.set(s*.14,.46+JAMBES,0);corps.add(b);return b};
   const bg=bras(-1),bd=bras(1),jg=jambe(-1),jd=jambe(1);
-  const main=new T.Group();main.position.set(-.03,-1.23,.13);bd.add(main);
+  const main=new T.Group();main.position.set(-.03,-.73,.14);bd.pli.add(main);
   /* ce qu'on gagne avec l'évolution : dents, deuxième épaule de fourrure, ceinture, plastron d'os, puis la grosse chaîne */
   const epaule=[];touffePeau(epaule,F,-1);
   const tenues=[
@@ -4910,8 +4921,9 @@ b.add(pose(l,o));corps.add(b);return b};
     [9,[...Array.from({length:22},(_,k)=>{const a=k/22*6.28;return M(new T.TorusGeometry(.045,.017,6,12),'#ffcb2e',[Math.cos(a)*.33,1.44+Math.sin(a)*.0-Math.max(0,Math.sin(a))*.18,Math.sin(a)*.3+.06],[k%2?1.57:0,a,0])}),M(tube(.15,.15,.05,26),'#ffcb2e',[0,1.13,.43],[Math.PI/2-.2,0,0]),M(caillasse(.07,2),'#e9eef2',[0,1.13,.47])]]];
   const pieces=tenues.map(([n,l])=>{const m=pose(l,o);m.visible=false;corps.add(m);return[n,m]});
   const lunettes=pose([M(boite(.31,.2,.05),'#0d0d12',[-.175,.45,.43]),M(boite(.31,.2,.05),'#0d0d12',[.175,.45,.43]),M(boite(.1,.04,.05),'#0d0d12',[0,.51,.43]),...[-1,1].map(s=>M(boite(.02,.05,.42),'#0d0d12',[s*.345,.49,.23]))],o);lunettes.visible=false;tete.add(lunettes);pieces.push([9,lunettes]);
+  if(JAMBES){const buste=new T.Group();buste.position.y=JAMBES;for(const q of corps.children.slice())if(q!==jg&&q!==jd)buste.add(q);corps.add(buste)}
   racine.traverse(q=>q.receiveShadow=true);racine.scale.setScalar(1.12);
-  return{racine,corps,tete,bg,bd,jg,jd,main,mat,ms,armeNom:'',
+  return{racine,corps,tete,bg,bd,jg,jd,main,cg:bg.pli,cd:bd.pli,gg:jg.pli,gd:jd.pli,mat,ms,armeNom:'',
     tient(n){if(this.armeNom===n)return;this.armeNom=n;main.clear();if(n)main.add(objet(n))},
     evolue(niv,sur=10){const q=(niv-1)/Math.max(1,sur-1)*9+1;for(const[n,m]of pieces)m.visible=q>n;this.courbe=.28*(1-(q-1)/9)}, courbe:.28,
     teinte(c,f){mat.emissive.set(c);mat.emissiveIntensity=f;ms.emissive.set(c);ms.emissiveIntensity=f}}}
@@ -5134,7 +5146,7 @@ function anneau(couleur,r=.9){const m=new T.Mesh(new T.RingGeometry(r*.73,r,28),
    couleur : colore le slip et la peau de bête. symbole : dessiné sur le slip. finesse : 1 comme dans Kayou, .6 pour beaucoup de monde, .4 pour une foule. */
 function bonhomme(tete=0,{couleur=null,symbole=null,finesse=1}={}){const av=FIN;FIN=finesse;let p;try{p=creePerso(tete,{couleur,symbole})}finally{FIN=av}
   const f=SKINS[tete].forme||[1,1,1];p.nom=SKINS[tete].nom;p.ms.userData.couleur=couleur||SKINS[tete].bord;p.taille=k=>{p.racine.scale.set(f[0]*1.12*k,f[1]*1.12*k,f[2]*1.12*k);return p};p.taille(1);p.evolue(1);p.pas=0;p.tps=0;
-  p.joue=(nom,dt=0,o)=>joue(p,nom,dt,o);p.jette=()=>{p.main.clear();p.racine.removeFromParent();p.racine.traverse(o=>o.geometry?.dispose());p.mat.dispose();p.ms.dispose()};return p}
+  p.joue=(nom,dt=0,o)=>joue(p,nom,dt,o);p.jette=()=>{p.main.clear();p.racine.removeFromParent();p.racine.traverse(o=>{o.geometry?.dispose();o.skeleton?.dispose()});p.mat.dispose();p.ms.dispose()};return p}
 
 /* ---------- les poses ----------
    p.joue(nom, dt, { v, q, tenu, sens, n, force }) à chaque image. Le passage d'une pose à l'autre est adouci tout seul.
@@ -5167,10 +5179,15 @@ const POSES={
   fete:(m)=>{const p=m.tps*9;m.corps.position.y=Math.abs(Math.sin(p))*.35;R_(m.bg,-2.8,0,-.4+Math.sin(p*2)*.2);R_(m.bd,-2.8,0,.4-Math.sin(p*2)*.2);R_(m.tete,-.2,0,0)},
   danse:(m,o)=>animeDanse(m,(o.n??0)%8,m.tps), emote:(m,o)=>animeEmote(m,(o.n??0)%8,m.tps)};
 POSES.salut=(m)=>animeEmote(m,0,m.tps);
-const os_=p=>[p.corps,p.tete,p.bg,p.bd,p.jg,p.jd,p.main],qa=new T.Quaternion();
+/* les coudes de chaque pose, [gauche, droit] : bras tendus quand la main tient ou pousse quelque chose. Sans entrée : pose de marche */
+const COUDES={saut:[-.6,-.6],accroupi:[-.15,-.15],pousse:[-.15,-.15],porte:[-.08,-.08],porteDevant:[0,0],assis:[-.45,-.45],vise:[-.1,0],bande:[0,0],toupie:[0,0],roule:[-1.3,-1.3],crie:[-.5,-.5],touche:[-.6,-.6],assomme:[-.25,-.25],tombe:[-.45,-.45],transporte:[-.5,-.5],scie:[-.1,-.1],nage:[-.25,-.25],fete:[-.55,-.55],danse:[-.4,-.4],emote:[-.4,-.4],salut:[-.4,-.4],
+  corde:m=>{const s=Math.sin(m.tps*4);return[-.35-s*.25,-.35-s*.25]},lance:(m,o)=>{const q=Math.min(1,o.q??1);return[-.6,-1.4*(1-Math.min(1,q*2.4))]},frappe:(m,o)=>{const q=Math.min(1,o.q??1);return[-.9,-.9*(1-Math.sin(Math.min(1,q*1.15)*Math.PI))]}};
+function plieVers(p,nom,o,v){const l=COUDES[nom],c=Math.min(1,v/4.5),s=Math.sin(p.pas)*c;if(!l){plie(p,c,p.pas,-.22-c*.75+s*.2,p.armeNom?-.12:-.22-c*.75-s*.2);return}
+  const[g,d]=typeof l==='function'?l(p,o):l;plie(p,c,nom==='porte'||nom==='porteDevant'||nom==='vise'?p.pas:null,g,d)}
+const os_=p=>[p.corps,p.tete,p.bg,p.bd,p.jg,p.jd,p.main,p.cg,p.cd,p.gg,p.gd],qa=new T.Quaternion();
 function joue(p,nom='repos',dt=0,o={}){const v=o.v??(nom==='marche'?2.6:nom==='court'?6:0);if(o.tenu!==undefined)p.tient(o.tenu||'');p.v_=v;const nouvelle=p.pose!==nom||(nom==='danse'||nom==='emote')&&p.n_!==o.n;
   if(nouvelle){if(p.pose!==undefined&&dt>0){p.de_=os_(p).map(b=>[b.position.clone(),b.quaternion.clone(),b.scale.clone()]);p.k_=0}p.pose=nom;p.n_=o.n;p.tps=0}
-  p.tps+=dt;p.pas+=dt*(3+v*2.3);base(p,v);(POSES[nom]||POSES.repos)(p,o);
+  p.tps+=dt;p.pas+=dt*(3+v*2.3);base(p,v);(POSES[nom]||POSES.repos)(p,o);plieVers(p,nom,o,v);
   if(p.de_){p.k_+=dt/(o.fondu??.1);if(p.k_>=1)p.de_=null;else{const k=p.k_*p.k_*(3-2*p.k_);os_(p).forEach((b,i)=>{const[x,q,s]=p.de_[i];b.position.lerpVectors(x,b.position.clone(),k);qa.copy(b.quaternion);b.quaternion.copy(q).slerp(qa,k);b.scale.lerpVectors(s,b.scale.clone(),k)})}}
   return p}
 
@@ -5183,7 +5200,11 @@ function bete(type,{finesse=1,couleurs=null}={}){const av=FIN;FIN=finesse;let g;
 /* ---------- beaucoup de monde à la fois ----------
    cuit(objet) : fige un personnage ou une bête dans sa pose du moment, en une seule forme.
    instances(forme, n) : n copies en deux dessins (la forme et son trait). Pour animer une foule : cuire 4 à 8 poses de marche et passer d'une forme à l'autre. */
-function cuit(o){const vu=[];o.updateMatrixWorld(true);const inv=o.matrixWorld.clone().invert();const va=(q)=>{if(!q.visible)return;if(q.isMesh&&!q.isInstancedMesh&&q.material.side!==T.BackSide){let g=q.geometry;if(g.attributes.genre){g=g.clone();g.deleteAttribute('lisse')}else g=M(g,q.material.userData.couleur||'#'+q.material.color.getHexString());if(g.index)g=g.toNonIndexed();const m=inv.clone().multiply(q.matrixWorld);g.applyMatrix4(m);vu.push(g)}q.children.forEach(va)};va(o);const g=lisse(soude(vu));vu.forEach(q=>q.dispose());return g}
+/* un membre plié devient une forme ordinaire, dans sa pose du moment */
+function defige(q){const g=q.geometry.clone(),p=g.attributes.position,n=g.attributes.normal,li=g.attributes.lisse,W=g.attributes.skinWeight,v=new T.Vector3(),M_=[0,1].map(i=>q.bindMatrixInverse.clone().multiply(q.skeleton.bones[i].matrixWorld).multiply(q.skeleton.boneInverses[i]).multiply(q.bindMatrix)),N_=M_.map(m=>new T.Matrix3().getNormalMatrix(m)),a=new T.Vector3(),b=new T.Vector3();
+  for(let i=0;i<p.count;i++){const k=W.getY(i);a.fromBufferAttribute(p,i).applyMatrix4(M_[0]);b.fromBufferAttribute(p,i).applyMatrix4(M_[1]);v.lerpVectors(a,b,k);p.setXYZ(i,v.x,v.y,v.z);a.fromBufferAttribute(n,i).applyMatrix3(N_[0]);b.fromBufferAttribute(n,i).applyMatrix3(N_[1]);v.lerpVectors(a,b,k).normalize();n.setXYZ(i,v.x,v.y,v.z)}
+  if(li)g.deleteAttribute('lisse');g.deleteAttribute('skinIndex');g.deleteAttribute('skinWeight');return g}
+function cuit(o){const vu=[];o.updateMatrixWorld(true);const inv=o.matrixWorld.clone().invert();const va=(q)=>{if(!q.visible)return;if(q.isMesh&&!q.isInstancedMesh&&q.material.side!==T.BackSide){let g=q.geometry;if(q.isSkinnedMesh)g=defige(q);else if(g.attributes.genre){g=g.clone();g.deleteAttribute('lisse')}else g=M(g,q.material.userData.couleur||'#'+q.material.color.getHexString());if(g.index)g=g.toNonIndexed();const m=inv.clone().multiply(q.matrixWorld);g.applyMatrix4(m);vu.push(g)}q.children.forEach(va)};va(o);const g=lisse(soude(vu));vu.forEach(q=>q.dispose());return g}
 function instances(g,n,{mat=MAT,trait=TRAIT_FIN,ombre=true}={}){lisse(g);const G_=new T.Group(),a=new T.InstancedMesh(g,mat,n);a.castShadow=ombre;a.receiveShadow=true;a.frustumCulled=false;G_.add(a);G_.corps=a;if(trait){const b=new T.InstancedMesh(g,trait,n);b.instanceMatrix=a.instanceMatrix;b.frustumCulled=false;G_.add(b);G_.trait=b}
   const o=new T.Object3D();G_.place=(i,x,y,z,ry=0,e=1)=>{o.position.set(x,y,z);o.rotation.set(0,ry,0);typeof e==='number'?o.scale.setScalar(e):o.scale.set(...e);o.updateMatrix();a.setMatrixAt(i,o.matrix)};G_.matrice=(i,m)=>a.setMatrixAt(i,m);G_.cache=i=>{o.position.set(0,-999,0);o.scale.setScalar(0);o.updateMatrix();a.setMatrixAt(i,o.matrix)};G_.teinte=(i,c)=>{a.setColorAt(i,new T.Color(c));a.instanceColor.needsUpdate=true};G_.combien=k=>{a.count=k;if(G_.trait)G_.trait.count=k};G_.maj=()=>{a.instanceMatrix.needsUpdate=true};return G_}
 /* ce qui brille : lasers, flammes, réacteurs. Sans ombre et sans trait. */
@@ -5209,7 +5230,7 @@ function monde({canvas,qualite='auto',fov=20,ombres=30,fond='#d8b06a',transparen
   const v_=new T.Vector3();let moy=16,lent=0,repit=4000;w.taille();w.suit();if(qualite!=='auto')w.regle(+qualite||0);return w}
 
 return{T,matiere,toon,detail,MAT,TRAIT,TRAIT_FIN,TRAIT_GROS,contour,lueur,GENRES,G,M,soude,pose,lisse,plat,secoue,boule,tube,cone,boite,pilule,pic,tour,boyau,meche,dalle,caillasse,mesa,toile,bruitR,nuance,melange,hasard,pioche,borne,ecartAngle,
-objet,FORMES,SKINS,PEAUX_BETE,texSlip,bonhomme,joue,POSES,pantin:creePantin,bete,bipede,patteDe,oeil,cuit,instances,avecFinesse:(f,g)=>{const a=FIN;FIN=f;try{return g()}finally{FIN=a}},
+jambes:v=>{JAMBES=v},objet,FORMES,SKINS,PEAUX_BETE,texSlip,bonhomme,joue,POSES,pantin:creePantin,bete,bipede,patteDe,oeil,cuit,instances,avecFinesse:(f,g)=>{const a=FIN;FIN=f;try{return g()}finally{FIN=a}},
 herbe:herbe_,agave,buisson,fleurs,cactus,crane,rocher,pilier,touffeHerbe,torche,ombreSol,murDalles,solPeint,texSol,neigeSur,neige:q=>{q=Math.max(.001,q);for(const m of caps){const e=m.userData.e;m.visible=q>.04;m.scale.set(e[0]*q,e[1]*q,e[2]*q)}},matHerbe,matNeige,GRES,DESSUS,TOITS,TONS,VERTS,BOIS,BOIS2,OS,LIEN,SILEX,SILEX2,CORDE,FER,FER2,SAISONS,
 SYMBOLES,JOUEURS,traceSymbole,pastille,anneau,effets:creeEffets,monde,temps}})();
 
