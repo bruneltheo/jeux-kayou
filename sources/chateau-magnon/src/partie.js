@@ -171,7 +171,7 @@ class Camp {
       const duo = this.js.some(k => k !== j && k.etat === 'tour' && k.tour === j.tour); j.duo = duo; j.x = this.tours[j.tour].x; j.z = 0;
       if (c.second) { j.y = this.hauteur(j.tour); j.etat = 'descend'; this.ev('glisse', j.x, this.sommet(j.tour), { no: j.no }); return; }
       const n = Math.hypot(c.x || 0, c.y || 0), v = j.vu, gene = j.boue > 0; j.elan = n > 0.1 ? Math.min(1, j.elan + dt * 3.2) : 0;
-      const vit = (300 + 780 * j.elan) * (gene ? 0.45 : 1); v.x += (c.x || 0) * vit * dt; v.y += (c.y || 0) * vit * dt * 0.85;
+      const vit = (300 + 780 * j.elan) * (gene ? 0.45 : n > 0.1 && n < 0.7 && this.proche(v.x, v.y, 60, j) ? 0.65 : 1); /* stick poussé doucement près d'une bête : le viseur ralentit */ v.x += (c.x || 0) * vit * dt; v.y += (c.y || 0) * vit * dt * 0.85;
       if (gene) { v.x += Math.sin(j.anim * 7 + j.i) * 560 * dt; v.y += Math.cos(j.anim * 5.3 + j.i) * 420 * dt; }
       else if (n < 0.1) { const d = this.proche(v.x, v.y, 80, j); if (d) { v.x += (d.ax - v.x) * Math.min(1, dt * 7); v.y += (d.ay - v.y) * Math.min(1, dt * 7); } } // le viseur suit une bête quand on lâche le stick
       if (this.large) { v.x = borne(v.x, 10, this.partie.duel ? 790 : 1590); v.y = borne(v.y, this.limite(j), this.yMur()); }
@@ -180,10 +180,10 @@ class Camp {
       if (c.tir) { j.tire = true; if (j.repos <= 0) this.tirer(j); } return;
     }
     /* À pied : dans la cour, ou devant le mur après un vol en catapulte */
-    if (j.sonne > 0) { j.vx *= 0.9; j.x += j.vx * dt; } else { j.vx = (c.x || 0) * 340 * (j.boue > 0 ? 0.45 : j.boost > 0 ? 1.35 : 1); j.x += j.vx * dt; if (Math.abs(c.x || 0) > 0.2) j.sens = Math.sign(c.x); }
+    if (j.sonne > 0) { j.vx *= 0.9; j.x += j.vx * dt; } else { j.vx += ((c.x || 0) * 340 * (j.boue > 0 ? 0.45 : j.boost > 0 ? 1.35 : 1) - j.vx) * (1 - Math.exp(-(Math.abs(c.x || 0) > 0.1 ? 14 : 18) * dt)); j.x += j.vx * dt; if (Math.abs(c.x || 0) > 0.2) j.sens = Math.sign(c.x); }
     const g0 = this.carte === 'plaine' ? 50 : this.xG + 34;
     if (j.etat === 'dehors') {
-      if (this.large) { if (j.sonne <= 0) j.z += (c.y || 0) * -340 * (j.boost > 0 ? 1.35 : 1) * dt; j.z = Math.min(j.z, Z_MUR + this.L - 60); j.x = borne(j.x, this.C - (this.partie.duel ? 380 : 900), this.C + (this.partie.duel ? 380 : 900)); if (j.z < Z_MUR + 24) { j.etat = 'sol'; j.z = Z_PIED; j.x = borne(j.x, g0, this.xM - 34); } }
+      if (this.large) { j.vz = j.sonne > 0 ? 0 : (j.vz || 0) + ((c.y || 0) * -340 * (j.boost > 0 ? 1.35 : 1) - (j.vz || 0)) * (1 - Math.exp(-(Math.abs(c.y || 0) > 0.1 ? 14 : 18) * dt)); j.z += j.vz * dt; j.z = Math.min(j.z, Z_MUR + this.L - 60); j.x = borne(j.x, this.C - (this.partie.duel ? 380 : 900), this.C + (this.partie.duel ? 380 : 900)); if (j.z < Z_MUR + 24) { j.etat = 'sol'; j.z = Z_PIED; j.x = borne(j.x, g0, this.xM - 34); } }
       else { j.x = borne(j.x, this.partie.duel ? 30 : 50, this.larg - 30); if (j.x < this.xM - 30 && (!this.deux || j.x > this.xG + 30)) j.etat = 'sol'; }
       if (j.etat === 'dehors') for (const d of this.dinos) if (!d.D.vole && d.mord > 0.12 && j.sonne <= 0 && this.contact(d, j, 50, 0.4)) { this.assommer(j, 3.5); return; }
     } else { j.x = borne(j.x, g0, this.xM - 34); if (this.large) j.z = Z_PIED; }

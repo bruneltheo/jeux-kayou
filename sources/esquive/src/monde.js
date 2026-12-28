@@ -2,6 +2,7 @@
    Repère : x vers la droite de l'écran (0 à 1600), h = hauteur au-dessus du sol,
    z = profondeur, vers le bas de l'écran en vue du haut (toujours 0 en vue de côté ; voir haut.js). */
 /* Interactions, en secondes */
+const POUSSEE = 1050;        // vitesse donnée par une poussée
 const TEMPS_A_TERRE = 0.15; // après la chute d'un joueur poussé
 const TEMPS_RALENTI = 0.25; // quand un adversaire saute sur la tête
 const TEMPS_ANNONCE = 0.6;  // chaque bête est signalée au bord droit avant d'entrer
@@ -151,7 +152,7 @@ class Course {
     if (j.appui) { j.h = j.appui.H; j.vh = 0; }
     else if (j.h <= 0) { if (!j.sol && j.vh < -300) this.evt('pose', j); j.h = 0; j.vh = 0; j.sol = true; if (j.chute) this.aTerre(j); }
     else j.sol = false;
-    if (libre && c.pousser && j.rPousse <= 0) this.pousser(j);
+    j.veutPousser = c.pousser ? 0.12 : Math.max(0, (j.veutPousser || 0) - dt); if (libre && j.veutPousser > 0 && j.rPousse <= 0) { j.veutPousser = 0; this.pousser(j); }
     if (libre && c.aider && j.rAide <= 0) this.aider(j, c.y > 0.55);
   }
 
@@ -167,7 +168,7 @@ class Course {
   pousser(j) {
     j.rPousse = 1.5; j.geste = 'pousse'; j.gesteT = 0.22; const o = this.voisin(j, 115, true);
     if (!o) { this.evt('vide', j, { refus: 'Trop loin' }); return; }
-    const s = Math.sign(o.x - j.x) || j.dir; j.dir = s; o.kx = s * 750; o.inv = Math.max(o.inv, 0.6); if (o.cerveau && o.equipe !== j.equipe) o.cerveau.rancune = { equipe: j.equipe, t: this.t + 5 }; o.vh = 340; o.sol = false; o.appui = null; o.coupe = false; o.chute = true; o.sens = s; j.coups++; this.viser(o, j);
+    const s = Math.sign(o.x - j.x) || j.dir; j.dir = s; o.kx = s * POUSSEE; o.inv = Math.max(o.inv, 0.6); if (o.cerveau && o.equipe !== j.equipe) o.cerveau.rancune = { equipe: j.equipe, t: this.t + 5 }; o.vh = 340; o.sol = false; o.appui = null; o.coupe = false; o.chute = true; o.sens = s; j.coups++; this.viser(o, j);
     if (o.bulle && o.bulle !== 'renfort' && o.totemSur <= 0 && o.equipe !== j.equipe) { o.bulle = false; j.bulle = true; j.totemSur = 3; this.evt('volTotem', j); }
     this.evt('pousse', o, { sens: s, de: j.no });
   }

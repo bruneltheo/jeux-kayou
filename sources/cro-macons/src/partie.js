@@ -7,7 +7,7 @@
   const REGLES = {
     duree: 600, orage: 90, vitesse: 235, charge: 205, duo: 175, recolte: 1.1, prise: 62, portee: 56,
     lancer: 520, elan: 0.22, vitesseElan: 640, recharge: 0.9,
-    chute: 1.15, repit: 2.5, jete: 470, porteCopain: 165, debat: 5, tenue: 2, solo: 20, garde: 1, traits: 10, hisses: 5, synchro: 0.4,
+    chute: 0.85, repit: 2.5, jete: 470, porteCopain: 165, debat: 5, tenue: 2, solo: 20, garde: 1, traits: 10, hisses: 5, synchro: 0.4,
     arrache: 1.5, alarme: 14,
     etoiles: [420, 510]          // 3 étoiles sous 7 min, 2 sous 8 min 30
   };
@@ -319,7 +319,7 @@
         if (scie && (this.versus ? this.camps.some(c => c.reste('planche') > 0) : this.planchesManquantes() > 0)) {
           fini(); scie.tronc = true; scie.traits = 0; scie.dernier = -1;
           for (const j of eux) this.degager(j);
-          this.evt('surScie', {});
+          this.evt('surScie', { x: scie.x, y: scie.y });
         } else if (but) {
           fini(); for (const j of eux) this.degager(j);
           this.ajouter('poteau', 'tronc', null, but);
@@ -579,6 +579,7 @@
 
       if (j.elan > 0) {
         j.elan -= dt;
+        const ex = j.dx + e.x * dt * 3, ey = j.dy + e.y * dt * 3, en = Math.hypot(ex, ey) || 1; j.dx = ex / en; j.dy = ey / en; // on infléchit un peu sa course
         this.deplacer(j, j.dx * REGLES.vitesseElan * dt, j.dy * REGLES.vitesseElan * dt);
         this.percuter(j);
         return;
@@ -592,7 +593,9 @@
 
       if (j.tient) { if (neufA || neufB || neufC) this.jeter(j); return; }
       if (neufC) { this.attraper(j); return; }
-      if (neufB && j.recharge <= 0) {
+      j.veutElan = neufB ? 0.15 : Math.max(0, (j.veutElan || 0) - dt); // appui un peu trop tôt : gardé
+      if (j.veutElan > 0 && j.recharge <= 0) {
+        j.veutElan = 0;
         j.elan = REGLES.elan; j.recharge = REGLES.recharge; j.recolte = 0; j.aChipe = false;
         this.evt('elan', { x: j.x, y: j.y, j: j.i });
         return;

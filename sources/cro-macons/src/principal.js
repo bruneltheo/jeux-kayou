@@ -238,7 +238,9 @@
       case 'alerte': f.tremble = 18; break;
       case 'pietine': f.choc(e.x, e.y - 40, '#ff6a4a', 90); vue.arret = 0.11; f.mot('Piétiné !', e.x, e.y - 80, '#ff8a5a', 38); f.tremble = 16; break;
       case 'glisse': f.mot('Oups !', e.x, e.y - 50, '#ff6a4a', 34); f.tremble = 8; break;
-      case 'elan': tasser(e.j, -0.3); f.poussiere(e.x, e.y, 6); break;
+      case 'elan': tasser(e.j, -0.3); f.poussiere(e.x, e.y, 6); secouer(e.j, 50, 0.2); break;
+      case 'seul': tasser(e.j, 0.25); f.mot('Trop lourd tout seul !', e.x, e.y - 80, '#ff8a5a', 28); secouer(e.j, 70, 0.25); break;
+      case 'surScie': f.poussiere(e.x, e.y, 8); f.jet(e.x, e.y - 24, 6, '#f0cc94', 160); break;
       case 'plouf': f.jet(e.x, e.y, 22, partie.carte.decor === 'canyon' ? ['#ffe06a', '#ff7a1c'] : ['#fff', '#a5e4ea'], 260); if (e.j !== undefined) f.mot(partie.carte.decor === 'canyon' ? 'Ça brûle !' : 'Plouf !', e.x, e.y - 60, '#fff', 38); break;
       case 'atterrit': f.poussiere(e.x, e.y, 4); break;
       case 'scie': f.jet(e.x, e.y - 24, 9, '#f0cc94', 200); break;

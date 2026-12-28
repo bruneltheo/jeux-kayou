@@ -5479,7 +5479,9 @@ function vitJoueur(j,dt){if(j.etat==='absent'||j.etat==='elimine')return;j.t=(j.
   for(let k=j.file.length-1;k>=0;k--){j.file[k][0]-=dt;if(j.file[k][0]<=0){const a=j.file[k][1];j.file.splice(k,1);tire(j,a,j.a+hasard(-a.ecart,a.ecart));BRUIT.lancer(a,j.x)}}
   /* la roulade : un seul appui, et on esquive tout pendant qu'on roule */
   const l=Math.hypot(o.x,o.z);
-  if((o.saut||o.roule)&&j.cdr<=0&&j.roule<=0){const n=l>.2?Math.atan2(o.x,o.z):j.a;j.roule=ROULE_D;j.cdr=aPouv(j,'boule')?.55:1;j.choque=null;j.a=n;j.frappe=0;j.charge=0;j.danse=null;BRUIT.roule(j.x);BRUIT.proutRoule(j.i,j.x);eclate(j.x-Math.sin(n)*.5,.7,j.z-Math.cos(n)*.5,['#a8c44a','#c9d87a','#8aa83a'],9,2.4,.3,.6,.3);fait(j,'roule');j.calme=0}
+  /* un appui un peu trop tôt n'est pas perdu : il part dès que possible */
+  j.veutRoule=o.saut||o.roule?.14:Math.max(0,(j.veutRoule||0)-dt);j.veutCoup=o.coup?.14:Math.max(0,(j.veutCoup||0)-dt);
+  if(j.veutRoule>0&&j.cdr<=0&&j.roule<=0){j.veutRoule=0;vibre(j.ctrl,.2,40);const n=l>.2?Math.atan2(o.x,o.z):j.a;j.roule=ROULE_D;j.cdr=aPouv(j,'boule')?.55:1;j.choque=null;j.a=n;j.frappe=0;j.charge=0;j.danse=null;BRUIT.roule(j.x);BRUIT.proutRoule(j.i,j.x);eclate(j.x-Math.sin(n)*.5,.7,j.z-Math.cos(n)*.5,['#a8c44a','#c9d87a','#8aa83a'],9,2.4,.3,.6,.3);fait(j,'roule');j.calme=0}
   const s=SAISONS[saison.i];const gl=s.glisse||surGlace(j);const vm=VIT_PERSO*s.vit*(aPouv(j,'cafe')?1.45:1)*(j.lent>0?.42:1)*(j.charge>CHARGE_MIN?.5:1);
   if(j.roule>0){j.roule-=dt;const q=ROULE_V*(aPouv(j,'boule')?1.35:1)*(.62+.38*Math.min(1,j.roule/ROULE_D*2.2));j.vx=Math.sin(j.a)*q;j.vz=Math.cos(j.a)*q;vitRoule(j)}
   else{/* on démarre en douceur, on s'arrête net mais sans à-coup, et une poussée s'amortit vite */
@@ -5490,7 +5492,7 @@ function vitJoueur(j,dt){if(j.etat==='absent'||j.etat==='elimine')return;j.t=(j.
   /* cachette */
   const h=herbes.some(h=>Math.hypot(h.x-j.x,h.z-j.z)<h.r-.15);if(h&&!j.herbe)BRUIT.herbe(j.x);j.herbe=h;j.calme=l<.1&&Math.hypot(j.vx,j.vz)<.9?j.calme+dt:0;const fant=aPouv(j,'fantome')&&j.attaque<=0&&j.frappe<=0&&!(j.flash>0),c=fant||h&&j.calme>.35;if(c&&!fant)fait(j,'cache');if(c&&!j.cache&&!fant)onomatopee('chut…',j.x,1.9,j.z,'#dff5b8',17,.7);j.cache=c;
   if(o.cri&&!(j.cdc>etat.t)){j.cdc=etat.t+.7;j.calme=0;j.cri=.45;onomatopee(pioche(CRIS),j.x,2.9,j.z,PERSOS[j.i].couleur,aPouv(j,'cri')?56:40,1.1);if(aPouv(j,'cri'))superCri(j);else BRUIT.cri(j.i,j.x);fait(j,'cri')}if(j.cri>0)j.cri-=dt;
-  if(o.coup){j.danse=null;frappe(j)}vitGestes(j,o,l,dt);if(seul())vitCharge(j,o,dt);else if(o.tir){j.danse=null;attaque(j,o.vise)}
+  if(j.veutCoup>0&&j.cdm<=0&&j.roule<=0){j.veutCoup=0;j.danse=null;frappe(j)}vitGestes(j,o,l,dt);if(seul())vitCharge(j,o,dt);else if(o.tir){j.danse=null;attaque(j,o.vise)}
   for(const q of objets)if(Math.hypot(q.x-j.x,q.z-j.z)<.95&&prenable(j,q)){ramasse(j,q);break}
   anime(j,dt,Math.hypot(j.vx,j.vz))}
 /* on sort du décor puis on reste dans l'arène, plusieurs fois de suite : ainsi un coin entre un rocher et un mur ne coince personne */
@@ -5563,6 +5565,14 @@ function vitObjets(dt){if(seul())return;for(let i=objets.length-1;i>=0;i--){cons
 
 /* ---------- animation des bonshommes ---------- */
 const elan=q=>1-(1-q)**3, sur=q=>1+2.7*(q-1)**3+1.7*(q-1)**2; // départ vif ; et dépassement avant de se poser
+/* D'un geste à l'autre, le corps glisse en 0,07 s au lieu de sauter. Un choc reçu et le recul d'une arme restent secs. */
+const FONDU=.07,MEMBRES=['corps','tete','bg','bd','jg','jd','main'];
+function fondPose(j,dt){const m=j.m,ar=armeDe(j),vu=j.vuPose||(j.vuPose=new Float32Array(27)),de=j.dePose||(j.dePose=new Float32Array(27));
+  const geste=j.etat==='mort'?1:j.flash>0?2:j.tourbillon>0?3:j.roule>0?4:j.frappe>0?10+j.dernierCoup:j.cri>0?5:j.danse?6:j.emote>0?7:j.charge>CHARGE_MIN?8:j.attaque>0&&ar&&(ar.lance||ar.bras)?9:0;
+  if(geste!==j.geste){j.fondu=j.geste===undefined||geste===1||geste===2?0:FONDU;j.geste=geste;de.set(vu)}
+  let k=0;if(j.fondu>0){j.fondu-=dt;k=Math.max(0,j.fondu/FONDU);k=k*k*(3-2*k)}
+  let i=0;for(const n of MEMBRES){const r=m[n].rotation;if(k>0)r.set(r.x+ecartAngle(de[i],r.x)*k,r.y+ecartAngle(de[i+1],r.y)*k,r.z+ecartAngle(de[i+2],r.z)*k);vu[i++]=r.x;vu[i++]=r.y;vu[i++]=r.z}
+  for(const q of [m.corps.position,m.corps.scale]){if(k>0)q.set(q.x+(de[i]-q.x)*k,q.y+(de[i+1]-q.y)*k,q.z+(de[i+2]-q.z)*k);vu[i++]=q.x;vu[i++]=q.y;vu[i++]=q.z}}
 function anime(j,dt,v){const m=j.m,r=m.racine;j.pas=(j.pas||0)+dt*(3+v*2.3);const p=j.pas,c=Math.min(1,v/4.5),t=j.pas*.35;r.position.set(j.x,0,j.z);r.rotation.y=j.a;
   const gros=aPouv(j,'champi')?1.55:j.petit>0?.6:1;j.taille=(j.taille||1)+(gros-(j.taille||1))*Math.min(1,dt*9);{const f=PERSOS[j.i].forme||[1,1,1],k=1.12*j.taille;r.scale.set(f[0]*k,f[1]*k,f[2]*k)}peintFleche(j);
   m.corps.position.set(0,Math.abs(Math.sin(p))*.09*c+Math.sin(t*2)*.012,0);m.corps.rotation.set(m.courbe+c*.16,Math.sin(p)*.12*c,Math.sin(p)*.07*c);m.corps.scale.set(1,1,1);m.main.scale.setScalar(1);
@@ -5591,6 +5601,7 @@ function anime(j,dt,v){const m=j.m,r=m.racine;j.pas=(j.pas||0)+dt*(3+v*2.3);cons
     const q=Math.min(1,j.t*3.2),g=borne((j.t-MECHE0)/(MECHE-MECHE0),0,1),b=Math.abs(Math.sin(j.t*7.85))*g;r.rotation.y=j.chute+Math.PI;m.corps.rotation.set(-q*1.5,j.t<.35?j.t*7*j.sens:j.sens*.4,0);m.corps.position.y=.25*q+Math.sin(Math.min(1,j.t*2.6)*3.14)*1.1+g*.25;m.bg.rotation.set(-2.6*q,0,-.7-g*.5);m.bd.rotation.set(-2.6*q,0,.7+g*.5);m.jg.rotation.x=-.5*q;m.jd.rotation.x=.3*q;m.tient('');m.corps.scale.set(1+g*.4+b*.16,1+g*.22+b*.1,1+g*.65+b*.2)}
   if(j.fete&&j.danse)j.danse.t+=dt;else if(j.fete){m.corps.position.y=Math.abs(Math.sin(p*1.4))*.35;m.bg.rotation.set(-2.8,0,-.4+Math.sin(p*2)*.2);m.bd.rotation.set(-2.8,0,.4-Math.sin(p*2)*.2)}
   if(j.etat==='mort'&&j.t>MECHE0)m.teinte('#ff2a10',.55*Math.max(0,Math.sin(j.t*16)));else if(j.flash>0)m.teinte('#ffffff',.8);else if(j.inv>0&&enJeu()&&j.etat==='vivant')m.teinte(PERSOS[j.i].couleur,.2+.2*Math.sin(j.inv*22));else if(j.gele>0)m.teinte('#5ac8ff',.75);else if(j.poison)m.teinte('#7ad02a',.3+.12*Math.sin(p));else if(aPouv(j,'vampire'))m.teinte('#c01040',.25);else if(aPouv(j,'piment'))m.teinte('#ff3a10',.22+.1*Math.sin(p));else if(aPouv(j,'os'))m.teinte('#ffe9b0',.16);else m.teinte('#000000',0);
+  fondPose(j,dt);
   m.corps.visible=!j.cache;j.anneau.visible=!j.cache&&j.etat==='vivant'&&enJeu()}
 
 /* ---------- affichage ---------- */

@@ -59,6 +59,14 @@ class Course {
     this.chocs(dt); this.liens(dt); this.lancers(dt); this.dangers(dt); this.classer(); this.arrivees();
   }
 
+  /* Un élan se gagne en tenant un vrai virage : tourner dans l'autre sens vide la charge, et il faut un temps minimum.
+     Sans cela, zigzaguer en ligne droite allait plus vite que courir droit. Crans : 0,75 (0,4 s au moins) et 1,6 (0,95 s). */
+  chargeDerape(j, d, dt) {
+    j.derapeT += dt; const s = Math.sign(d); if (!s) return; if (!j.derapeS) j.derapeS = s;
+    if (s === j.derapeS) j.charge += Math.abs(d) * 0.62; else if ((j.charge -= Math.abs(d) * 1.7) <= 0) { j.charge = 0; j.derapeS = s; j.derapeT = 0; }
+    const t = j.derapeT; j.charge = Math.min(2.2, j.charge, t < 0.4 ? t / 0.4 * 0.74 : t < 0.95 ? 0.76 + (t - 0.4) / 0.55 * 0.83 : 2.2);
+  }
+
   /* ---------- Conduite : le dino va où on pointe, plus ou moins vite selon sa maniabilité ---------- */
   conduire(j, c, dt) {
     const P = this.piste;
@@ -74,9 +82,9 @@ class Course {
     if (boue && j.boost <= 0 && j.geant <= 0) max *= 0.7 - j.D.poids * 0.025; else if (S.bord > 0 && !air && j.boost <= 0) max *= 0.66; if (j.abeilles > 0) max *= 0.8; if (j.asp >= 1) max *= 1.12; if (j.fini) max *= 0.72; if (j.geant > 0) max *= 1.06; if (j.corde) max *= j.corde.traine ? 0.76 : 1.3;
     if (j.boost > 0) max *= 1.42;
     /* tourner */
-    let diff = 0; if (m > 0.05) { diff = V === undefined ? ecart(Math.atan2(c.x, c.z), j.a) : 0; const lent = 1.35 - 0.45 * Math.min(1, vit / 18), g = j.giro * lent * (j.derape ? 1.5 : 1) * (glace > 0.5 ? 0.85 : 1) * (air ? 0.3 : 1); let d = entre(diff, -g * dt, g * dt); if (V !== undefined) { let tr = -V * g * (j.derape ? 1 : 0.82); if (Math.abs(V) < 0.1 && j.p) { const e = ecart(Math.atan2(j.p.tx, j.p.tz), j.a); if (Math.abs(e) < 0.6) tr = entre(e * 2.4, -0.9, 0.9); } d = tr * dt; diff = Math.abs(V) * 0.3; } j.a += d; j.virage = d / dt; if (j.derape) j.charge = Math.min(2.2, j.charge + Math.abs(d) * 0.95); } else j.virage = 0;
+    let diff = 0; if (m > 0.05) { diff = V === undefined ? ecart(Math.atan2(c.x, c.z), j.a) : 0; const lent = 1.35 - 0.45 * Math.min(1, vit / 18), g = j.giro * lent * (j.derape ? 1.5 : 1) * (glace > 0.5 ? 0.85 : 1) * (air ? 0.3 : 1); let d = entre(diff, -g * dt, g * dt); if (V !== undefined) { let tr = -V * g * (j.derape ? 1 : 0.82); if (Math.abs(V) < 0.1 && j.p) { const e = ecart(Math.atan2(j.p.tx, j.p.tz), j.a); if (Math.abs(e) < 0.6) tr = entre(e * 2.4, -0.9, 0.9); } d = tr * dt; diff = Math.abs(V) * 0.3; } j.a += d; j.virage = d / dt; if (j.derape) this.chargeDerape(j, d, dt); } else j.virage = 0;
     /* déraper : garder la gâchette dans un virage, relâcher pour bondir */
-    const veut = !!c.tiers && m > 0.4 && vit > 6 && !air && !sonne; if (veut && !j.derape) { j.derape = true; j.charge = 0; } else if (!veut && j.derape) { j.derape = false; if (j.charge > 0.75 && !sonne) { const fort = j.charge > 1.6; j.boost = Math.max(j.boost, fort ? 1.05 : 0.55); j.stats.boosts++; this.ev('elan', j.x, j.z, { no: j.no, fort }); } j.charge = 0; }
+    const veut = !!c.tiers && m > 0.4 && vit > 6 && !air && !sonne; if (veut && !j.derape) { j.derape = true; j.charge = j.derapeT = j.derapeS = 0; } else if (!veut && j.derape) { j.derape = false; if (j.charge > 0.75 && !sonne) { const fort = j.charge > 1.6; j.boost = Math.max(j.boost, fort ? 1.05 : 0.55); j.stats.boosts++; this.ev('elan', j.x, j.z, { no: j.no, fort }); } j.charge = 0; }
     /* avancer, puis laisser l'adhérence manger ce qui part de travers */
     fx = Math.sin(j.a); fz = Math.cos(j.a); f = j.vx * fx + j.vz * fz; let lx = j.vx - fx * f, lz = j.vz - fz * f; const but = max * m * (1 - 0.55 * Math.min(1, Math.abs(diff) / 2.2)) * (j.derape ? 0.95 : 1);
     if (!air) {

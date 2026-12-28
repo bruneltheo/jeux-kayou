@@ -82,7 +82,7 @@ class CourseHaut extends Course {
   }
   pousser(j) {
     const o = this.voisin(j, 115, true); super.pousser(j); if (!o) return;
-    const dx = o.x - j.x, dz = o.z - j.z, l = Math.hypot(dx, dz) || 1; j.dx = dx / l; j.dz = dz / l; o.kx = j.dx * 750; o.kz = j.dz * 750; o.fx = j.dx; o.fz = j.dz; // on vole dans la direction de la poussée
+    const dx = o.x - j.x, dz = o.z - j.z, l = Math.hypot(dx, dz) || 1; j.dx = dx / l; j.dz = dz / l; o.kx = j.dx * POUSSEE; o.kz = j.dz * POUSSEE; o.fx = j.dx; o.fz = j.dz; // on vole dans la direction de la poussée
   }
   entreJoueurs(dt) {
     const v = this.vivants();

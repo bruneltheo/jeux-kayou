@@ -5330,6 +5330,7 @@ if (typeof module !== 'undefined') module.exports = { creerEntrees };
    Repère : x vers la droite de l'écran (0 à 1600), h = hauteur au-dessus du sol,
    z = profondeur, vers le bas de l'écran en vue du haut (toujours 0 en vue de côté ; voir haut.js). */
 /* Interactions, en secondes */
+const POUSSEE = 1050;        // vitesse donnée par une poussée
 const TEMPS_A_TERRE = 0.15; // après la chute d'un joueur poussé
 const TEMPS_RALENTI = 0.25; // quand un adversaire saute sur la tête
 const TEMPS_ANNONCE = 0.6;  // chaque bête est signalée au bord droit avant d'entrer
@@ -5479,7 +5480,7 @@ class Course {
     if (j.appui) { j.h = j.appui.H; j.vh = 0; }
     else if (j.h <= 0) { if (!j.sol && j.vh < -300) this.evt('pose', j); j.h = 0; j.vh = 0; j.sol = true; if (j.chute) this.aTerre(j); }
     else j.sol = false;
-    if (libre && c.pousser && j.rPousse <= 0) this.pousser(j);
+    j.veutPousser = c.pousser ? 0.12 : Math.max(0, (j.veutPousser || 0) - dt); if (libre && j.veutPousser > 0 && j.rPousse <= 0) { j.veutPousser = 0; this.pousser(j); }
     if (libre && c.aider && j.rAide <= 0) this.aider(j, c.y > 0.55);
   }
 
@@ -5495,7 +5496,7 @@ class Course {
   pousser(j) {
     j.rPousse = 1.5; j.geste = 'pousse'; j.gesteT = 0.22; const o = this.voisin(j, 115, true);
     if (!o) { this.evt('vide', j, { refus: 'Trop loin' }); return; }
-    const s = Math.sign(o.x - j.x) || j.dir; j.dir = s; o.kx = s * 750; o.inv = Math.max(o.inv, 0.6); if (o.cerveau && o.equipe !== j.equipe) o.cerveau.rancune = { equipe: j.equipe, t: this.t + 5 }; o.vh = 340; o.sol = false; o.appui = null; o.coupe = false; o.chute = true; o.sens = s; j.coups++; this.viser(o, j);
+    const s = Math.sign(o.x - j.x) || j.dir; j.dir = s; o.kx = s * POUSSEE; o.inv = Math.max(o.inv, 0.6); if (o.cerveau && o.equipe !== j.equipe) o.cerveau.rancune = { equipe: j.equipe, t: this.t + 5 }; o.vh = 340; o.sol = false; o.appui = null; o.coupe = false; o.chute = true; o.sens = s; j.coups++; this.viser(o, j);
     if (o.bulle && o.bulle !== 'renfort' && o.totemSur <= 0 && o.equipe !== j.equipe) { o.bulle = false; j.bulle = true; j.totemSur = 3; this.evt('volTotem', j); }
     this.evt('pousse', o, { sens: s, de: j.no });
   }
@@ -5738,7 +5739,7 @@ class CourseHaut extends Course {
   }
   pousser(j) {
     const o = this.voisin(j, 115, true); super.pousser(j); if (!o) return;
-    const dx = o.x - j.x, dz = o.z - j.z, l = Math.hypot(dx, dz) || 1; j.dx = dx / l; j.dz = dz / l; o.kx = j.dx * 750; o.kz = j.dz * 750; o.fx = j.dx; o.fz = j.dz; // on vole dans la direction de la poussée
+    const dx = o.x - j.x, dz = o.z - j.z, l = Math.hypot(dx, dz) || 1; j.dx = dx / l; j.dz = dz / l; o.kx = j.dx * POUSSEE; o.kz = j.dz * POUSSEE; o.fx = j.dx; o.fz = j.dz; // on vole dans la direction de la poussée
   }
   entreJoueurs(dt) {
     const v = this.vivants();
@@ -6047,7 +6048,8 @@ const Vue = (() => {
   function perso(j, c) { const cle = `${j.look}|${c}|${j.signe ?? j.no}`; let p = persos.get(cle); if (!p) { p = K.bonhomme(j.look, { couleur: c, symbole: j.signe ?? j.no, finesse: 0.6 }); p.anneau = K.anneau(c, 1.05); p.ghost = new T.Mesh(boule(1.5, 16, 12), lueur('#d8f4ff', 0.28)); p.ghost.visible = false; p.bulle = new T.Group(); p.bulle.add(new T.Mesh(boule(1.55, 20, 14), lueur('#1fd6d0', 0.2))); for (let k = 0; k < 4; k++) { const m = pose([M(pave(0.3, 0.44, 0.24, k, 0.85, 0.03), ['#2fa79a', '#8fe0d2']), M(boule(0.045, 6, 5), '#2a1710', [-0.06, 0.28, 0.12]), M(boule(0.045, 6, 5), '#2a1710', [0.06, 0.28, 0.12])], { trait: K.TRAIT_FIN }); m.name = 'garde'; p.bulle.add(m); } w.scene.add(p.racine, p.anneau, p.ghost, p.bulle); persos.set(cle, p); } p.vu = image; return p; }
   function ranger() { for (const [cle, p] of persos) { const v = p.vu === image; p.racine.visible = v; if (!v) { p.anneau.visible = p.ghost.visible = p.bulle.visible = false; p.fait = null; if (persos.size > 24 && image - p.vu > 600) { w.scene.remove(p.anneau, p.ghost, p.bulle); p.jette(); persos.delete(cle); } } } }
   const X = x => camX + (x - 800) / U;
-  const poserPerso = (p, x, y, z, ry, e, ex = 1, ey = 1) => { const r = p.racine; r.position.set(x, y, z); p.cap = p.cap === undefined || p.fait === null ? ry : p.cap + (ry - p.cap) * 0.35; r.rotation.set(0, p.cap, 0); p.taille(e); r.scale.x *= ex; r.scale.z *= ex; r.scale.y *= ey; p.fait = 1; };
+  let pasRendu = 1 / 60; // durée de l'image : la rotation va à la même vitesse sur tous les écrans
+  const poserPerso = (p, x, y, z, ry, e, ex = 1, ey = 1) => { const r = p.racine; r.position.set(x, y, z); p.cap = p.cap === undefined || p.fait === null ? ry : p.cap + (ry - p.cap) * (1 - Math.exp(-26 * pasRendu)); r.rotation.set(0, p.cap, 0); p.taille(e); r.scale.x *= ex; r.scale.z *= ex; r.scale.y *= ey; p.fait = 1; };
   const PROFIL = Math.PI / 2 - 0.42;
   function joueur(j, f, i, dt, o) {
     const p = perso(f, EQUIPES[f.equipe].c), z = haut ? j.z / U : ((i % 4) - 1.5) * 0.32, cap = haut ? Math.atan2(j.vivant ? 430 + j.vx * 0.5 : j.dx, j.vivant ? j.vz : j.dz) : 0; p.ghost.visible = p.bulle.visible = p.anneau.visible = false; p.teinte('#000000', 0);
@@ -6133,7 +6135,7 @@ const Vue = (() => {
   /* ---------- Une image ----------
      o : { px, T, dt, t (temps de course), course, partie, etat, poses, eruption, secousse, rang: [{ j, c, x, e, pose, n }], solY } */
   function dessine(o) {
-    if (!actif) return; image++; const dt = Math.min(0.05, o.dt); camX = o.px / U; const s = calme ? 0 : Math.max(o.secousse, fx.secousse * 0.5); const h0 = !!(o.course && o.course.haut && o.etat === 'course'); if (h0 !== haut) { haut = h0; vider(); } if (haut) { survoler(o, s); if (w.scene.fog) { w.scene.fog.near = 200; w.scene.fog.far = 400; } } else { viser(o.solY, o.dt); w.cam.position.set(camX + Math.sin(o.T * 90) * s * 0.35, HAUTEUR_CAM + Math.cos(o.T * 77) * s * 0.22, RECUL); w.cam.rotation.set(0, 0, 0); if (w.scene.fog) { w.scene.fog.near = 52; w.scene.fog.far = 190; } } w.suit(camX, 0, 0);
+    if (!actif) return; image++; const dt = pasRendu = Math.min(0.05, o.dt); camX = o.px / U; const s = calme ? 0 : Math.max(o.secousse, fx.secousse * 0.5); const h0 = !!(o.course && o.course.haut && o.etat === 'course'); if (h0 !== haut) { haut = h0; vider(); } if (haut) { survoler(o, s); if (w.scene.fog) { w.scene.fog.near = 200; w.scene.fog.far = 400; } } else { viser(o.solY, o.dt); w.cam.position.set(camX + Math.sin(o.T * 90) * s * 0.35, HAUTEUR_CAM + Math.cos(o.T * 77) * s * 0.22, RECUL); w.cam.rotation.set(0, 0, 0); if (w.scene.fog) { w.scene.fog.near = 52; w.scene.fog.far = 190; } } w.suit(camX, 0, 0);
     defiler(ambiance(o.t, o.T, dt, o.eruption)); const C = o.course;
     if (C && o.etat === 'course') { dinos(C, dt, o.T); objets(C, o.T); leRex(C, dt, o.T); C.js.forEach((j, i) => joueur(j, o.partie.joueurs.find(f => f.no === j.no), i, dt, { T: o.T, poses: o.poses, vitesse: borne((C.vit - 430) / 200, 0, 3) })); }
     else { for (const [a, b] of enCours) { b.visible = false; if (b.motte) b.motte.visible = false; libres[b.userData.t].push(b); enCours.delete(a); } for (const [q, m] of caisses) { w.scene.remove(m); caisses.delete(q); } osVus.forEach(m => m.visible = false); if (rex) rex.visible = false;
@@ -6366,7 +6368,8 @@ const Son = (() => {
   function evenements() {
     for (const e of course.evts) {
       const x = e.x, y = SOL_Y - e.h, f = e.no !== undefined && fiche(e.no), app = f && !f.robot && f.app; Son.jouer(e.nom); zEvt = e.z || 0; Vue.profondeur = zEvt;
-      if (e.nom === 'pose' && e.no !== undefined) poses[e.no] = T;
+      if (e.nom === 'pose' && e.no !== undefined) { poses[e.no] = T; if (app) entrees.vibrer(app, 0.2, 40); }
+      if (e.nom === 'tete') entrees.vibrer(app, 0.35, 80);
       if (e.nom === 'pose' || e.nom === 'saut') eclats(x, y, 5, POUSSIERE, 130, true);
       if (e.nom === 'pousse') { arret = 0.05; eclats(x, y - 50, 12, [OS, LAVE, '#FFE08A'], 380); Vue.etoile(x, y - 60, '#ffc93c', 1.5); flotte('BONK !', x, y - 128, '#F9C65A', 40); secousse = Math.max(secousse, 0.1); entrees.vibrer(app, 0.5, 130); }
       if (e.nom === 'retour') { eclats(x, y - 50, 22, [MOUSSE, OS, '#CDE8A6'], 420); flotte(`${nomJ(f)} revient !`, x, y - 110, '#CDE8A6', 38); entrees.vibrer(app, 0.5, 250); }

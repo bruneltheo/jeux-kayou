@@ -168,7 +168,8 @@
   function evenements() {
     for (const e of course.evts) {
       const x = e.x, y = SOL_Y - e.h, f = e.no !== undefined && fiche(e.no), app = f && !f.robot && f.app; Son.jouer(e.nom); zEvt = e.z || 0; Vue.profondeur = zEvt;
-      if (e.nom === 'pose' && e.no !== undefined) poses[e.no] = T;
+      if (e.nom === 'pose' && e.no !== undefined) { poses[e.no] = T; if (app) entrees.vibrer(app, 0.2, 40); }
+      if (e.nom === 'tete') entrees.vibrer(app, 0.35, 80);
       if (e.nom === 'pose' || e.nom === 'saut') eclats(x, y, 5, POUSSIERE, 130, true);
       if (e.nom === 'pousse') { arret = 0.05; eclats(x, y - 50, 12, [OS, LAVE, '#FFE08A'], 380); Vue.etoile(x, y - 60, '#ffc93c', 1.5); flotte('BONK !', x, y - 128, '#F9C65A', 40); secousse = Math.max(secousse, 0.1); entrees.vibrer(app, 0.5, 130); }
       if (e.nom === 'retour') { eclats(x, y - 50, 22, [MOUSSE, OS, '#CDE8A6'], 420); flotte(`${nomJ(f)} revient !`, x, y - 110, '#CDE8A6', 38); entrees.vibrer(app, 0.5, 250); }

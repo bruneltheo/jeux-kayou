@@ -142,7 +142,7 @@
       if (n === 'mur') { fx.eclate(x, 0.6, z, TERRE_, 7, 4, 0.2, 0.4); vib(no, 0.5, 100); }
       if (n === 'percute') { fx.etoile(x, 2.6, z, '#ffc93c', 2.2); fx.onde(x, z, 3.2, '#fff3d6'); fx.secousse = Math.max(fx.secousse || 0, 0.16); if (moi || humain(e.par)) arret = 0.045; dit(e.vol ? `${nom(e.par)} chipe !` : pioche(['BONK !', 'PAF !', 'BING !']), e.vol ? '#ffc93c' : OS, e.vol ? 32 : 36); vib(no, 0.9, 200); vib(e.par, 0.4, 90); }
       if (n === 'oeuf') fx.eclate(x, 0.8, z, ['#fff3d6', '#f0382b', '#3f7bff', '#ffc91f'], 12, 4.5, 0.17, 0.5);
-      if (n === 'elan' && e.fort) fx.onde(x, z, 2.6, '#ff3fa8', 0.35);
+      if (n === 'elan') { if (e.fort) fx.onde(x, z, 2.6, '#ff3fa8', 0.35); vib(no, e.fort ? 0.5 : 0.3, e.fort ? 140 : 90); } if (n === 'fleche') vib(no, 0.35, 100); if (n === 'terre') vib(no, 0.3, 60);
       if (n === 'assomme') { fx.etoile(x, 2.4, z, '#ffffff', 2); dit('Aïe !', '#ff9f86', 32); vib(no, 0.9, 260); }
       if (n === 'glisse') { fx.eclate(x, 0.5, z, ['#8a5630', '#7a4a26'], 14, 4, 0.22, 0.5); dit('BEURK !', '#d9a86a', 36); vib(no, 0.8, 260); }
       if (n === 'ecrase') { fx.onde(x, z, 4, '#a05aff'); dit('SCROUNCH !', '#e6ccff', 38); fx.secousse = 0.25; vib(no, 1, 350); }

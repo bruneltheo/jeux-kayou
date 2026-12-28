@@ -25,6 +25,7 @@ const BETES = {
 const PRIX = { feu: 5, pont: 7, armure: 5, lame: 5, torche: 5 }, MAX_NIV = { armure: 3, lame: 3, torche: 2 };
 const NIVEAUX = { tranquille: { mal: 0.65, pv: 0.8, vue: 0.85, braises: 5 }, normal: { mal: 1, pv: 1, vue: 1, braises: 3 }, feroce: { mal: 1.3, pv: 1.25, vue: 1.15, braises: 2 } };
 const VITESSE = 6.4, DISCRET = 3.7, RAYON_LAMPE = 9, RAYON_NOIR = 2.6, ECART_X = 42, ECART_Z = 23, RELEVER = 1.8;
+const TAMPON = 0.18; // un appui trop tôt est gardé ce temps-là, puis part dès que possible
 
 /* de quel côté contourner un tronc ou un rocher : celui où il y a de la place */
 const C_cote = (C, r, u, w) => { r.pente ??= C.pente(r.x, r.z); return -w * r.pente[0] + u * r.pente[1] >= 0 ? 1 : -1; };
@@ -83,11 +84,12 @@ class Partie {
     if (c.tiers && !(this.carte.porteur === j.no && c.garde)) { j.lampe = !j.lampe; this.evt('lampe', { no: j.no, x: j.x, z: j.z, on: j.lampe }); }
     if (j.lampe) j.huile = Math.max(0, j.huile - dt / 170);
     if (j.roule > 0) { j.roule -= dt; j.vx = j.rx * 14.5; j.vz = j.rz * 14.5; } else { const v = (j.lampe ? VITESSE : DISCRET) * (j.lit ? 0.35 : 1) * (j.coup > 0 && !ARMES[j.arme].feu ? 0.6 : 1), k = Math.min(1, dt * 12); j.vx += (x * v - j.vx) * k; j.vz += (z * v - j.vz) * k; if (l) j.a += ecart(Math.atan2(x, z), j.a) * Math.min(1, dt * 14); }
-    this.bouge(j, dt); for (const r of this.recoltes) if (r.reste > 0 && r.type !== 'baies') { const d = loin(r, j); if (d < 1.35) { const u = d ? (j.x - r.x) / d : 1, w = d ? (j.z - r.z) / d : 0, g = l && u * x + w * z < -0.3 ? dt * 4 * (C_cote(this.C, r, u, w)) : 0, q = this.degage(r.x + u * 1.35 - w * g, r.z + w * 1.35 + u * g, j.r); j.x = q.x; j.z = q.z; } } const H = this.C.herbes.some(h => Math.hypot(h.x - j.x, h.z - j.z) < h.r); j.herbe = H; j.cache = H && !j.lampe && j.coup <= 0;
+    if (j.kx || j.kz) { const x0 = j.vx, z0 = j.vz, f = Math.exp(-dt * 9); j.vx += j.kx; j.vz += j.kz; this.bouge(j, dt); j.vx = x0; j.vz = z0; j.kx *= f; j.kz *= f; if (Math.hypot(j.kx, j.kz) < 0.1) j.kx = j.kz = 0; } else this.bouge(j, dt); // un coup reçu repousse, sans jamais déplacer d'un bond
+    for (const r of this.recoltes) if (r.reste > 0 && r.type !== 'baies') { const d = loin(r, j); if (d < 1.35) { const u = d ? (j.x - r.x) / d : 1, w = d ? (j.z - r.z) / d : 0, g = l && u * x + w * z < -0.3 ? dt * 4 * (C_cote(this.C, r, u, w)) : 0, q = this.degage(r.x + u * 1.35 - w * g, r.z + w * 1.35 + u * g, j.r); j.x = q.x; j.z = q.z; } } const H = this.C.herbes.some(h => Math.hypot(h.x - j.x, h.z - j.z) < h.r); j.herbe = H; j.cache = H && !j.lampe && j.coup <= 0;
     /* ce qu'on peut faire ici */
     const o = this.offre(j); j.offre = o; if (o && o.tenir) { if (c.secondTenu && o.ok) { o.f(dt); } else if (c.second && !o.ok) this.evt('refus', { no: j.no, x: j.x, z: j.z }); }
-    else if (c.second) { if (o) { if (o.ok) o.f(); else this.evt('refus', { no: j.no, x: j.x, z: j.z }); } else if (j.rouleCd <= 0) { const a = l ? Math.atan2(x, z) : j.a; j.rx = Math.sin(a); j.rz = Math.cos(a); j.a = a; j.roule = 0.32; j.rouleCd = 0.75; j.inv = Math.max(j.inv, 0.36); this.evt('roule', { no: j.no, x: j.x, z: j.z }); } }
-    if ((c.action || (c.actionTenu && ARMES[j.arme].feu)) && j.cd <= 0 && j.roule <= 0 && !j.lit) this.frappe(j);
+    else if (c.second && o) { if (o.ok) o.f(); else this.evt('refus', { no: j.no, x: j.x, z: j.z }); } else { j.veutRoule = c.second ? TAMPON : Math.max(0, (j.veutRoule || 0) - dt); if (j.veutRoule > 0 && j.rouleCd <= 0) { j.veutRoule = 0; const a = l ? Math.atan2(x, z) : j.a; j.rx = Math.sin(a); j.rz = Math.cos(a); j.a = a; j.roule = 0.32; j.rouleCd = 0.75; j.inv = Math.max(j.inv, 0.36); this.evt('roule', { no: j.no, x: j.x, z: j.z }); } }
+    j.veutCoup = c.action ? TAMPON : Math.max(0, (j.veutCoup || 0) - dt); if ((j.veutCoup > 0 || (c.actionTenu && ARMES[j.arme].feu)) && j.cd <= 0 && j.roule <= 0 && !j.lit) { j.veutCoup = 0; this.frappe(j); }
   }
   bouge(o, dt) { const n = Math.max(1, Math.ceil(Math.hypot(o.vx, o.vz) * dt / 0.4)); for (let k = 0; k < n; k++) { const q = this.degage(o.x + o.vx * dt / n, o.z + o.vz * dt / n, o.r); o.x = q.x; o.z = q.z; } }
   /* personne ne sort de l'écran ; un joueur immobile resté derrière est ramené au groupe */
@@ -120,19 +122,19 @@ class Partie {
     if (r && !touche) this.recolte(r, j);
   }
   recolte(r, j) { r.reste--; r.t = 0.05; const n = Math.max(1, Math.round((r.type === 'bois' ? 1 : 0.8) * this.gain)); this.stock[r.type] += n; j.stats.matos += n; this.evt('recolte', { no: j.no, x: r.x, z: r.z, type: r.type, nb: n, i: r.i, reste: r.reste }); }
-  mal(j, d, a, force = 8) { if (j.ko || j.inv > 0 || this.fini) return false; d *= this.N.mal; j.pv -= d; j.inv = 0.55; j.touche = 0.3; j.stats.ko += 0; const q = this.degage(j.x + Math.sin(a) * force * 0.12, j.z + Math.cos(a) * force * 0.12, j.r); j.x = q.x; j.z = q.z; j.vx += Math.sin(a) * force; j.vz += Math.cos(a) * force; this.evt('aie', { no: j.no, x: j.x, z: j.z, d }); if (j.pv <= 0) this.tombe(j); return true; }
-  tombe(j) { j.pv = 0; j.ko = true; j.releve = 0; j.roule = 0; j.stats.ko++; this.evt('ko', { no: j.no, x: j.x, z: j.z }); if (this.carte.porteur === j.no) this.pose(j); }
+  mal(j, d, a, force = 8) { if (j.ko || j.inv > 0 || this.fini) return false; d *= this.N.mal; j.pv -= d; j.inv = 0.55; j.touche = 0.3; j.stats.ko += 0; j.kx = Math.sin(a) * force * 1.65; j.kz = Math.cos(a) * force * 1.65; this.evt('aie', { no: j.no, x: j.x, z: j.z, d }); if (j.pv <= 0) this.tombe(j); return true; }
+  tombe(j) { j.pv = 0; j.ko = true; j.kx = j.kz = 0; j.releve = 0; j.roule = 0; j.stats.ko++; this.evt('ko', { no: j.no, x: j.x, z: j.z }); if (this.carte.porteur === j.no) this.pose(j); }
   pose(j) { if (this.carte.porteur !== j.no) return; const q = this.degage(j.x + Math.sin(j.a) * 1.6, j.z + Math.cos(j.a) * 1.6, 0.8); Object.assign(this.carte, q, { porteur: null }); this.evt('posee', { no: j.no, ...q }); }
   reveil() {
     this.mortT = 0; this.perdues++; this.braises--; if (this.braises < 0) { this.fini = { gagne: false, cause: 'braises' }; this.evt('fin'); return; }
-    const o = this.dernierCamp || this.C.grotte; for (const k in this.stock) this.stock[k] = Math.floor(this.stock[k] / 2); this.js.forEach((j, k) => { const a = 0.6 + k * 0.8, q = this.dernierCamp ? this.degage(o.x + Math.cos(a) * 3, o.z + Math.sin(a) * 3, 0.8) : this.place(o, k); Object.assign(j, q, { ko: false, pv: j.pvMax, huile: 1, inv: 2.5, vx: 0, vz: 0, lampe: true, releve: 0, immobile: 0 }); });
+    const o = this.dernierCamp || this.C.grotte; for (const k in this.stock) this.stock[k] = Math.floor(this.stock[k] / 2); this.js.forEach((j, k) => { const a = 0.6 + k * 0.8, q = this.dernierCamp ? this.degage(o.x + Math.cos(a) * 3, o.z + Math.sin(a) * 3, 0.8) : this.place(o, k); Object.assign(j, q, { ko: false, kx: 0, kz: 0, pv: j.pvMax, huile: 1, inv: 2.5, vx: 0, vz: 0, lampe: true, releve: 0, immobile: 0 }); });
     if (this.carte.porteur === null) Object.assign(this.carte, this.degage(o.x, o.z + 3.6, 0.8)); for (const b of this.betes) if (b.rodeur) b.pv = 0, b.mort = 1; else if (b.pv > 0) Object.assign(b, { x: b.maison.x, z: b.maison.z, etat: b.dort ? 'dort' : 'ronde', alerte: 0, cible: null, charge: 0, prep: 0, pv: Math.min(b.pvMax, b.pv + b.pvMax * 0.5) }); this.tirs = []; this.evt('reveil', { x: o.x, z: o.z });
   }
 
   /* ---------- Les bêtes ---------- */
   blesse(b, d, a, recul, j) {
     if (b.pv <= 0) return; if (b.etat === 'dort' || (b.etat === 'ronde' && b.alerte < 0.5)) { d *= 2; this.evt('surprise', { x: b.x, z: b.z, id: b.id }); } b.pv -= d; b.touche = 0.18; if (j) { j.stats.degats += d; if (b.pv > 0) { b.cible = j.no; this.chasse(b, j); } } const m = b.type === 'rex' || b.type === 'trice' ? 0.12 : 1; b.kx = Math.sin(a) * recul * m; b.kz = Math.cos(a) * recul * m; if (m === 1 && b.prep > 0 && !b.T.charge) b.prep = 0;
-    this.evt('blesse', { x: b.x, z: b.z, id: b.id, d, type: b.type }); if (b.pv <= 0) { b.mort = 0.001; if (j) j.stats.bat++; const n = b.T.os * this.gain, k = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); for (let i = 0; i < Math.min(6, k); i++) { const an = i * 2.4 + b.id, q = this.degage(b.x + Math.cos(an) * (0.6 + i * 0.25), b.z + Math.sin(an) * (0.6 + i * 0.25), 0.6); this.sols.push({ type: 'os', nb: Math.ceil((k - i) / Math.min(6, k)), ...q, t: 0 }); } if (Math.random() < 0.2 && b.type !== 'compso' && b.type !== 'micro') this.sols.push({ type: 'gigot', ...this.degage(b.x, b.z + 1, 0.6), t: 0 }); this.evt('mort', { x: b.x, z: b.z, id: b.id, type: b.type, no: j ? j.no : null }); }
+    this.evt('blesse', { no: j && !ARMES[j.arme].feu ? j.no : undefined, x: b.x, z: b.z, id: b.id, d, type: b.type }); if (b.pv <= 0) { b.mort = 0.001; if (j) j.stats.bat++; const n = b.T.os * this.gain, k = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); for (let i = 0; i < Math.min(6, k); i++) { const an = i * 2.4 + b.id, q = this.degage(b.x + Math.cos(an) * (0.6 + i * 0.25), b.z + Math.sin(an) * (0.6 + i * 0.25), 0.6); this.sols.push({ type: 'os', nb: Math.ceil((k - i) / Math.min(6, k)), ...q, t: 0 }); } if (Math.random() < 0.2 && b.type !== 'compso' && b.type !== 'micro') this.sols.push({ type: 'gigot', ...this.degage(b.x, b.z + 1, 0.6), t: 0 }); this.evt('mort', { x: b.x, z: b.z, id: b.id, type: b.type, no: j ? j.no : null }); }
   }
   /* de 0 à 1 par seconde environ : à quel point cette bête remarque ce joueur */
   remarque(b, j) {

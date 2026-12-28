@@ -5,7 +5,7 @@
   const NOMS_TOUCHES = { 'clavier:1': ['Espace', 'E', 'A'], 'clavier:2': ['Entrée', 'Maj', '!'], 'clavier:3': ['U', 'O', 'P'], 'clavier:4': ['0', '.', '+'] };
   const COULEURS = Kayou3D.JOUEURS.map(c => c.toUpperCase());
   const entrees = window.Manettes || creerEntrees();
-  let sansImage = false, couche3 = null, enPanne = false, ech = 1, ox = 0, oy = 0, etat = 'salon', T = 0, avant = 0, reste = 0, fixe = false;
+  let dernierGel = -9, sansImage = false, couche3 = null, enPanne = false, ech = 1, ox = 0, oy = 0, etat = 'salon', T = 0, avant = 0, reste = 0, fixe = false;
   let joueurs = [], robotsFixes = null, combler = 4, mode = 'ensemble', equipesRobots = {}, repartition = null, defi = 'normal', voyage = 'normal', vue3 = 'cote', vueChoix = 'auto', jeu = 'parcours', regleB = '3', choixT = 0, tableau = [], partie = null, fiches = [], finT = 0, pause = null, options = null, reglage = null, dist = 0, secousse = 0, arret = 0, banniere = null, message = null, messageT = 0;
   let gele = false, parts = [], textes = [], tenue = 0, bloque = new Set(), zones = [], souris = { x: -1, y: -1 }, record = 0, nouveauRecord = false, plateforme = false, ondes = [], eclair = 0, chaud = [];
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -184,8 +184,8 @@
       if (e.nom === 'go') banniere = { txt: 'Feu !', t: 0, d: 0.8 };
       if (e.nom === 'danger') flotte({ volcan: 'Le volcan crache !', fleches: 'Pluie de flèches !', obus: 'Obus !', missiles: 'Missiles !', grille: 'Lasers !', pluie: 'Pluie d’astéroïdes !' }[partie.E.danger], 800, 190, '#FFA07A', 36);
       if (e.nom === 'mancheFinie') { const g = partie.js.find(j => partie.camp(j) === e.camp); banniere = { txt: !g ? 'Match nul !' : partie.mode === 'equipes' ? `Manche pour les ${EQUIPES[g.equipe].nom}` : `Manche pour ${nomJ(fiche(g.no))}`, t: 0, d: 2.6 }; }
-      if (e.nom === 'renvoi') { onde(x, y, 46, '#FFE08A'); if (!textes.some(q => q.t === 'Renvoyé !' && q.a < 0.8)) flotte('Renvoyé !', x, y - 50, '#FFE08A', 26); }
-      if (e.nom === 'aile') { onde(x, y, 60, OS); fumee(x - 40, y, 3, [OS, BRUME], 120, 15); }
+      if (e.nom === 'renvoi') { onde(x, y, 46, '#FFE08A'); if (app) { arret = Math.max(arret, 0.03); entrees.vibrer(app, 0.4, 70); } if (!textes.some(q => q.t === 'Renvoyé !' && q.a < 0.8)) flotte('Renvoyé !', x, y - 50, '#FFE08A', 26); }
+      if (e.nom === 'aile') { onde(x, y, 60, OS); if (app) entrees.vibrer(app, 0.25, 60); fumee(x - 40, y, 3, [OS, BRUME], 120, 15); }
       if (e.nom === 'bonk') { if (!f.robot || (de && !de.robot)) arret = 0.04; eclats(x, y, 12, [OS, LAVE, '#FFE08A'], 420); onde(x, y, 80, LAVE); flotte('BONK !', x, y - 80, AMBRE, 42); entrees.vibrer(app, 0.6, 150); }
       if (e.nom === 'ralenti') { onde(x, y, 66, '#5FB8FF'); if (!e.ami || !f.robot) flotte('Ralenti !', x, y - 84, '#9FD4FF', e.ami ? 25 : 32); entrees.vibrer(app, e.ami ? 0.25 : 0.5, 140); }
       if (e.nom === 'heurt') { onde(x, y, e.ami ? 44 : 66, OS); if (!e.ami) eclats(x, y, 6, [OS, AMBRE], 320); }
@@ -203,7 +203,7 @@
       if (e.nom === 'objet') { flotte(NOMS_OBJETS[e.type], x, y - 95, ['enclume', 'aimant'].includes(e.type) ? '#FFA07A' : '#FFE08A', 30); onde(x, y, 70, '#FFE08A'); if (e.type === 'tonnerre') { eclair = calme ? 0 : 0.25; secousse = 0.3; onde(x, y, 900, '#FFF6D8'); } if (e.type === 'corne') { secousse = 0.25; Son.jouer('corne'); onde(x, y, 300, OS); onde(x, y, 620, '#9FE8DC'); fumee(x, y, 14, [OS, BRUME, '#9FE8DC'], 900, 22); } }
       if (e.nom === 'malus') { onde(x, y, 70, SPORE); entrees.vibrer(app, 0.5, 200); }
       if (e.nom === 'bulle') { eclats(x, y, 14, ['#9FE8DC', OS], 380); onde(x, y, 80, '#9FE8DC'); }
-      if (e.nom === 'aie') { eclats(x, y, 12, ['#FF5A3A', OS, AMBRE], 420); if (!f.robot) { secousse = Math.max(secousse, 0.16); } flotte('−1 gigot', x, y - 85, '#FFA07A', 28); entrees.vibrer(app, 0.8, 220); }
+      if (e.nom === 'aie') { eclats(x, y, 12, ['#FF5A3A', OS, AMBRE], 420); if (!f.robot) { secousse = Math.max(secousse, 0.16); if (T - dernierGel > 0.5) { dernierGel = T; arret = Math.max(arret, 0.05); } } flotte('−1 gigot', x, y - 85, '#FFA07A', 28); entrees.vibrer(app, 0.8, 220); }
       if (e.nom === 'oeuf') { onde(x, y, 120, LAVE); eclats(x, y, 18, [f.coul, OS], 460); flotte(`${nomJ(f)} est dans l’œuf !`, x, y - 100, '#FFA07A', 32); entrees.vibrer(app, 1, 400); }
       if (e.nom === 'eclos') { eclats(x, y, 18, [OS, f.coul], 420); onde(x, y, 100, MOUSSE); const p = e.par !== undefined && fiche(e.par); flotte(p ? `${nomJ(p)} sauve ${nomJ(f)} !` : `${nomJ(f)} revient !`, x, y - 95, '#D6FF8A', 34); entrees.vibrer(app, 0.5, 250); }
       if (e.nom === 'nid') { banniere = { txt: e.nids ? `Encore ${e.nids} nid${e.nids > 1 ? 's' : ''}` : 'Dernière chance !', t: 0, d: 1.8 }; }

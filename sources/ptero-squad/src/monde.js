@@ -262,7 +262,7 @@ class Partie {
       if (b.eclate && b.t > b.eclate) { b.fini = true; this.rond(b.x, b.y, 7, 230 * this.D.vite, 'eclat', Math.random(), { r: 10 }); this.dire('boum', b.x, b.y, { r: 46 }); continue; }
       for (const j of this.js) {
         if (b.fini || j.oeuf) continue; const d = Math.hypot(j.x - b.x, j.y - b.y);
-        if (j.aile > 0 && d < 74 + b.r) { b.fini = true; j.stats.renvois++; j.score += 5; this.dire('renvoi', b.x, b.y); const m = this.plusProche(j), q = m ? this.vers(j.x, j.y, m, 1100) : [1100, 0]; this.tirs.push({ x: b.x, y: b.y, vx: q[0], vy: q[1], d: 4, p: 'renvoi', j: this.js.indexOf(j), t: 0, perce: 1 }); break; }
+        if (j.aile > 0 && d < 74 + b.r) { b.fini = true; j.stats.renvois++; j.score += 5; this.dire('renvoi', b.x, b.y, { no: j.no }); const m = this.plusProche(j), q = m ? this.vers(j.x, j.y, m, 1100) : [1100, 0]; this.tirs.push({ x: b.x, y: b.y, vx: q[0], vy: q[1], d: 4, p: 'renvoi', j: this.js.indexOf(j), t: 0, perce: 1 }); break; }
         if (this.touchable(j) && d < b.r + 17) { b.fini = true; if (j.boulet <= 0) this.aie(j, b); }
       }
       if (b.g > 0 && b.y > SOL && b.vy > 0 && !this.E.espace) { b.fini = true; this.dire('sol', b.x, SOL, { p: b.p }); if (b.p === 'bombe') this.rond(b.x, SOL - 20, 4, 200, 'eclat', -Math.PI * 0.9, { r: 9 }); }
@@ -274,7 +274,7 @@ class Partie {
     const de = this.js[s.j]; if (!de || this.phase === 'tunnel') return;
     for (const j of this.js) {
       if (j === de || j.oeuf || j.tenu === de || de.tenu === j || j.boulet > 0) continue; const ami = this.allies(de, j), d = Math.hypot(j.x - s.x, j.y - s.y);
-      if (!ami && j.aile > 0 && d < 80 && !s.retour) { const q = this.vers(s.x, s.y, de, 1100); s.vx = q[0]; s.vy = q[1]; s.j = this.js.indexOf(j); s.p = 'renvoi'; s.retour = true; s.guide = s.portee = s.boomerang = s.rebond = 0; s.vus = null; j.stats.renvois++; this.dire('renvoi', s.x, s.y); return; }
+      if (!ami && j.aile > 0 && d < 80 && !s.retour) { const q = this.vers(s.x, s.y, de, 1100); s.vx = q[0]; s.vy = q[1]; s.j = this.js.indexOf(j); s.p = 'renvoi'; s.retour = true; s.guide = s.portee = s.boomerang = s.rebond = 0; s.vus = null; j.stats.renvois++; this.dire('renvoi', s.x, s.y, { no: j.no }); return; }
       if (d > 38 || (j.abri > 0 && j.lent <= 0)) continue;
       if (j.bulle) { if (!ami) s.fini = true; continue; }
       const l = ami ? LENT.ami : LENT.rival;
@@ -351,7 +351,8 @@ class Partie {
         else if (j.aile > 0) { j.vx = j.ax * 1080; j.vy = j.ay * 1080; }
         else { const k = 1 - Math.exp(-(j.glisse > 0 ? 3.5 : j.lent > 0 ? 5 : j.enclume > 0 ? 6 : 13) * dt); j.vx = approche(j.vx, x * vmax, k); j.vy = approche(j.vy, y * vmax + (j.enclume > 0 && !this.haut ? 90 : 0), k); }
         j.x += j.vx * dt; j.y += j.vy * dt;
-        if (c.aile && j.sonne <= 0 && j.repos <= 0 && j.boulet <= 0 && this.phase !== 'decollage') {
+        j.veutAile = c.aile ? 0.12 : Math.max(0, (j.veutAile || 0) - dt); // appui un peu trop tôt : gardé
+        if (j.veutAile > 0 && j.sonne <= 0 && j.repos <= 0 && j.boulet <= 0 && this.phase !== 'decollage') { j.veutAile = 0;
           if (j.tient && this.allies(j, j.tient)) { const a = j.tient; if (j.coeurs > 1 && a.coeurs < a.max) { j.coeurs--; a.coeurs++; j.stats.dons++; j.score += 40; j.repos = 0.5; this.dire('don', a.x, a.y, { no: a.no }); } else this.dire('vide', j.x, j.y); }
           else { const n = Math.hypot(x, y); j.ax = n > 0.2 ? x / n : 1; j.ay = n > 0.2 ? y / n : 0; j.aile = 0.2; j.repos = 0.85; j.vus = new Set(); this.dire('aile', j.x, j.y, { no: j.no }); }
         }

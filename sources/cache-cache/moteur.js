@@ -61,7 +61,7 @@ function creerManche({ joueurs, chasseurs, foule: densite = 2, duree = 120, arme
     phase: 'compte', t: compte, temps: 0, evenements: [], persos: [], fantomes: [], tirs: [], chutes: [], leurres: [], dore: null,
     duree, criForce: null, tempete: 0,
     points: joueurs.map(() => 0), detail: joueurs.map(() => ({})), fin: null, objets, arme,
-    chasseurs: chasseurs.map((joueur, i) => ({ joueur, x: 960 + (i - (chasseurs.length - 1) / 2) * 80, y: 690, dx: 1, dy: 0, marche: false, pas: 0, reprise: 0, coup: 0, robot: { cible: null, attente: 0, impatience: 14, soupcon: new Map() } })),
+    chasseurs: chasseurs.map((joueur, i) => ({ joueur, x: 960 + (i - (chasseurs.length - 1) / 2) * 80, y: 690, dx: 1, dy: 0, vx: 0, vy: 0, allure: 0, veut: 0, marche: false, pas: 0, reprise: 0, coup: 0, robot: { cible: null, attente: 0, impatience: 14, soupcon: new Map() } })),
   };
   const caches = joueurs.map((_, i) => i).filter((i) => !chasseurs.includes(i));
   const plusProche = (o) => m.chasseurs.reduce((a, b) => (dist(b, o) < dist(a, o) ? b : a));
@@ -365,18 +365,23 @@ function creerManche({ joueurs, chasseurs, foule: densite = 2, duree = 120, arme
       if (!enJeu) continue;
       const k = joueurs[c.joueur].robot ? piloterChasseur(c, dt) : commandes[c.joueur] || {};
       const v = Math.hypot(k.x || 0, k.y || 0);
-      c.marche = false;
-      if (v > 0.3) {
+      c.marche = false; let vx = 0, vy = 0;
+      if (v > 0.08) {
         c.dx = k.x / v; c.dy = k.y / v;
         if (!k.vise && !k.action) {
           const a = Math.min(1, v); c.marche = true;
-          c.x += c.dx * REGLES.vitesseChasseur * a * dt; c.y += c.dy * REGLES.vitesseChasseur * a * dt; c.pas += dt * 12 * a;
+          vx = c.dx * REGLES.vitesseChasseur * a; vy = c.dy * REGLES.vitesseChasseur * a;
         }
       }
+      // Le chasseur a du poids : il démarre et s'arrête en douceur. Les cachés, eux, gardent leur arrêt net.
+      const f = 1 - Math.exp(-(c.marche ? 14 : 18) * dt); c.vx += (vx - c.vx) * f; c.vy += (vy - c.vy) * f; c.x += c.vx * dt; c.y += c.vy * dt;
+      c.allure = Math.hypot(c.vx, c.vy) / REGLES.vitesseChasseur; c.pas += dt * 12 * c.allure;
       collisions(c, 26);
       c.signePause = (c.signePause || 0) - dt;
       if (k.signe > 1 && c.signePause <= 0) { c.signePause = 0.3; evt('signe', { signe: SIGNES[k.signe].id, x: c.x, y: c.y, joueur: c.joueur, chasseur: true }); }
-      if (k.action && c.reprise <= 0 && m.essais > 0 && m.t > 0) tirer(c);
+      c.veut = k.action ? 0.15 : Math.max(0, c.veut - dt); // appui un peu trop tôt : gardé
+      if (k.action && c.reprise > 0.15 && m.essais > 0) evt('refus', { joueur: c.joueur, x: c.x, y: c.y });
+      if (c.veut > 0 && c.reprise <= 0 && m.essais > 0 && m.t > 0) { c.veut = 0; tirer(c); }
     }
 
     for (const t of m.tirs) {

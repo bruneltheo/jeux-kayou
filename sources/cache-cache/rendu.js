@@ -165,7 +165,7 @@ function creerRendu(canvas, son) {
     if (!cache && m.phase !== 'compte') for (const k of m.chasseurs) {
       const p = homme(joueurs[k.joueur]), a = anneau(joueurs[k.joueur]); vus.add(p); vus.add(a); if (a.parent !== acteurs) acteurs.add(a); a.position.set(X(k.x), 0.04, Z(k.y)); if (p.racine.parent !== acteurs) acteurs.add(p.racine);
       p.racine.position.set(X(k.x), 0, Z(k.y)); let d = Math.atan2(k.dx / 40, k.dy / 24) - p.racine.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); p.racine.rotation.y += d * Math.min(1, dt * 18);
-      const tenu = m.arme.id; if (k.coup > 0) p.joue(GESTES[tenu], dt, { q: 1 - k.coup / 0.25, tenu, v: k.marche ? 5 : 0, force: 1 }); else p.joue(k.marche ? 'marche' : 'repos', dt, { v: k.marche ? 5 : 0, tenu });
+      const tenu = m.arme.id; if (k.coup > 0) p.joue(GESTES[tenu], dt, { q: 1 - k.coup / 0.25, tenu, v: 5 * (k.allure || 0), force: 1 }); else p.joue(k.allure > 0.06 ? 'marche' : 'repos', dt, { v: 5 * (k.allure || 0), tenu });
     }
     for (const a of anneaux.values()) if (!vus.has(a)) a.parent?.remove(a);
     for (const p of hommes.values()) if (!vus.has(p) && p.racine.parent === acteurs) acteurs.remove(p.racine);

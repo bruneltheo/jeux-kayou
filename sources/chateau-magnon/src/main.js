@@ -4,6 +4,7 @@
   ctx = toile.getContext('2d'); let S = null, demo = null; // S : la scène en 3D ; demo : la partie de robots qui tourne derrière l'accueil
   const NOMS_TOUCHES = { 'clavier:1': ['Z', 'S', 'Espace', 'E', 'A'], 'clavier:2': ['↑', '↓', 'Entrée', 'Maj droite', '!'], 'clavier:3': ['I', 'K', 'U', 'O', 'P'], 'clavier:4': ['8', '5', '0', '.', '+'] };
   const entrees = window.Manettes || creerEntrees(), lireTout = () => { const l = entrees.lire(); for (const s of l) { s.ok = s.action; s.appui.ok = s.appui.action; } return l; };
+  const coupMur = [];
   let fixe = false, enPanne = false, ech = 1, ox = 0, oy = 0, etat = 'salon', T = 0, avant = 0, reste = 0;
   let joueurs = [], robotsFixes = null, combler = 4, mode = 'ensemble', equipesRobots = {}, repartition = null, vagues = 12, difficulte = 2, carte = 'plaine', partie = null, finT = 0, pause = null, options = null, reglage = null, ralenti = 0, secousse = 0, banniere = null, message = null, messageT = 0;
   let ailleurs = false, reposDecor = 0, arret = 0, gele = false, dtVue = 0;
@@ -170,7 +171,8 @@
       if (nom === 'gigot') { S.cadeau('gigot', e.dx, e.dy, x, y); if (!f.robot || !cible.robot) flotte(e.reveil ? 'Debout !' : 'Miam ! Tir rapide', x, y - 70, '#CDE8A6', 28); if (app) entrees.vibrer(app, 0.2, 80); }
       if (nom === 'boue') { S.cadeau('boue', e.dx, e.dy, x, y); S.etoile(x, y, 1, '#8a5a35'); eclats(x, y, 14, BOUE, 320); flotte('SPLOTCH !', x, y - 70, '#E0B08A', 38); entrees.vibrer(cible && !cible.robot && cible.app, 0.7, 260); }
       if (nom === 'ko') { eclats(x, y, 12, ['#FFE08A', OS], 320); flotte('Assommé !', x, y - 60, '#FF9F86', 30); entrees.vibrer(app, 0.9, 260); } if (nom === 'englue') { eclats(x, y, 12, ['#B6E34B', '#7FB03A'], 260); flotte('Beurk !', x, y - 70, '#CDE8A6', 30); entrees.vibrer(app, 0.5, 200); }
-      if (nom === 'catapulte') { secousse = 0.15; if (e.passager !== undefined) flotte('Boulet humain !', borne(x, 160, 1440), y - 160, AMBRE, 40); }
+      if (nom === 'mur' && T - (coupMur[e.camp || 0] || -9) > 0.6) { coupMur[e.camp || 0] = T; partie.fiches.forEach(q => { if (!q.robot && (!partie.duel || q.equipe === (e.camp || 0))) entrees.vibrer(q.app, e.gros ? 0.5 : 0.25, 150); }); } // ton château encaisse
+      if (nom === 'catapulte') { if (app) entrees.vibrer(app, 0.5, 120); secousse = 0.15; if (e.passager !== undefined) flotte('Boulet humain !', borne(x, 160, 1440), y - 160, AMBRE, 40); }
       if (nom === 'vide' && app) flotte(e.y === -99 ? 'Pas possible' : e.seul ? 'Personne à viser' : 'Pas encore prêt', e.y === -99 ? 800 : x, e.y === -99 ? 200 : y, OS, 25);
       if (nom === 'achat' && e.plein) { Son.jouer('bati'); const c = partie.camps[e.camp]; flotte(e.k === 'agrandir' ? 'Le château grandit !' : 'Pieux renforcés !', partie.duel ? (e.camp ? 1300 : 300) : 800, 180, '#CDE8A6', 44); S.z = 0; c.tours.forEach((t, i) => { const q = c.ecran(t.x, c.sommet(i)); eclats(q.x, q.y, 9, POUSSIERE, 260, true); }); }
       if (nom === 'clair') flotte('Vague repoussée ! Répare en attendant', e.camp ? 1300 : 300, 220, '#CDE8A6', 28); if (nom === 'chateau') { secousse = 1.2; S.z = 0; for (const t of partie.camps[e.camp].tours) { const q = partie.camps[e.camp].ecran(t.x, SOL_Y - 160); eclats(q.x, q.y, 26, [...POUSSIERE, ...STYLES3[partie.camps[e.camp].stade]], 620); } }

@@ -347,6 +347,7 @@
           if (e.type === 'criForce') { son.jouer('tic'); for (const j of joueurs) if (!j.robot) entrees.vibrer(j.source, 0.6, 200); }
           if (e.type === 'objet' && src) entrees.vibrer(src, 0.45, 110);
           if (e.type === 'chatouille' && src) entrees.vibrer(src, 0.9, 500);
+          if (e.type === 'refus' && !joueurs[e.joueur].robot) { son.jouer('tic'); entrees.vibrer(src, 0.15, 40); }
           if (e.type === 'tir' && !joueurs[e.joueur].robot) entrees.vibrer(src, 0.6, 120);
           if (e.type === 'mort' && e.joueur >= 0) { stop = true; if (src) entrees.vibrer(src, 1, 700); }
           if (e.type === 'debut') { son.jouer('debut'); for (const j of chasseursHumains()) entrees.vibrer(j.source, 0.8, 400); }
