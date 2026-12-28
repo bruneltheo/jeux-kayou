@@ -5789,9 +5789,10 @@ const Vue = (() => {
   }
 
   /* ---------- Chaque image ---------- */
+  let cache = false; // la manette normale est affichée par-dessus : ne rien dessiner
   let avant = 0, hudT = 0, fixe = false; const imO = $('#objet canvas').getContext('2d'); let imN = null;
   function image(ms) {
-    requestAnimationFrame(image); const dt = borne((ms - avant) / 1000, 0, 0.1); if (avant && !fixe) { const q = Vue.actif && Vue.monde.qualite; Vue.mesure(ms - avant); if (Vue.actif && Vue.monde.qualite !== q) taille(); } avant = ms; avancer(dt);
+    requestAnimationFrame(image); if (cache) { avant = ms; return; } const dt = borne((ms - avant) / 1000, 0, 0.1); if (avant && !fixe) { const q = Vue.actif && Vue.monde.qualite; Vue.mesure(ms - avant); if (Vue.actif && Vue.monde.qualite !== q) taille(); } avant = ms; avancer(dt);
   }
   function avancer(dt) {
     piloter(dt); if (!joue || !releves.length) return; const der = releves[releves.length - 1], retard = borne(pas * 1.25, 40, 260) / 1000, cible = Math.min(der.t + 0.06, der.t + borne((maintenant() - dernierR) / 1000, 0, 0.35) - retard + (pas > 90 ? 0 : 0.012)); // un peu derrière le dernier relevé, pour glisser sans à-coups
@@ -5802,7 +5803,7 @@ const Vue = (() => {
     const o = j.objet || (j.tirage ? Releve.NOMS[Math.floor(maintenant() / 70) % Releve.NOMS.length] : null); $('#objet').classList.toggle('plein', !!o); if (o !== imN) { imN = o; imO.clearRect(0, 0, 128, 128); const im = o && Vue.image(o); if (im) imO.drawImage(im, 0, 0); }
     $('#deraper i').style.height = `${borne((j.charge || 0) / 1.6, 0, 1) * 100}%`; $('#deraper').classList.toggle('fort', j.charge > 1.6); $('#epaule').classList.toggle('attend', j.coupT > 0);
   }
-  addEventListener('message', e => { if (!hote || e.source !== hote || !e.data) return; if (e.data.type === 'kayou:message') recevoir(e.data.m); else if (e.data.type === 'kayou:vu') { lever(); if (e.data.vu) veille(); } });
+  addEventListener('message', e => { if (!hote || e.source !== hote || !e.data) return; if (e.data.type === 'kayou:message') recevoir(e.data.m); else if (e.data.type === 'kayou:vu') { cache = e.data.vu === false; lever(); if (e.data.vu) veille(); } });
   window.dinotel = { recevoir, avancer, get etat() { return { prets, sit, moi, miroir, volant, tete, pas, compte, releves, lecon, pretN, choixN }; }, fixe() { fixe = true; }, sansLecon() { lecon = 9; } };
   attendre('La course se prépare sur l’ordinateur.'); Promise.race([Promise.all([document.fonts.load('40px Titre'), document.fonts.load('800 20px Texte')]), new Promise(r => setTimeout(r, 1500))]).catch(() => {}).then(() => { requestAnimationFrame(image); poster({ type: 'kayou:ecranPret' }); versJeu({ pret: 1 }); });
 })();
