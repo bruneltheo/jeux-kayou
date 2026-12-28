@@ -506,7 +506,7 @@
     if (palier < PALIERS.length - 1 && (etape === 'manche' || etape === 'accueil') && !pause && reel > 0 && reel < 400) { mesure.somme += reel; mesure.n += 1; if (mesure.somme > 1500 && mesure.n > 5) { if (mesure.somme / mesure.n > 22) { [plafond, mesure.q] = PALIERS[++palier]; rendu.qualite(mesure.q); cadrer(); } mesure.somme = mesure.n = 0; } }
     requestAnimationFrame(boucle); // demandé d'abord : une erreur ne doit pas figer le jeu
     if (alerteSon.hidden === son.dort) alerteSon.hidden = !son.dort;
-    try { image(dt); erreurs = 0; } catch (e) { console.error(e); if (++erreurs >= 30) secourir(); }
+    try { image(dt); erreurs = 0; } catch (e) { console.error(e); erreurs++; if (plateforme ? erreurs === 90 : erreurs >= 30) { if (plateforme) prevenir('erreur'); else secourir(); } }
     cadre.classList.toggle('enjeu', etape === 'manche'); cadre.classList.toggle('auxlooks', etape === 'looks'); cadre.classList.toggle('plateforme', plateforme); hud.classList.toggle('efface', etape === 'manche' && !!rendu.occupe);
   }
   addEventListener('resize', cadrer);

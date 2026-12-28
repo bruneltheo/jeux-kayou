@@ -241,19 +241,19 @@
     const n = e.data.type.slice(6);
     if (n === 'ecran') ecranJeu(e.data); else if (n === 'versTelephone') versTelephone(e.data);
     else if (n === 'pret') { page.pret = true; majSon(); if (partie && !partie.lancee && ecran === 'jeu') demarrer(); } else if (!partie?.lancee) return;
-    else if (n === 'pause') { if (!panneau && !partie.finie) pauser(); } else if (n === 'quitte') versFeu(); else if (n === 'fin' && !partie.finie) finir(e.data);
+    else if (n === 'pause') { if (!panneau && !partie.finie) pauser(); } else if (n === 'erreur') { if (!panneau && !partie.finie) { souci = true; pauser(); } } else if (n === 'quitte') versFeu(); else if (n === 'fin' && !partie.finie) finir(e.data);
   });
 
   /* ---------- Panneaux ---------- */
   function ouvrirPanneau(nom, html, classe = 'boite') { panneau = nom; $('#voile').hidden = false; $('#voile').innerHTML = `<div class="${classe}">${html}</div>`; viser($('[data-defaut]', $('#voile'))); if (ecran === 'jeu') { $('#cadre').classList.toggle('fige', nom !== 'fin'); window.focus(); document.body.classList.remove('jeu'); } majSon(); }
-  function fermerPanneau() { if (reglage) reglage = null; panneau = null; retourVers = null; $('#voile').hidden = true; $('#voile').innerHTML = ''; $('#cadre').classList.remove('fige'); viser(null); document.body.classList.toggle('jeu', ecran === 'jeu'); majSon(); }
+  function fermerPanneau() { souci = false; if (reglage) reglage = null; panneau = null; retourVers = null; $('#voile').hidden = true; $('#voile').innerHTML = ''; $('#cadre').classList.remove('fige'); viser(null); document.body.classList.toggle('jeu', ecran === 'jeu'); majSon(); }
   const choix = (faire, texte, plus = '') => `<button type="button" class="pierre choix" data-nav data-faire="${faire}" ${plus}>${texte}</button>`;
 
-  let parQui = null;
+  let parQui = null, souci = false;
   function pauser(qui = null) { if (panneau || !partie?.lancee || partie.finie) return; envoyer('pause'); parQui = qui; son.jouer('pause'); montrerPause(); }
   function montrerPause() {
     const perdus = partie.liste.filter((j) => !j.source && !j.remplace);
-    ouvrirPanneau('pause', `<h2>Pause</h2>${parQui && !perdus.length ? `<p>demandée par ${pastille(parQui)}</p>` : ''}${perdus.length ? `<p class="alerte">${perdus.map((j) => net(nomDe(j))).join(', ')} n’${perdus.length > 1 ? 'ont' : 'a'} plus de manette. Appuie sur ${glyphe('action')} d’une manette libre, la même ou une autre, pour reprendre ta place.</p>` : ''}
+    ouvrirPanneau('pause', `<h2>${souci ? 'Oups !' : 'Pause'}</h2>${souci ? '<p class="alerte">Le jeu s’est coincé. Recommence la partie pour le remettre d’aplomb.</p>' : ''}${parQui && !perdus.length ? `<p>demandée par ${pastille(parQui)}</p>` : ''}${perdus.length ? `<p class="alerte">${perdus.map((j) => net(nomDe(j))).join(', ')} n’${perdus.length > 1 ? 'ont' : 'a'} plus de manette. Appuie sur ${glyphe('action')} d’une manette libre, la même ou une autre, pour reprendre ta place.</p>` : ''}
       ${choix('reprendre', perdus.length ? `Un ordi remplace ${perdus.map((j) => net(nomDe(j))).join(', ')}` : 'Reprendre', perdus.length ? 'data-sur="Sûr ? Appuie encore"' : 'data-defaut')}${choix('rejouer', 'Recommencer', 'data-sur="Sûr ? Appuie encore"')}${choix('reglages', 'Régler les manettes')}<div class="ligne">${choix('son', son.muet ? 'Son coupé' : 'Son activé')}${choix('plein', 'Plein écran')}</div>${choix('feu', 'Changer de jeu', 'data-sur="Quitter la partie ? Appuie encore"')}`);
   }
   function reprendre() { for (const j of partie.liste) if (!j.source && !j.remplace) { j.remplace = true; envoyer('remplacer', { joueur: partie.liste.indexOf(j), robot: true }); } fermerPanneau(); verrou(true); joueurs.forEach((j) => attente.add(j.place)); envoyer('reprendre'); focaliser(); }

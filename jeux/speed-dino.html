@@ -27,14 +27,15 @@
   }
   // Un jeu caché ou en pause ne calcule plus rien. Pendant la fiche, il tourne au ralenti pour finir de se préparer.
   const vraiRaf = window.requestAnimationFrame.bind(window), file = new Map();
-  let allure = 6, image = 0, numero = 0; // 1 : toutes les images, 6 : une sur six, 0 : aucune
+  let allure = 6, image = 0, numero = 0, pannes = 0; // 1 : toutes les images, 6 : une sur six, 0 : aucune
   window.requestAnimationFrame = (f) => { file.set(++numero, f); return numero; };
   window.cancelAnimationFrame = (n) => { file.delete(n); };
   (function battre() {
     vraiRaf(battre); image += 1;
     if (!allure || image % allure) return;
     const l = [...file.values()], t = performance.now(); file.clear();
-    for (const f of l) { try { f(t); } catch (e) { setTimeout(() => { throw e; }); } }
+    let rate = false; for (const f of l) { try { f(t); } catch (e) { rate = true; if (!pannes) setTimeout(() => { throw e; }); } }
+    pannes = rate ? pannes + 1 : 0; if (pannes === 90) parent.postMessage({ type: 'kayou:erreur' }, '*'); // une seconde et demie sans une image : la plateforme propose de recommencer
   })();
   window.KayouJeu = {
     allure(n) { allure = n; },
@@ -5050,11 +5051,13 @@ function monde({canvas,qualite='auto',fov=20,ombres=30,fond='#d8b06a',transparen
     /* 0 belle, 1 moyenne, 2 rapide : sans grain ni trait */
     regle(q){w.qualite=q;detail.value=q<2?DETAIL:0;for(const m of[TRAIT,TRAIT_FIN,TRAIT_GROS])m.visible=q<2;const o=q?1024:2048;if(soleil.shadow.mapSize.x!==o){soleil.shadow.mapSize.set(o,o);soleil.shadow.map?.dispose();soleil.shadow.map=null}w.taille(w.L,w.H)},
     taille(l=innerWidth,h=innerHeight){w.L=l||innerWidth;w.H=h||innerHeight;rendu.setPixelRatio(Math.min(devicePixelRatio||1,[1.75,1,.8][w.qualite]));rendu.setSize(w.L,w.H,false);cam.aspect=w.L/w.H;cam.updateProjectionMatrix()},
-    /* en automatique : deux secondes sous 40 images par seconde, et on enlève un peu de détail */
-    mesure(ms){if(qualite!=='auto'||w.qualite>1||document.hidden||!(ms>0&&ms<1500))return;if((repit-=ms)>0)return;moy+=(ms-moy)*.06;lent=moy>25?lent+ms:0;if(lent>2000){lent=0;moy=16;repit=2500;w.regle(w.qualite+1)}},
+    /* en automatique : deux secondes sous 40 images par seconde, et on enlève un peu de détail. Après vingt secondes fluides on le remet, deux fois au plus :
+       un ralentissement passager n'abîme plus l'image pour toute la soirée. */
+    mesure(ms){if(qualite!=='auto'||document.hidden||!(ms>0&&ms<1500))return;if((repit-=ms)>0)return;moy+=(ms-moy)*.06;lent=moy>25?lent+ms:0;calme_=moy<19?calme_+ms:0;
+      if(lent>2000&&w.qualite<2){lent=calme_=0;moy=16;repit=2500;w.regle(w.qualite+1)}else if(calme_>20000&&w.qualite>0&&remises<2){remises++;lent=calme_=0;moy=16;repit=2500;w.regle(w.qualite-1)}},
     avance(dt){temps.value+=dt;vitFlammes()}, dessine(){rendu.render(scene,cam)},
     ecran(x,y,z){v_.set(x,y,z).project(cam);return[(v_.x+1)/2*w.L,(1-v_.y)/2*w.H]}};
-  const v_=new T.Vector3();let moy=16,lent=0,repit=4000;w.taille();w.suit();if(qualite!=='auto')w.regle(+qualite||0);return w}
+  const v_=new T.Vector3();let moy=16,lent=0,repit=4000,calme_=0,remises=0;w.taille();w.suit();if(qualite!=='auto')w.regle(+qualite||0);return w}
 
 
 /* ---------- LES GRANDS PAYSAGES : horizons en plans découpés, nuages peints, astre et rayons, pour les vues de côté ---------- */
@@ -6363,7 +6366,7 @@ const Son = (() => {
   function maintien(srcs, dt, f) { for (const s of srcs) if (!s.action) bloque.delete(s.id); if (srcs.some(s => s.action && !bloque.has(s.id))) { tenue += dt; if (tenue > TENIR) { tenue = 0; toutBloquer(); f(); } } else tenue = 0; }
 
   /* ---------- Une image ---------- */
-  function tourner(ms) { requestAnimationFrame(tourner); const brut = (ms - avant) / 1000 || 0, dt = Math.min(0.1, Math.max(0, brut)); avant = ms; if (!fixe) Vue.mesure(brut * 1000); try { etape(dt); peindre(dt); enPanne = false; } catch (e) { if (!enPanne) console.error(e); enPanne = true; } }
+  function tourner(ms) { requestAnimationFrame(tourner); const brut = (ms - avant) / 1000 || 0, dt = Math.min(0.1, Math.max(0, brut)); avant = ms; if (!fixe) Vue.mesure(brut * 1000); try { etape(dt); peindre(dt); enPanne = false; } catch (e) { if (!enPanne) console.error(e); enPanne = (+enPanne || 0) + 1; if (enPanne === 90) parent.postMessage({ type: 'kayou:erreur' }, '*'); } }
   function etape(dt) { etape_(dt); diffuser(dt); }
   function etape_(dt) {
     T += dt; messageT -= dt; if (gele) return; const srcs = entrees.lire(), par = id => srcs.find(s => s.id === id); if (srcs.some(s => s.action)) Son.reveiller();

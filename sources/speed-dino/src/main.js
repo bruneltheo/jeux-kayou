@@ -81,7 +81,7 @@
   function maintien(srcs, dt, f) { for (const s of srcs) if (!s.action) bloque.delete(s.id); if (srcs.some(s => s.action && !bloque.has(s.id))) { tenue += dt; if (tenue > TENIR) { tenue = 0; toutBloquer(); f(); } } else tenue = 0; }
 
   /* ---------- Une image ---------- */
-  function tourner(ms) { requestAnimationFrame(tourner); const brut = (ms - avant) / 1000 || 0, dt = Math.min(0.1, Math.max(0, brut)); avant = ms; if (!fixe) Vue.mesure(brut * 1000); try { etape(dt); peindre(dt); enPanne = false; } catch (e) { if (!enPanne) console.error(e); enPanne = true; } }
+  function tourner(ms) { requestAnimationFrame(tourner); const brut = (ms - avant) / 1000 || 0, dt = Math.min(0.1, Math.max(0, brut)); avant = ms; if (!fixe) Vue.mesure(brut * 1000); try { etape(dt); peindre(dt); enPanne = false; } catch (e) { if (!enPanne) console.error(e); enPanne = (+enPanne || 0) + 1; if (enPanne === 90) parent.postMessage({ type: 'kayou:erreur' }, '*'); } }
   function etape(dt) { etape_(dt); diffuser(dt); }
   function etape_(dt) {
     T += dt; messageT -= dt; if (gele) return; const srcs = entrees.lire(), par = id => srcs.find(s => s.id === id); if (srcs.some(s => s.action)) Son.reveiller();

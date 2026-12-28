@@ -93,7 +93,7 @@
   /* ---------- Une image ---------- */
   function tourner(ms) {
     requestAnimationFrame(tourner); const brut = (ms - avant) / 1000 || 0, dt = Math.min(0.1, brut); avant = ms; T += dt; messageT -= dt; if (!fixe) Vue.mesure(brut * 1000);
-    try { etape(dt); peindre(dt); enPanne = false; } catch (e) { if (!enPanne) console.error(e); enPanne = true; } // une erreur ne fige pas la partie
+    try { etape(dt); peindre(dt); enPanne = false; } catch (e) { if (!enPanne) console.error(e); enPanne = (+enPanne || 0) + 1; if (enPanne === 90) parent.postMessage({ type: 'kayou:erreur' }, '*'); } // une erreur ne fige pas la partie
   }
   function etape(dt) {
     if (gele) return; // la plateforme affiche sa propre pause

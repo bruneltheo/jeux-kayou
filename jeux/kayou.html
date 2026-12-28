@@ -28,14 +28,15 @@
   }
   // Un jeu caché ou en pause ne calcule plus rien. Pendant la fiche, il tourne au ralenti pour finir de se préparer.
   const vraiRaf = window.requestAnimationFrame.bind(window), file = new Map();
-  let allure = 6, image = 0, numero = 0; // 1 : toutes les images, 6 : une sur six, 0 : aucune
+  let allure = 6, image = 0, numero = 0, pannes = 0; // 1 : toutes les images, 6 : une sur six, 0 : aucune
   window.requestAnimationFrame = (f) => { file.set(++numero, f); return numero; };
   window.cancelAnimationFrame = (n) => { file.delete(n); };
   (function battre() {
     vraiRaf(battre); image += 1;
     if (!allure || image % allure) return;
     const l = [...file.values()], t = performance.now(); file.clear();
-    for (const f of l) { try { f(t); } catch (e) { setTimeout(() => { throw e; }); } }
+    let rate = false; for (const f of l) { try { f(t); } catch (e) { rate = true; if (!pannes) setTimeout(() => { throw e; }); } }
+    pannes = rate ? pannes + 1 : 0; if (pannes === 90) parent.postMessage({ type: 'kayou:erreur' }, '*'); // une seconde et demie sans une image : la plateforme propose de recommencer
   })();
   window.KayouJeu = {
     allure(n) { allure = n; },

@@ -90,7 +90,7 @@
   /* ---------- Une image ---------- */
   function tourner(ms) {
     requestAnimationFrame(tourner); const brut = (ms - avant) / 1000 || 0, dt = Math.min(0.1, brut); avant = ms; T += dt; messageT -= dt; dtVue = dt; adapter(brut * 1000);
-    try { etape(dt); peindre(); enPanne = false; } catch (e) { if (!enPanne) console.error(e); enPanne = true; } // une erreur ne fige pas la partie
+    try { etape(dt); peindre(); enPanne = false; } catch (e) { if (!enPanne) console.error(e); enPanne = (+enPanne || 0) + 1; if (enPanne === 90) parent.postMessage({ type: 'kayou:erreur' }, '*'); } // une erreur ne fige pas la partie
   }
   /* Ordinateur lent : la 3D s'allège toute seule (grain, trait, finesse), puis ses ombres et sa résolution */
   let lent = 0; const adapter = ms => { if (fixe || !S || etat === 'salon' || ms <= 0 || ms > 1500) return; S.w.mesure(ms); if (S.w.qualite < 2) return; lent = ms > 30 ? lent + ms : Math.max(0, lent - ms * 0.5); if (lent > 4000 && S.w.soleil.castShadow) { S.w.soleil.castShadow = false; lent = 0; } else if (lent > 4000 && !S.w.reduit) { S.w.reduit = true; S.w.rendu.setPixelRatio(0.55); } };

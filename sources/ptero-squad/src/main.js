@@ -99,7 +99,7 @@
   /* ---------- Une image ---------- */
   function tourner(ms) {
     requestAnimationFrame(tourner); const brut = (ms - avant) / 1000 || 0, dt = Math.min(0.1, brut); avant = ms; T += dt; messageT -= dt; if (!sansImage && !fixe && etat === 'jeu' && !pause && !gele && brut < 1) { S3.w.mesure(brut * 1000); leger = S3.w.qualite > 0; }
-    try { etape(dt); if (!sansImage) { peindre3(dt); peindre(); } enPanne = false; } catch (e) { if (!enPanne) console.error(e); enPanne = true; }
+    try { etape(dt); if (!sansImage) { peindre3(dt); peindre(); } enPanne = false; } catch (e) { if (!enPanne) console.error(e); enPanne = (+enPanne || 0) + 1; if (enPanne === 90) parent.postMessage({ type: 'kayou:erreur' }, '*'); }
   }
   /* Les modèles de l'époque suivante se préparent pendant le voyage dans le temps, sans à-coup */
   function preparer() {

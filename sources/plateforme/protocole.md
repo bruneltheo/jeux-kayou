@@ -25,6 +25,7 @@ Reçus par le jeu :
 Envoyés par le jeu :
 - `kayou:pret` `{ jeu }` au chargement
 - `kayou:pause`, `kayou:reprise`, `kayou:quitte`
+- `kayou:erreur` : une seconde et demie sans réussir une image. La plateforme met en pause et propose de recommencer. `hote.js` l’envoie pour toute erreur que le jeu laisse passer ; un jeu qui attrape ses erreurs doit l’envoyer lui-même.
 - `kayou:fin` `{ classement: [{ rang, joueur, nom, score, robot, equipe? }], gagne?, etoiles? }`
   - `joueur` : numéro dans la liste `joueurs` reçue (0 pour le premier). Un ordi a `robot: true`.
   - En équipes : une ligne par personne, `equipe` rempli partout, et le même `rang` pour toute l'équipe (1 pour la gagnante, 2 pour la suivante). En solo : `equipe` absent ou `null`, et un rang par personne. Les ex æquo ont le même `rang`.
