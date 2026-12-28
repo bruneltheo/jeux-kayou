@@ -40,12 +40,12 @@ const JEUX = [
     ],
   },
   {
-    id: 'cro-macons', fichier: 'jeux/cro-macons.html?v=d81687de', nom: 'Cro-Maçon', accroche: 'Bâtis avant l’orage', centre: 240,
-    min: 2, max: 4, duree: '5 à 10 min', tiers: 5,
-    regles: ['Une cabane par équipe : la première finie gagne. À 10 minutes, c’est la plus avancée.', 'Deux coins pour scier, une seule réserve : scier à deux donne 3 planches, seul 2.', 'Vole dans les mains, porte et lance un rival, ou démonte sa cabane en gardant le bouton principal.'],
+    id: 'cro-macons', fichier: 'jeux/cro-macons.html?v=b6a9657e', nom: 'Cro-Maçon', accroche: 'Bâtis avant l’orage', centre: 240,
+    min: 2, max: 8, duree: '5 à 10 min', tiers: 5,
+    regles: ['Une cabane par équipe : la première finie gagne. À 10 minutes, c’est la plus avancée.', 'Une seule réserve au milieu pour tout le monde : scier à deux donne 3 planches, seul 2.', 'Vole dans les mains, porte et lance un rival, ou démonte sa cabane en gardant le bouton principal.'],
     commandes: [['action', 'Prendre, poser, lancer'], ['second', 'Foncer'], ['tiers', 'Chiper, porter un copain']],
     robots: (n) => Math.max(0, 4 - n),
-    options: [modes('equipes:2', 'solo', 'equipes:2', 'ensemble')],
+    options: [modes('equipes:2', 'solo', 'equipes:2', 'equipes:3', 'equipes:4', 'ensemble')],
   },
   {
     id: 'chateau-magnon', fichier: 'jeux/chateau-magnon.html?v=2efd8baa', nom: 'Château-Magnon', accroche: 'Repousse les dinos', centre: 240,
@@ -74,8 +74,8 @@ const JEUX = [
     ],
   },
   {
-    id: 'kayou', fichier: 'jeux/kayou.html?v=8da060ae', nom: 'Kayou', accroche: 'Meurs, évolue, cogne', centre: 262, signes: true,
-    min: 1, max: 4, duree: '5 à 15 min', tiers: 6,
+    id: 'kayou', fichier: 'jeux/kayou.html?v=dfacca97', nom: 'Kayou', accroche: 'Meurs, évolue, cogne', centre: 262, signes: true,
+    min: 1, max: 8, duree: '5 à 15 min', tiers: 6,
     regles: ['Sois le dernier debout. À chaque mort, tu ressors de ta grotte avec une arme plus forte.', 'Un coup de près fait aussi mal qu’un tir, même à mains vides. La roulade esquive tout.', 'Attrape les pouvoirs qui flottent, cache-toi dans les hautes herbes, fuis les dinos.'],
     commandes: [['gauche', 'Lancer, tirer'], ['second', 'Taper'], ['action', 'Roulade'], ['haut', 'Crier'], ['signes:2', 'Emote']],
     touches: { 'clavier:1': { gauche: 'F', second: 'G', action: 'Espace', haut: 'R', 'signes:2': 'Y' }, 'clavier:2': { gauche: 'K', second: 'L', action: 'M', haut: 'P', 'signes:2': 'I' }, 'clavier:3': { gauche: 'U', second: 'O', action: 'N', haut: 'H', 'signes:2': 'P' }, 'clavier:4': { gauche: '7', second: '9', action: '0', haut: '1', 'signes:2': '.' } },
