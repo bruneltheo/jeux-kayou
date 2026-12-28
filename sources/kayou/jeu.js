@@ -192,6 +192,7 @@ function fondPose(j,dt,v){const m=j.m,ar=armeDe(j),vu=j.vuPose||(j.vuPose=new Fl
   /* coudes et genoux selon le geste */
   {const c=Math.min(1,v/4.5),s=Math.sin(j.pas)*c,tend=(d,D)=>Math.sin(Math.min(1,(1-d/D)*1.15)*3.14159);if(geste===0||geste===9||geste===8){const arme=geste===8||geste===0&&j.m.armeNom;plie(m,c,j.pas,geste===8?0:geste===9?-.6:-.22-c*.75+s*.2,geste===8?0:geste===9?-1.4*(1-Math.min(1,(1-j.attaque/DUREE_A)*2.4)):arme?-.08:-.22-c*.75-s*.2)}
     else if(geste>=10)plie(m,c,null,j.toupie?0:-.9,j.toupie?0:-.9*(1-tend(j.frappe,DUREE_F)));else plie(m,c,null,geste===4?-1.3:-.45,geste===4?-1.3:-.45)}
+  m.visage.vit(dt,geste===1?(j.t>MECHE0?'peur':'sonne'):geste===2?'mal':geste===3?'peur':geste===4?'effort':geste>=10||geste===9?'colere':geste===5?'cri':geste===6?'content':geste===7?['content','rire','content','honte','nargue','triste','colere','dort'][j.ne]:j.fete?'rire':j.etourdi>.25?'sonne':j.gele>0?'peur':geste===8?'concentre':v>4.5?'concentre':'neutre',v>1||geste?[0,0]:undefined);if(geste===0&&v<.5&&!j.fete)m.tete.rotation.y+=m.visage.rx*.28;
   if(geste!==j.geste){j.fondu=j.geste===undefined||geste===1||geste===2?0:FONDU;j.geste=geste;de.set(vu)}
   let k=0;if(j.fondu>0){j.fondu-=dt;k=Math.max(0,j.fondu/FONDU);k=k*k*(3-2*k)}
   let i=0;for(const n of MEMBRES){const r=m[n].rotation;if(k>0)r.set(r.x+ecartAngle(de[i],r.x)*k,r.y+ecartAngle(de[i+1],r.y)*k,r.z+ecartAngle(de[i+2],r.z)*k);vu[i++]=r.x;vu[i++]=r.y;vu[i++]=r.z}

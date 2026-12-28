@@ -4931,7 +4931,7 @@ const soude=l=>T.mergeGeometries(l);
 function pose(l,{mat=MAT,trait=TRAIT,ombre=true}={}){const m=new T.Mesh(Array.isArray(l)?soude(l):l,mat);m.castShadow=ombre;m.receiveShadow=true;lisse(m.geometry);if(trait){m.add(new T.Mesh(m.geometry,trait))}return m}
 /* un bras ou une jambe en une seule peau, qui plie en y : deux os, et un fondu de largeur l autour du pli. Rend le groupe ; .pli est l'os du bas */
 /* de combien les jambes sont allongées ; le reste du corps rapetisse d'autant, la taille totale ne change pas */
-let JAMBES=0;
+let JAMBES=.28;
 function membre(l,o,y,z,larg){const g=lisse(soude(l)),p=g.attributes.position,n=p.count,ix=new Uint16Array(n*4),w=new Float32Array(n*4);
   for(let i=0;i<n;i++){const t=Math.min(1,Math.max(0,(y+larg-p.getY(i))/(2*larg))),k=t*t*(3-2*t);ix[i*4+1]=1;w[i*4]=1-k;w[i*4+1]=k}
   g.setAttribute('skinIndex',new T.BufferAttribute(ix,4));g.setAttribute('skinWeight',new T.BufferAttribute(w,4));
@@ -5051,10 +5051,31 @@ const nuance=(c,k)=>'#'+new T.Color(c).multiplyScalar(k).getHexString(), melange
 const largeur=y=>{for(let q=1;q<TORSE.length;q++)if(TORSE[q][0]>=y){const a=TORSE[q-1],b=TORSE[q],u=(y-a[0])/(b[0]-a[0]);return[a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u]}return[.3,.2]};
 const PEAUX_BETE=[['#c98a24','#93601a','#e3ab45'],['#a5562c','#74371a','#c97d48'],['#a89272','#75634a','#cdb995'],['#5d4a40','#3b2d27','#836a5a']];
 const touffePeau=(l,F,s,n=26,h=1.5)=>{for(let q=0;q<n;q++){const a=q/n*12.56,e=q<n/2?0:1;l.push(meche(F[q%3],[s*(.8+Math.cos(a)*(.12-e*.06)),h+e*.045,Math.sin(a)*(.24-e*.08)],[s*.75+Math.cos(a)*.65,.05-e*.05,Math.sin(a)*.95],.36-e*.07,.085,.62,.4,4))}};
+/* ---------- le visage ----------
+   Paupières, regard, sourcils et bouche bougent à part ; tout le reste de la tête est d'un seul tenant.
+   HUMEURS : [paupière du haut (0 ouverte, 1 fermée, négatif : écarquillé), paupière du bas, sourcils levés, sourcils froncés, bouche ouverte, sourire] */
+const HUMEURS={neutre:[0,0,0,0,0,0],content:[.02,.45,.35,-.1,.25,1],rire:[.75,.9,.6,-.2,1,1],colere:[.3,.35,-.55,1,.35,-.7],effort:[.42,.6,-.45,.75,.12,-.5],concentre:[.3,.45,-.35,.45,-.35,0],
+  peur:[-.45,-.3,1,-.8,.7,-.8],surpris:[-.45,-.3,1.1,-.15,.9,0],mal:[1,.9,-.3,.6,.7,-.9],sonne:[.55,.1,.4,-.5,.3,-.3],triste:[.4,.3,.25,-1,.2,-1],cri:[.25,.5,-.4,1,1.5,-.2],dort:[1,.5,.1,-.2,.2,0],honte:[1,.6,.2,-.5,-.4,-.6],nargue:[.3,.6,.7,.35,.6,1]};
+function creeVisage(tete,L,o){const nu={mat:o.mat,trait:null,ombre:false},vif={mat:o.mat,trait:o.trait,ombre:false};
+  const haut=pose(L.haut,nu),bas=pose(L.bas,nu),yeux=L.pupille.map((l,k)=>{const m=pose(l,nu);m.position.set((k*2-1)*.138,.45,.25);return m}),sourcils=L.sourcil.map((l,k)=>{const m=pose(l,vif);m.position.set((k*2-1)*.16,.6,.27);return m}),bouche=pose(L.bouche,nu);
+  haut.position.set(0,.45,.243);bas.position.copy(haut.position);bouche.position.set(0,-.035,.2);
+  {const g=bouche.geometry,p=g.attributes.position,d=new Float32Array(p.count*3);for(let q=0;q<p.count;q++){const x=p.getX(q)/.2;d[q*3+1]=(x*x-.25)*.12}g.morphAttributes.position=[new T.BufferAttribute(d,3)];g.morphTargetsRelative=true;bouche.morphTargetInfluences=[0];bouche.morphTargetDictionary={sourire:0}}
+  tete.add(haut,bas,...yeux,...sourcils,bouche);
+  let graine=tete.id*7919%2147483647||1;const des=()=>(graine=graine*48271%2147483647)/2147483647;
+  const V={humeur:'neutre',e:null,clin:des()*3+.6,rx:0,ry:0,vx:0,vy:0,change:des()*2,
+    /* h : une humeur ; regard : [x, y] de -1 à 1, sinon les yeux se promènent tout seuls */
+    vit(dt,h='neutre',regard){const c=HUMEURS[h]||HUMEURS.neutre;if(!V.e)V.e=c.slice();const k=dt>0?1-Math.exp(-dt*(h==="mal"||h==="surpris"?40:16)):1;for(let q=0;q<6;q++)V.e[q]+=(c[q]-V.e[q])*k;V.humeur=h;
+      V.clin-=dt;if(V.clin<-.16)V.clin=des()<.18?.12:1.4+des()*3.4;const f=V.clin<0?Math.sin(Math.min(1,-V.clin/.16)*Math.PI):0;
+      if(regard){V.vx=regard[0];V.vy=regard[1]}else if((V.change-=dt)<0){V.change=.7+des()*2.4;const r=des()<.45;V.vx=r?0:des()*1.8-.9;V.vy=r?0:des()*1-.5}
+      const g=1-Math.exp(-dt*26);V.rx+=(V.vx-V.rx)*g;V.ry+=(V.vy-V.ry)*g;V.place(f)},
+    place(f=0){const[a,b,l,z,m,s]=V.e;haut.rotation.x=Math.max(a,f)*1.66;bas.rotation.x=-Math.max(b,f*.9)*.85;yeux.forEach(y=>{y.rotation.set(-V.ry*.38,V.rx*.5,0);y.visible=Math.max(a,f)<.72});
+      sourcils.forEach((q,k)=>{const c=k*2-1;q.position.y=.6+l*.1-Math.max(0,z)*.02;q.position.x=c*(.16-Math.max(0,z)*.018);q.rotation.z=c*z*.55});
+      bouche.scale.set(1+s*.1-Math.max(0,m)*.1,1+m*.75,1);bouche.position.y=-.035-Math.max(0,m)*.05;bouche.morphTargetInfluences[0]=s}};
+  V.e=HUMEURS.neutre.slice();V.place();return V}
 function creePerso(ks){
   const P=SKINS[ks],i=P.coupe??9,peau=P.peau,poil=P.poil,poil2=melange(poil,'#d9a066',.22),mat=matiere({vertexColors:true},null),o={mat,trait:TRAIT},fonce=nuance(peau,.72),rose=melange(peau,'#d8452e',.32),noir=P.noir||poil,F=P.F||[nuance(peau,.95),nuance(peau,.75),peau];
   const nez=P.nez||melange(peau,'#e2492a',.5);for(const c of[peau,fonce,rose,nez,nuance(peau,.68)])GENRES.set(c,2);
-  const racine=new T.Group(),corps=new T.Group();racine.add(corps);
+  const racine=new T.Group(),corps=new T.Group(),echelle=new T.Group();racine.add(echelle);echelle.add(corps);echelle.scale.setScalar(2.5/(2.5+JAMBES)); // plus de jambes, même taille totale
   const t0=[M(tour(TORSE,34),peau),M(boyau([[0,1.6,.02],[0,1.72,.05],[0,1.86,.08]],[.2,.15,.16],12,2),peau),M(boule(.032,8,6),rose,[-.36,1.27,.3],[0,0,0],[1,1,.5]),M(boule(.032,8,6),rose,[.36,1.27,.3],[0,0,0],[1,1,.5]),M(boule(.03,8,6),fonce,[0,.86,.24],[0,0,0],[1,1.2,.4])];
   corps.add(pose(t0,o));
   /* le slip, avec son élastique */
@@ -5074,11 +5095,11 @@ function creePerso(ks){
   const t=[M(boule(.33,22,16),peau,[0,.3,0],[0,0,0],[1,1.14,.98]),M(boule(.25,16,11),peau,[0,.1,.06],[0,0,0],[1.1,.88,1.02]),
     ...(P.sansNez?[]:[M(boyau([[.01,.37,.24],[.025,.32,.42],[.05,.23,.62],[.07,.14,.8],[.075,.11,.86]],[.095,.125,.165,.12,.01],16,3),nez)]),M(boule(.12,12,8),rose,[-.21,.17,.2],[0,0,0],[1,.8,.7]),M(boule(.12,12,8),rose,[.23,.17,.2],[0,0,0],[1,.8,.7])];
   for(const s of[-1,1])t.push(M(boule(.125,16,12),peau,[s*.355,.26,-.02],[0,s*.55,0],[.42,1.15,.95]),M(new T.TorusGeometry(.082,.026,6,12),peau,[s*.392,.27,.01],[0,s*(Math.PI/2+.5),0],[1,1.2,1]),M(boule(.065,10,8),rose,[s*.375,.25,.015],[0,s*.5,0],[.5,1.1,.9]));
-  const v=[M(boule(.165,14,9),'#4a1512',[-.01,-.035,.2],[.12,0,0],[1.2,.58,.85]),M(boule(.09,12,8),'#c2473f',[0,-.09,.265],[.1,0,0],[1.1,.4,.8])];
-  for(const s of[-1,1]){v.push(M(boule(.158,20,14),'#fffdf6',[s*.138,.45,.25]),M(boule(.047,12,8),'#120b09',[s*.105,.455,.397],[0,0,0],[1,1,.45]),M(boule(.013,6,5),'#ffffff',[s*.105+.017,.474,.419]));
-    t.push(M(new T.SphereGeometry(.17,18,6,0,6.2832,0,1.02),peau,[s*.138,.45,.243],[-.42,0,s*-.1]),M(new T.SphereGeometry(.17,18,5,0,6.2832,2.35,.79),rose,[s*.138,.45,.243],[.16,0,0]))}
-  const dent=(x,y,z,w,h,a,b,c='#f6e9c4')=>v.push(M(boyau([[0,h/2,0],[0,0,0],[0,-h/2,0]],[w*.46,w*.52,w*.42],7,2,.55,6),c,[x,y,z],[0,a,b]),M(boule(w*.42,8,6),c,[x,y-h/2,z],[0,a,b],[1,.4,.55]));dent(-.12,-.0,.31,.09,.11,-.3,.12);dent(-.02,.01,.345,.095,.085,0,-.06);dent(.09,-.0,.325,.075,.12,.25,.05,'#ecdba6');dent(.03,-.12,.32,.07,.07,0,.1,'#ecdba6');
-  for(const s of[-1,1])for(let k=0;k<13;k++)t.push(meche(k%3?noir:nuance(noir,1.5),[s*(.035+k*.021),.6+Math.sin(k*.35)*.03-(k%2)*.02,.27-k*.008],[s*.95,.42-k*.03,.25],.15,.026,.25,.7,4));
+  const v=[],bouche=[M(boule(.165,18,11),'#4a1512',[-.01,0,0],[.12,0,0],[1.2,.58,.85]),M(boule(.09,12,8),'#c2473f',[0,-.055,.065],[.1,0,0],[1.1,.4,.8])],haut=[],bas=[],pupille=[],sourcil=[[],[]];
+  for(const s of[-1,1]){v.push(M(boule(.158,20,14),'#fffdf6',[s*.138,.45,.25]));pupille.push([M(boule(.047,12,8),'#120b09',[-s*.033,.005,.147],[0,0,0],[1,1,.45]),M(boule(.013,6,5),'#ffffff',[-s*.033+.017,.024,.169])]);
+    haut.push(M(new T.SphereGeometry(.17,18,7,0,6.2832,0,1.25),peau,[s*.138,0,0],[-.65,0,s*-.1]));bas.push(M(new T.SphereGeometry(.17,18,5,0,6.2832,2.35,.79),rose,[s*.138,0,0],[.16,0,0]))}
+  const dent=(x,y,z,w,h,a,b,c='#f6e9c4',l=v)=>l.push(M(boyau([[0,h/2,0],[0,0,0],[0,-h/2,0]],[w*.46,w*.52,w*.42],7,2,.55,6),c,[x,y,z],[0,a,b]),M(boule(w*.42,8,6),c,[x,y-h/2,z],[0,a,b],[1,.4,.55]));dent(-.12,-.0,.31,.09,.11,-.3,.12);dent(-.02,.01,.345,.095,.085,0,-.06);dent(.09,-.0,.325,.075,.12,.25,.05,'#ecdba6');dent(.03,-.085,.12,.07,.07,0,.1,'#ecdba6',bouche);
+  for(const s of[-1,1])for(let k=0;k<13;k++)sourcil[(s+1)/2].push(meche(k%3?noir:nuance(noir,1.5),[s*(-.125+k*.021),Math.sin(k*.35)*.03-(k%2)*.02,-k*.008],[s*.95,.42-k*.03,.25],.15,.026,.25,.7,4));
   const crane=(r,ouvre,p=[0,.33,-.04],inc=-.3)=>M(G(3,new T.SphereGeometry(r,22,12,0,7,0,ouvre)),nuance(poil,.75),p,[inc,0,0]);
   /* les longs poils fous qui partent dans tous les sens */
   const folles=(n,l=.5)=>{n=0;for(let k=0;k<n;k++){const a=k/n*6.28+.4,x=Math.cos(a),z=Math.sin(a);t.push(meche(noir,[x*.07,.68,z*.07-.05],[x*.75,1.15,z*.75],l*(.8+bruitR(k+i)*.5),.0125,.62,1,4))}};
@@ -5103,7 +5124,7 @@ function creePerso(ks){
     v.push(M(new T.TorusGeometry(.075,.016,8,20),'#ffd23c',[.075,.02,.72],[.35,0,0]),...[0,1,2].map(k=>M(new T.TorusGeometry(.04,.012,6,14),'#ffd23c',[.41,.15+k*.09,.03],[0,1.3,0])));
     for(let k=0;k<30;k++)t.push(meche('#2b1c18',[(bruitR(k)-.5)*.42,-.1-(k%3)*.025,.25-Math.abs(bruitR(k)-.5)*.22],[(bruitR(k)-.5)*.6,-1,.5],.09,.009,.1,1,3))}
   const cp=[];P.acc?.(t,v,cp);if(cp.length)corps.add(pose(cp,o));
-  tete.add(pose(t,o),pose(v,{mat,trait:null}));
+  tete.add(pose(t,o),pose(v,{mat,trait:null}));const visage=creeVisage(tete,{haut,bas,pupille,sourcil,bouche},o);
   /* membres d'un seul tenant : bras, mains en pince, jambes maigres, grands pieds */
   const bras=s=>{const l=[M(boyau([[-s*.08,.03,0],[s*.02,-.02,0],[s*.045,-.26,-.01],[s*.03,-.5,-.01],[s*.035,-.72,.04],[s*.02,-.95,.1],[s*.015,-1.03,.11]],[.11,.135,.088,.07,.088,.07,.085],11,3),peau),M(boule(.135,12,9),peau,[s*.015,-1.1,.12],[.1,0,0],[.74,1.05,1.12])];
     for(let k=0;k<4;k++){const z=.12+(k-1.5)*.074,e=k===0||k===3?.9:1;l.push(M(boyau([[s*.03,-1.12,z],[s*.055,-1.24*1,z+.005],[s*.03,-1.33*(e*.02+.98),z+.012],[-s*.045,-1.375*(e*.02+.98),z+.018],[-s*.1,-1.345,z+.02],[-s*.115,-1.325,z+.02]],[.056,.056,.053,.05,.042,.006],7,2),peau))}
@@ -5125,7 +5146,7 @@ if(JAMBES)for(const g of l){const p=g.attributes.position;for(let q=0;q<p.count;
   const lunettes=pose([M(boite(.31,.2,.05),'#0d0d12',[-.175,.45,.43]),M(boite(.31,.2,.05),'#0d0d12',[.175,.45,.43]),M(boite(.1,.04,.05),'#0d0d12',[0,.51,.43]),...[-1,1].map(s=>M(boite(.02,.05,.42),'#0d0d12',[s*.345,.49,.23]))],o);lunettes.visible=false;tete.add(lunettes);pieces.push([9,lunettes]);
   if(JAMBES){const buste=new T.Group();buste.position.y=JAMBES;for(const q of corps.children.slice())if(q!==jg&&q!==jd)buste.add(q);corps.add(buste)}
   racine.traverse(q=>q.receiveShadow=true);racine.scale.setScalar(1.12);
-  return{racine,corps,tete,bg,bd,jg,jd,main,cg:bg.pli,cd:bd.pli,gg:jg.pli,gd:jd.pli,mat,ms,armeNom:'',
+  return{racine,corps,tete,visage,bg,bd,jg,jd,main,cg:bg.pli,cd:bd.pli,gg:jg.pli,gd:jd.pli,mat,ms,armeNom:'',
     tient(n){if(this.armeNom===n)return;this.armeNom=n;main.clear();if(n)main.add(objet(n))},
     evolue(niv,sur=10){const q=(niv-1)/Math.max(1,sur-1)*9+1;for(const[n,m]of pieces)m.visible=q>n;this.courbe=.28*(1-(q-1)/9)}, courbe:.28,
     teinte(c,f){mat.emissive.set(c);mat.emissiveIntensity=f;ms.emissive.set(c);ms.emissiveIntensity=f}}}
@@ -5584,6 +5605,7 @@ function fondPose(j,dt,v){const m=j.m,ar=armeDe(j),vu=j.vuPose||(j.vuPose=new Fl
   /* coudes et genoux selon le geste */
   {const c=Math.min(1,v/4.5),s=Math.sin(j.pas)*c,tend=(d,D)=>Math.sin(Math.min(1,(1-d/D)*1.15)*3.14159);if(geste===0||geste===9||geste===8){const arme=geste===8||geste===0&&j.m.armeNom;plie(m,c,j.pas,geste===8?0:geste===9?-.6:-.22-c*.75+s*.2,geste===8?0:geste===9?-1.4*(1-Math.min(1,(1-j.attaque/DUREE_A)*2.4)):arme?-.08:-.22-c*.75-s*.2)}
     else if(geste>=10)plie(m,c,null,j.toupie?0:-.9,j.toupie?0:-.9*(1-tend(j.frappe,DUREE_F)));else plie(m,c,null,geste===4?-1.3:-.45,geste===4?-1.3:-.45)}
+  m.visage.vit(dt,geste===1?(j.t>MECHE0?'peur':'sonne'):geste===2?'mal':geste===3?'peur':geste===4?'effort':geste>=10||geste===9?'colere':geste===5?'cri':geste===6?'content':geste===7?['content','rire','content','honte','nargue','triste','colere','dort'][j.ne]:j.fete?'rire':j.etourdi>.25?'sonne':j.gele>0?'peur':geste===8?'concentre':v>4.5?'concentre':'neutre',v>1||geste?[0,0]:undefined);if(geste===0&&v<.5&&!j.fete)m.tete.rotation.y+=m.visage.rx*.28;
   if(geste!==j.geste){j.fondu=j.geste===undefined||geste===1||geste===2?0:FONDU;j.geste=geste;de.set(vu)}
   let k=0;if(j.fondu>0){j.fondu-=dt;k=Math.max(0,j.fondu/FONDU);k=k*k*(3-2*k)}
   let i=0;for(const n of MEMBRES){const r=m[n].rotation;if(k>0)r.set(r.x+ecartAngle(de[i],r.x)*k,r.y+ecartAngle(de[i+1],r.y)*k,r.z+ecartAngle(de[i+2],r.z)*k);vu[i++]=r.x;vu[i++]=r.y;vu[i++]=r.z}

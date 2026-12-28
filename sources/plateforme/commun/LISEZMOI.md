@@ -58,3 +58,12 @@ Classes de `style.css`, toutes en `k-` : `k-page k-titre k-sous k-gros k-doux k-
 
 ## Les bruitages
 Kayou a 1,2 Mo de vrais sons libres de droits dans `kayou/enregistrements.js`, joués par `kayou/sons.js`. Un jeu peut recopier ceux qui lui servent.
+
+## Visages
+
+Paupières, regard, sourcils et bouche bougent tout seuls : `p.joue(pose, dt)` choisit l'humeur de la pose, fait cligner les yeux et promène le regard au repos.
+Pour forcer : `p.joue(pose, dt, { humeur: 'peur', regard: [x, y] })`, x et y de -1 à 1.
+Humeurs : neutre, content, rire, colere, effort, concentre, peur, surpris, mal, sonne, triste, cri, dort, honte, nargue. Elles sont décrites dans `HUMEURS` (kayou/modeles.js).
+
+La longueur des jambes est `JAMBES` dans kayou/modeles.js (0.28 ; 0 rend les anciennes jambes). La taille totale ne change pas.
+Tests : `node plateforme/tests/visages.js`.
