@@ -5685,7 +5685,7 @@ const Vue = (() => {
   return {
     ouvrir(canvas, immobile, tel = false) { calme = immobile; poursuite = tel; if (tel) PX = 26; try { w = K.monde({ canvas, fov: tel ? 62 : FOV, ombres: tel ? 24 : 58 }); w.cam.near = tel ? 0.4 : 20; w.cam.far = 320; fx = K.effets(w.scene); actif = true; } catch (e) { console.warn('3D indisponible', e); actif = false; } return actif; },
     get actif() { return actif; }, get monde() { return w; }, get fx() { return fx; }, regle(q) { if (w) w.regle(q); }, taille(l, h) { if (actif) w.taille(l, h); }, mesure(ms) { if (actif) w.mesure(ms); },
-    charger, dessine, vider() { if (actif) { vider(); piste = null; } }, portraitMonture, portrait, image, recadrer(x = 0, z = 0, h = HMAX) { cam.x = x; cam.z = z; cam.h = h; },
+    charger, dessine, sansCoureurs() { for (const m of coureurs.values()) Modeles.jette(m); coureurs.clear(); fx?.vide(); reg.neuf = true; }, vider() { if (actif) { vider(); piste = null; } }, portraitMonture, portrait, image, recadrer(x = 0, z = 0, h = HMAX) { cam.x = x; cam.z = z; cam.h = h; },
     devant: (x, z) => (x - w.cam.position.x) * Math.sin(reg.a) + (z - w.cam.position.z) * Math.cos(reg.a), ecran: (x, y, z) => { if (!actif) return [0, 0]; const [a, b] = w.ecran(x, y, z); return [a / w.L * 1600, b / w.H * 900]; }, get zoom() { return HMAX / cam.h; },
   };
 })();
@@ -5739,10 +5739,14 @@ const Vue = (() => {
       for (const e of m.v || []) if (!vus.has(e[0])) { vus.add(e[0]); if (vus.size > 300) vus = new Set([...vus].slice(-150)); evenement(e); }
     }
   }
+  /* Charger le circuit et dessiner une première image pendant qu'on choisit : le départ ne fige plus */
+  let prepT = 0; function preparer(id) { clearTimeout(prepT); prepT = setTimeout(() => { if (!Vue.actif || joue) return; if (!piste || piste.id !== id) piste = new Piste(CIRCUITS.find(c => c.id === id)); Vue.sansCoureurs(); Vue.charger(piste); const c = new Course(piste, fiches.map(f => ({ no: f.no, dino: f.d, equipe: f.no, robot: true })), {}), m = new Releve.Miroir(piste, fiches.map(f => ({ no: f.no, dino: f.d })), 3, true), r = Releve.prendre(c); m.poser(r, r, 1); Vue.dessine({ dt: 0.016, course: m, partie, etat: 'course', moi: m.js.find(j => j.no === moi) }); prets.push(id); }, 350); }
+  const prets = [];
   function situer(m) {
-    sit = m; moi = m.moi; fiches = m.J; const f = fiche(moi); if (f) tel.style.setProperty('--c', f.c); releves = []; vus = new Set(); lever(); joue = false; choixN = null;
-    if (m.etat === 'choix') { pretN = !!f.p; choix(); } if (m.etat === 'course') { piste = new Piste(CIRCUITS.find(c => c.id === m.circuit)); miroir = new Releve.Miroir(piste, fiches.map(q => ({ no: q.no, dino: q.d })), m.tours, !!m.objets); if (Vue.actif) { Vue.vider(); Vue.charger(piste); } fond = null; joue = true; pas = 45; }
-    if (m.res) { const r = m.res, fin = m.etat === 'fin'; ecrit($('#mot h1'), fin ? `${place(r.rang)}${m.total > 1 ? ' de la coupe' : ''}` : place(r.place)); ecrit($('#mot p'), fin ? `${r.pts} points en ${m.total} course${m.total > 1 ? 's' : ''}` : `+${r.gain} points, ${r.pts} en tout`); $('#suite').hidden = true; const c = $('#mot canvas'), g = c.getContext('2d'), im = Vue.portraitMonture(f.d, f.l, f.c, f.s); g.clearRect(0, 0, 440, 380); if (im) g.drawImage(im, 0, 0); c.hidden = !im; if (r.place === 1) vibre([60, 60, 160]); }
+    const redite = sit && sit.n === m.n && sit.etat === m.etat && sit.moi === m.moi; if (redite && m.etat !== 'choix') return; // déjà reçu : ne rien recommencer
+    sit = m; moi = m.moi; fiches = m.J; const f = fiche(moi); if (f) tel.style.setProperty('--c', f.c); if (redite) { fiches.forEach(q => q.p = q.r); choix(); return; } /* garder le dino que le doigt vient de choisir */ releves = []; vus = new Set(); lever(); joue = false; choixN = null;
+    if (m.etat === 'choix') { pretN = !!f.p; choix(); } if (m.etat === 'course') { clearTimeout(prepT); if (!piste || piste.id !== m.circuit) piste = new Piste(CIRCUITS.find(c => c.id === m.circuit)); miroir = new Releve.Miroir(piste, fiches.map(q => ({ no: q.no, dino: q.d })), m.tours, !!m.objets); if (Vue.actif) { Vue.sansCoureurs(); Vue.charger(piste); } fond = null; joue = true; pas = 45; }
+    if (m.suivant) preparer(m.suivant); if (m.res) { const r = m.res, fin = m.etat === 'fin'; ecrit($('#mot h1'), fin ? `${place(r.rang)}${m.total > 1 ? ' de la coupe' : ''}` : place(r.place)); ecrit($('#mot p'), fin ? `${r.pts} points en ${m.total} course${m.total > 1 ? 's' : ''}` : `+${r.gain} points, ${r.pts} en tout`); $('#suite').hidden = true; const c = $('#mot canvas'), g = c.getContext('2d'), im = Vue.portraitMonture(f.d, f.l, f.c, f.s); g.clearRect(0, 0, 440, 380); if (im) g.drawImage(im, 0, 0); c.hidden = !im; if (r.place === 1) vibre([60, 60, 160]); }
     $('#course').hidden = m.etat !== 'course'; $('#choix').hidden = m.etat !== 'choix'; $('#mot').hidden = !m.res;
   }
   const attendre = t => { $('#mot').hidden = false; ecrit($('#mot h1'), 'Speed Dino'); ecrit($('#mot p'), t); };
@@ -5799,7 +5803,7 @@ const Vue = (() => {
     $('#deraper i').style.height = `${borne((j.charge || 0) / 1.6, 0, 1) * 100}%`; $('#deraper').classList.toggle('fort', j.charge > 1.6); $('#epaule').classList.toggle('attend', j.coupT > 0);
   }
   addEventListener('message', e => { if (!hote || e.source !== hote || !e.data) return; if (e.data.type === 'kayou:message') recevoir(e.data.m); else if (e.data.type === 'kayou:vu') { lever(); if (e.data.vu) veille(); } });
-  window.dinotel = { recevoir, avancer, get etat() { return { sit, moi, miroir, volant, tete, pas, compte, releves, lecon, pretN, choixN }; }, fixe() { fixe = true; }, sansLecon() { lecon = 9; } };
+  window.dinotel = { recevoir, avancer, get etat() { return { prets, sit, moi, miroir, volant, tete, pas, compte, releves, lecon, pretN, choixN }; }, fixe() { fixe = true; }, sansLecon() { lecon = 9; } };
   attendre('La course se prépare sur l’ordinateur.'); Promise.race([Promise.all([document.fonts.load('40px Titre'), document.fonts.load('800 20px Texte')]), new Promise(r => setTimeout(r, 1500))]).catch(() => {}).then(() => { requestAnimationFrame(image); poster({ type: 'kayou:ecranPret' }); versJeu({ pret: 1 }); });
 })();
 

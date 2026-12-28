@@ -235,10 +235,12 @@ button:focus-visible { outline: .2em solid #fff; outline-offset: .14em; }
 .salon .droite { gap: .6em; }
 /* Bandeau : une jauge et les gains sous chaque nom */
 .chasse { display: grid; gap: .4em; justify-items: start; } .rangee { display: flex; flex-wrap: wrap; gap: .4em; row-gap: 1.5em; margin-bottom: 1.2em; } .caches { row-gap: 1.5em; }
-#hud .joueur { display: grid; grid-template-columns: 1fr auto; gap: .3em .5em; width: 9.6em; padding: .4em .55em .5em; } #hud .joueur .pastille { font-size: calc(var(--n, 1.25) * 1em) !important; align-self: center; justify-self: start; max-width: 100%; overflow: hidden; }
+#hud .joueur { position: relative; display: grid; grid-template-columns: 1fr auto; gap: .3em .5em; width: 9.6em; padding: .4em .55em .5em; } #hud .joueur .pastille { font-size: calc(var(--n, 1.25) * 1em) !important; align-self: center; justify-self: start; max-width: 100%; overflow: hidden; }
 #hud .joueur strong { font: 400 1.6em/1 Titre, Impact, sans-serif; align-self: center; } .gauge { grid-column: 1 / -1; height: .75em; border-radius: .4em; background: #6b574b; overflow: hidden; } .gauge i { display: block; height: 100%; width: 0; background: var(--c); transition: width .25s; }
-.gains { position: absolute; left: 0; right: 0; top: 100%; height: 0; } .gains span { position: absolute; font: 400 1.9em/1 Titre, Impact, sans-serif; color: var(--ambre); -webkit-text-stroke: .22em var(--encre); paint-order: stroke fill; animation: gain 1s ease-out forwards; }
-.gains .gros { font-size: 3em; color: #fff; animation-duration: 1.8s; } @keyframes gain { from { transform: translateY(.1em) scale(.6); } 20% { transform: translateY(.1em) scale(1.15); } to { transform: translateY(.75em); opacity: 0; } }
+.gains { position: absolute; left: 0; right: 0; top: calc(100% - 1.15em); height: 0; z-index: 2; } .gains span { position: absolute; font: 400 3.3em/1 Titre, Impact, sans-serif; color: var(--c); -webkit-text-stroke: .26em var(--encre); paint-order: stroke fill; filter: drop-shadow(0 0 .05em #fff) drop-shadow(0 0 .05em #fff); animation: gain 1s ease-out forwards; }
+.gains .gros { font-size: 4.6em; animation-duration: 1.8s; } @keyframes gain { from { transform: scale(.5); } 18% { transform: scale(1.25); } 35% { transform: scale(1); } 70% { opacity: 1; } to { transform: translateY(.55em); opacity: 0; } }
+/* La carte s'éclaire à la couleur du joueur à chaque point gagné. */
+#hud .joueur.gagne { animation: gagne .45s ease-out; } @keyframes gagne { from { background: color-mix(in srgb, var(--j) 75%, var(--encre)); box-shadow: 0 0 0 .3em var(--j); } to { background: var(--encre); box-shadow: 0 0 0 0 var(--j); } }
 .eneq .joueur { border-color: var(--e); border-width: .22em; } .centre { display: grid; justify-items: center; gap: .4em; } .totaux { display: flex; gap: .4em; justify-content: center; } #hud .totaux { white-space: nowrap; } #hud .totaux .pastille { font-size: 1.1em; }
 .long .joueur { width: 8.6em !important; } #annonce { top: 20%; }
 .membres { display: flex; justify-content: center; } .marche.large .membres { height: 9em; } .marche.large canvas { height: 100%; margin: 0 -2em; } .plateforme .marche.large .membres { height: 7em; }
@@ -254,6 +256,7 @@ button, .touche, .curseurs i { padding-top: .58em; padding-bottom: .32em; } .tou
 .pastille { padding-top: .24em; padding-bottom: .02em; } .reglage b, #hud .joueur strong, .scores strong { padding-top: .14em; } #hud .temps { padding: .26em .4em .06em; } .carte b { padding-top: .58em; padding-bottom: .3em; } .carte.jouee, .look, .carte { padding-top: 0; padding-bottom: 0; } .g-armes .carte { padding: .6em 1em; } .look { padding: .15em 0 .3em; }
 .barre span { font-size: 1.2em; white-space: nowrap; }
 .look span.n { font-size: calc(var(--n, 1) * 1em); }
+#hud.long .gains { top: calc(100% - .95em); } #hud.long .gains span { font-size: 2.3em; } #hud.long .gains .gros { font-size: 3.2em; }
 
 </style>
 <style>#alerteson { display: none !important }</style>
@@ -7147,7 +7150,7 @@ function creerRendu(canvas, son) {
 
   const dessus = document.createElement('canvas'), c = dessus.getContext('2d'); dessus.id = 'dessus'; canvas.after(dessus);
   let menu = null, decor = null, plan = null, looks = null, cailloux = false;
-  let effets = [], morts = [], secousse = 0, temps = 0, revelation = null, noteT = 0, file = [];
+  let effets = [], morts = [], secousse = 0, temps = 0, revelation = null, noteT = 0, file = [], gains = new Map();
   const calme = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- Petits dessins 2D ---------- */
@@ -7382,7 +7385,7 @@ function creerRendu(canvas, son) {
     c.save(); c.translate(0, 370); c.scale(e, e); mot(`Caché en : ${r.nom}`, 0, 0, 66, SOLEIL, 13); c.restore(); c.restore();
   }
 
-  function jeterEffets() { for (const d of morts) finMort(d); effets = []; morts = []; file = []; revelation = null; secousse = 0; }
+  function jeterEffets() { gains.clear(); for (const d of morts) finMort(d); effets = []; morts = []; file = []; revelation = null; secousse = 0; }
   const api = {
     /* Largeurs en pixels de la scène et des textes ; tout est en 16:9. */
     taille(l, textes = l) { w.rendu.setPixelRatio(1); w.rendu.setSize(Math.round(l), Math.round(l * 9 / 16), false); if (dessus.width !== Math.round(textes)) { dessus.width = Math.round(textes); dessus.height = Math.round(textes * 9 / 16); } if (menu) api.affiche(menu); },
@@ -7421,6 +7424,8 @@ function creerRendu(canvas, son) {
       if (e.type === 'leurre') { son.jouer('ressort'); texte(`LEURRÉ ! +${REGLES.points.leurre}`, e.x, e.y - 60, joueurs[e.joueur].couleur, 36); }
       if (e.type === 'force') son.jouer('cri');
       if (e.type === 'signe') { son.signe(e.signe, e.joueur >= 0); if (e.chasseur) texte(SIGNES.find((k) => k.id === e.signe).texte, e.x, e.y - 150, OS, 34); }
+      // Parler, crier ou coller le chasseur : le gain se voit aussi au-dessus de lui, et grossit tant que ça continue.
+      if (e.type === 'points' && ['signes', 'cris', 'suivi'].includes(e.quoi)) { const g = gains.get(e.joueur) || { n: 0 }; g.n += e.n; g.t = 0; g.j = joueurs[e.joueur]; gains.set(e.joueur, g); }
       if (e.type === 'eternue') son.jouer('eternue');
       if (e.type === 'tempete') son.jouer('tempete');
       if (e.type === 'rafale') { son.jouer('rafale'); effets.push({ genre: 'rafale', t: 0, d: 0.5, x: e.x, y: e.y }); }
@@ -7450,7 +7455,7 @@ function creerRendu(canvas, son) {
       for (const f of m.fantomes) mot(joueurs[f.joueur].nom, f.x, f.y - 100, 24, '#fff', 5);
       for (const p of m.persos) if (p.joueur >= 0 && !p.mort && (revele || (marqueurs && !joueurs[p.joueur].robot))) marque(p, joueurs[p.joueur], revele);
       for (const d of morts) mort2D(d);
-      effetsDessiner(dt);
+      effetsDessiner(dt); if (!demo) gainsDessiner(m, dt);
       for (const d of morts) { d.t += dt; if (d.t >= d.d) finMort(d); } morts = morts.filter((d) => d.t < d.d);
       if (noteT <= 0 && m.persos.some((p) => p.geste === 'musique' && !p.mort)) { noteT = 0.28; son.jouer('note', Math.floor(Math.random() * 6)); }
     },
@@ -7471,6 +7476,23 @@ function creerRendu(canvas, son) {
     if (p.geste === 'dort') { const f = (t * 0.55) % 1; c.globalAlpha = 1 - f; mot('z', p.x + 10 + f * 20, p.y - 62 - f * 44, 24 + f * 15, '#fff', 5); c.globalAlpha = 1; }
     if (p.geste === 'discute' && (t + p.id * 0.7) % 2.6 < 1.2) bulle(p.x, haut - 8, BULLES[(p.id + Math.floor((t + p.id * 0.7) / 2.6)) % BULLES.length], '#fff', 22);
     if (p.geste === 'repas') { const f = (t * 2.2) % 1; for (const q of [-1, 1]) ell(p.x + s * 24 + q * f * 13, p.y - 56 + f * 24, 3, 3, '#c9762f'); }
+  }
+  /* Un compteur par joueur caché qui gagne des points, à sa couleur et avec son symbole, au-dessus du chasseur. En équipe de chasse : au-dessus du plus proche. */
+  const DUREE_GAIN = 1.3;
+  function gainsDessiner(m, dt) {
+    for (const [i, g] of gains) if ((g.t += dt) > DUREE_GAIN) gains.delete(i);
+    if (!gains.size || m.phase !== 'jeu') return;
+    for (const [i, g] of gains) if (!g.h) { const p = m.persos.find((q) => q.joueur === i) || m.chasseurs[0], d = (h) => Math.hypot(h.x - p.x, h.y - p.y); g.h = m.chasseurs.reduce((a, b) => (d(b) < d(a) ? b : a)); }
+    for (const h of m.chasseurs) {
+      const l = [...gains.values()].filter((g) => g.h === h), par = Math.min(4, l.length), rangs = Math.ceil(l.length / 4), pas = l.some((g) => g.n >= 10) ? 178 : 142; if (!par) continue;
+      const x0 = Math.max(pas * par / 2 + 10, Math.min(1910 - pas * par / 2, h.x)), sens = h.y - 182 - (rangs - 1) * 62 < 238 ? 1 : -1, y0 = sens > 0 ? h.y + 62 : h.y - 182; // tout en haut, sous le chasseur : le bandeau cacherait les gains
+      l.forEach((g, i) => {
+        const r = Math.floor(i / par), n = Math.min(par, l.length - r * par), x = x0 + (i % par - (n - 1) / 2) * pas, y = y0 + sens * r * 62, k = 1 + 0.25 * Math.max(0, 1 - g.t / 0.16);
+        c.save(); c.globalAlpha = Math.min(1, (DUREE_GAIN - g.t) / 0.3); c.translate(x, y); c.scale(k, k); c.font = `56px ${POLICE}`; const t = `+${g.n}`, q = c.measureText(t).width, d = q / 2 + 20;
+        c.beginPath(); c.arc(-d + 2, 0, 17, 0, 7); c.lineWidth = 8; c.strokeStyle = TRAIT; c.stroke(); c.fillStyle = OS; c.fill(); symbole(c, g.j.symbole, -d + 2, 0, 21, g.j.couleur, 1.5);
+        c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 22; c.strokeStyle = '#fff'; c.strokeText(t, 20, 3); mot(t, 20, 0, 56, g.j.couleur, 10); c.restore();
+      });
+    }
   }
   function viseur(m, k) {
     const a = m.arme, cap = Math.atan2(k.dy, k.dx), trace = () => { c.strokeStyle = 'rgba(42,23,16,.55)'; c.lineWidth = 9; c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 5; c.stroke(); };
@@ -7806,7 +7828,7 @@ function creerRendu(canvas, son) {
   let cases = [];
   function monterHud() {
     const { m } = manche, chasse = m.chasseurs.map((c) => c.joueur), eq = !camps[0].solo;
-    const bloc = (i) => `<div class="bloc joueur" data-i="${i}" ${eq ? `style="--e:${EQUIPES[joueurs[i].equipe].couleur}"` : ''}>${pastille(joueurs[i])}<strong></strong><div class="gauge" ${style(joueurs[i])}><i></i></div><div class="gains"></div></div>`;
+    const bloc = (i) => `<div class="bloc joueur" data-i="${i}" ${eq ? `style="--e:${EQUIPES[joueurs[i].equipe].couleur}"` : ''}>${pastille(joueurs[i])}<strong></strong><div class="gauge" ${style(joueurs[i])}><i></i></div><div class="gains" ${style(joueurs[i])}></div></div>`;
     hud.className = `${joueurs.length > 5 ? 'long' : ''} ${eq ? 'eneq' : ''}`;
     hud.innerHTML = `<div class="chasse"><div class="rangee">${chasse.map(bloc).join('')}</div><div class="bloc munitions"><div class="essais"></div><span class="essaist"></span></div></div>
       <div class="centre"><div class="bloc temps"></div>${eq ? `<div class="totaux">${camps.map((c) => `<span class="pastille" style="--c:${c.couleur}">${c.nom} <b></b></span>`).join('')}</div>` : ''}</div>
@@ -7829,9 +7851,10 @@ function creerRendu(canvas, son) {
   /* Un gain s'affiche tout de suite sous le nom. Le chasseur le voit aussi, et c'est voulu. */
   function gagner(e) {
     const k = cases[e.joueur]; if (!k) return;
-    const g = document.createElement('span'); g.textContent = `+${e.n}`; if (e.n >= 10) g.className = 'gros'; g.style.left = `${4 + (k.n = ((k.n || 0) + 1) % 4) * 23}%`;
-    while (k.gains.childElementCount > 5) k.gains.firstChild.remove();
-    k.gains.append(g); setTimeout(() => g.remove(), e.n >= 10 ? 1800 : 1000);
+    const g = document.createElement('span'); g.textContent = `+${e.n}`; if (e.n >= 10) g.className = 'gros'; g.style.left = `${(k.n = ((k.n || 0) + 1) % 3) * 32}%`;
+    while (k.gains.childElementCount > 3) k.gains.firstChild.remove();
+    k.gains.append(g); k.e.style.setProperty('--j', joueurs[e.joueur].couleur); k.e.classList.remove('gagne'); void k.e.offsetWidth; k.e.classList.add('gagne');
+    setTimeout(() => g.remove(), e.n >= 10 ? 1800 : 1000);
   }
 
   function annoncer() {

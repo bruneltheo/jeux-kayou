@@ -10,7 +10,7 @@ const EQUIPES = [{ nom: 'Rouges', c: '#f0382b', f: '#a8231a' }, { nom: 'Bleus', 
 
 const JEUX = [
   {
-    id: 'cache-cache', fichier: 'jeux/cache-cache.html?v=5d842e9b', nom: 'Cache Kayou', accroche: 'Fonds-toi dans la foule', centre: 252, signes: true,
+    id: 'cache-cache', fichier: 'jeux/cache-cache.html?v=a6383b47', nom: 'Cache Kayou', accroche: 'Fonds-toi dans la foule', centre: 252, signes: true,
     min: 2, max: 8, duree: '5 à 20 min', tiers: 5,
     reglesSi: ['partie', 'desert', ['Tout le monde est un caillou : au chasseur de trouver les vrais joueurs, 50 points chacun.', 'Un caillou qui roule se remarque : déplace-toi pendant les tempêtes de sable.', 'Fais des signes, colle le chasseur et survis pour marquer des points.']],
     regles: ['Chasse à ton tour, ou avec toute ton équipe : chaque joueur trouvé vaut 50 points.', 'Caché, tu gagnes en faisant des signes, en touchant le décor et surtout en collant le chasseur.', 'Tous les cachés crient à 1 minute, 30 et 10 secondes. Immobile 12 secondes, tu éternues !'],
@@ -89,7 +89,7 @@ const JEUX = [
     ],
   },
   {
-    id: 'speed-dino', fichier: 'jeux/speed-dino.html?v=0d708b85', nom: 'Speed Dino', accroche: 'Fonce à dos de dino', centre: 262,
+    id: 'speed-dino', fichier: 'jeux/speed-dino.html?v=d27484dc', nom: 'Speed Dino', accroche: 'Fonce à dos de dino', centre: 262,
     min: 1, max: 8, duree: 'environ 5 min', tiers: 5,
     regles: ['Choisis ton dino : vitesse, accélération, maniabilité et force changent tout.', 'Croque les œufs pour avoir un objet, et sers-t’en contre les autres.', 'Un coup d’épaule vole l’objet d’un rival, ou donne de l’élan à un ami.'],
     commandes: [['action', 'Utiliser l’objet'], ['second', 'Coup d’épaule'], ['tiers', 'Garder en virage : déraper']],
@@ -100,6 +100,18 @@ const JEUX = [
       { id: 'tours', nom: 'Tours', valeurs: [[3, '3 tours'], [5, '5 tours'], [8, '8 tours']], defaut: 5 },
       { id: 'niveau', nom: 'Niveau des ordis', valeurs: [['facile', 'facile'], ['normal', 'normal'], ['costaud', 'costaud']], defaut: 'normal' },
       { id: 'objets', nom: 'Objets', valeurs: [['oui', 'avec'], ['non', 'sans']], defaut: 'oui' },
+    ],
+  },
+  {
+    id: 'cro-paumes', fichier: 'jeux/cro-paumes.html?v=b6946a97', nom: 'Cro-Paumés', accroche: 'Perdus la nuit', centre: 262,
+    min: 1, max: 8, duree: '10 à 20 min', tiers: 5,
+    regles: ['Tous dans la même tribu : retrouvez le village avant l’aube. Une seule carte pour tous.', 'Les coffres jaunes cachent des armes. Bois, silex et os allument les feux et réparent les ponts.', 'La lampe éclaire, mais les dinos la voient. Relève tes amis à terre.'],
+    commandes: [['action', 'Taper'], ['second', 'Prendre, ouvrir, rouler'], ['second', 'Garder : relever un ami'], ['tiers', 'Lampe (garder : lire la carte)']],
+    robots: () => 0,
+    options: [
+      modes('ensemble', 'ensemble'),
+      { id: 'taille', nom: 'Forêt', valeurs: [['courte', 'petite, 11 min'], ['normale', 'moyenne, 17 min'], ['longue', 'grande, 20 min']], defaut: 'normale' },
+      { id: 'niveau', nom: 'Difficulté', valeurs: [['tranquille', 'tranquille'], ['normal', 'normale'], ['feroce', 'féroce']], defaut: 'normal' },
     ],
   },
 ];

@@ -24,10 +24,10 @@ button:focus{outline:none}
 .vise{animation:vise .9s ease-in-out infinite alternate;z-index:2}
 @keyframes vise{from{transform:scale(1.015)}to{transform:scale(1.04)}}
 button:active{transform:scale(.97)!important}
-#jeux{position:absolute;left:62px;top:166px;display:flex;gap:18px}
-.tablette{height:392px;width:160px;padding:0;display:block;flex:none}.tablette.large{width:408px}
+#jeux{position:absolute;left:62px;top:166px;display:flex;gap:14px}
+.tablette{height:392px;width:144px;padding:0;display:block;flex:none}.tablette.large{width:370px}
 .tablette canvas{display:block;width:100%;height:262px}
-.tablette h2{font-size:26px;line-height:.95;width:min-content;height:50px;margin:13px auto 0;display:grid;align-items:center}.tablette.large h2{font-size:46px;width:auto;height:auto;white-space:nowrap;margin-top:15px}.tablette p{font-size:20px;white-space:nowrap;line-height:1.1;margin-top:3px}.tablette.large p{font-size:20px;margin-top:7px}.tablette:not(.large) p span{display:none}.tablette.bientot canvas{filter:saturate(.35) brightness(.85)}
+.tablette h2{font-size:25px;line-height:.95;width:min-content;height:50px;margin:13px auto 0;display:grid;align-items:center}.tablette.large h2{font-size:42px;width:auto;height:auto;white-space:nowrap;margin-top:15px}.tablette p{font-size:19px;white-space:nowrap;line-height:1.1;margin-top:3px}.tablette.large p{font-size:19px;margin-top:7px}.tablette:not(.large) p span{display:none}.tablette p i{font-style:normal}.tablette.bientot canvas{filter:saturate(.35) brightness(.85)}
 #places{position:absolute;left:0;top:0;width:100%;height:0}
 .place{position:absolute;top:810px;width:164px;margin-left:-82px;text-align:center;color:var(--os);font-size:22px;line-height:1.1}
 .nom{display:inline-flex;align-items:center;justify-content:center;gap:7px;font:400 30px/1 var(--titre);background-size:100% 100%;min-width:118px;height:54px;padding:0 13px 6px;white-space:nowrap}
@@ -80,7 +80,7 @@ kbd{font:inherit;background:var(--encre);color:var(--os);border-radius:8px;paddi
 #mot{position:fixed;left:50%;top:26px;transform:translate(-50%,-140px);transition:transform .25s;background:var(--encre);color:var(--os);border:3px solid var(--soleil);border-radius:16px 22px 14px 20px;padding:12px 26px;font-size:24px;z-index:5;max-width:90vw}
 #mot.vu{transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){.vise{animation:none}.fin.entre{animation:none}#mot,#cadre iframe{transition:none}}
-.etroit .tablette p span,.etroit .place:not(.absente)>span{display:none}.etroit .tablette canvas{height:246px}.etroit .tablette.large p{font-size:30px;line-height:1}.etroit .tablette p{font-size:22px}.etroit .petit{font-size:27px;padding:0 17px 6px}.etroit .place.vide>span{display:block;font-size:28px}.etroit #aide{font-size:31px}
+.etroit .tablette p span,.etroit .tablette:not(.large) p i,.etroit .place:not(.absente)>span{display:none}.etroit .tablette canvas{height:246px}.etroit .tablette.large p{font-size:30px;line-height:1}.etroit .tablette p{font-size:22px}.etroit .petit{font-size:27px;padding:0 17px 6px}.etroit .place.vide>span{display:block;font-size:28px}.etroit #aide{font-size:31px}
 /* équipes */
 .pastille.ordi{background:rgba(42,23,16,.72);font-size:22px}[hidden]{display:none!important}
 .camps{display:grid;grid-template-columns:230px repeat(var(--n),1fr) 90px;gap:6px 10px;align-items:center}.camps b{color:var(--os);font:400 28px/1 var(--titre);text-align:center;padding:9px 0 10px;border-radius:12px 15px 11px 14px}

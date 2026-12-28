@@ -37,7 +37,7 @@
   const nomDe = (j) => garde.noms[j.place] || `J${j.place + 1}`;
 
   /* Au feu, le jeu visé s'ouvre en grand et les autres se serrent. */
-  function etaler(e) { for (const t of $$('.tablette')) { const g = t === e; if (t.classList.contains('large') === g && t.peinte) continue; t.peinte = true; t.classList.toggle('large', g); const c = $('canvas', t); c.width = g ? 816 : 320; peindreVignette(c, JEUX[+t.dataset.v].id, 0.4); } }
+  function etaler(e) { for (const t of $$('.tablette')) { const g = t === e; if (t.classList.contains('large') === g && t.peinte) continue; t.peinte = true; t.classList.toggle('large', g); const c = $('canvas', t); c.width = g ? 740 : 288; peindreVignette(c, JEUX[+t.dataset.v].id, 0.4); } }
   function viser(e) { if (vise === e) return; const a = vise; vise = e; if (e?.classList.contains('tablette')) etaler(e); if (a) { a.classList.remove('vise'); } if (e) { e.classList.add('vise'); } }
   const zone = () => (panneau ? $('#voile') : ecran === 'jeu' ? null : $(`#${ecran}`));
   const cibles = () => { const z = zone(); return z ? $$('[data-nav]', z).filter((b) => !b.disabled && b.offsetParent) : []; };
@@ -252,7 +252,7 @@
     partie.finie = true; const g = gains(d); for (const [j, n] of g) garde.os[j.place] += n; sauver(); verrou(false); entrees.fusion = true; $('#cadre').classList.add('finie'); const p = partie;
     setTimeout(() => { if (partie !== p || !p.finie || ecran !== 'jeu') return; son.jouer('fin');
       const l = joueurs.filter((j) => p.liste.includes(j)).sort((a, b) => (g.get(b) || 0) - (g.get(a) || 0) || garde.os[b.place] - garde.os[a.place]), mieux = g.get(l[0]) || 0, file = []; l.forEach((j, i) => (i % 2 ? file.push(j) : file.unshift(j)));
-      ouvrirPanneau('fin', `<div class="podium${file.length > 5 ? ' nombreux' : ''}">${file.map((j) => { const n = g.get(j) || 0, v = n === mieux && n > 0, i = l.indexOf(j); return `<div class="${v ? 'gagne' : ''}" style="--i:${i}"><canvas width="320" height="420" data-place="${j.place}" data-v="${v ? 1 : ''}"></canvas><b class="nom sombre" style="color:${COULEURS[j.place]}">${symb(j.place)}${net(nomDe(j))}</b><span><em>+${n}</em>${garde.os[j.place]}${OSSELET}</span></div>`; }).join('')}</div>
+      ouvrirPanneau('fin', `<div class="podium${file.length > 5 ? ' nombreux' : ''}">${file.map((j) => { const n = g.get(j) || 0, v = n === mieux && n > 0, i = l.indexOf(j); return `<div class="${v ? 'gagne' : ''}" style="--i:${i}"><canvas width="288" height="420" data-place="${j.place}" data-v="${v ? 1 : ''}"></canvas><b class="nom sombre" style="color:${COULEURS[j.place]}">${symb(j.place)}${net(nomDe(j))}</b><span><em>+${n}</em>${garde.os[j.place]}${OSSELET}</span></div>`; }).join('')}</div>
         <p class="suite"></p><div class="ligne">${choix('rejouer', 'Rejouer', 'data-defaut')}${choix('feu', 'Changer de jeu')}</div>`, 'fin entre'); finT = 1.5; peindreSuite(); }, 2500);
   }
   function peindreSuite() { const e = $('.suite'); if (!e) return; e.innerHTML = joueurs.length > jeu.max || joueurs.some((j) => !partie.liste.includes(j)) ? `Prochaine partie : ${choisis(jeu).map(pastille).join('')}` : 'Les os comptent pour toute la soirée.'; }
@@ -438,7 +438,7 @@
   }
   function taille() { const l = innerWidth, h = innerHeight, k = Math.min(l / 1600, h / 900), t = `translate(${(l - 1600 * k) / 2}px,${(h - 900 * k) / 2}px) scale(${k})`; document.body.classList.toggle('etroit', k < 0.6); $('#scene').style.transform = $('#calque').style.transform = t; scene.taille(l, h); }
   addEventListener('resize', taille); taille();
-  $('#jeux').innerHTML = JEUX.map((g, i) => `<button type="button" class="pierre tablette${g.bientot ? ' bientot' : ''}" data-nav data-faire="fiche" data-v="${i}"><canvas width="320" height="524"></canvas><h2>${g.nom}</h2><p>${g.bientot ? 'Bientôt' : `<span>${g.accroche}, </span>${g.min} à ${g.max} joueurs`}</p></button>`).join('');
+  $('#jeux').innerHTML = JEUX.map((g, i) => `<button type="button" class="pierre tablette${g.bientot ? ' bientot' : ''}" data-nav data-faire="fiche" data-v="${i}"><canvas width="320" height="524"></canvas><h2>${g.nom}</h2><p>${g.bientot ? 'Bientôt' : `<span>${g.accroche}, </span>${g.min} à ${g.max}<i> joueurs</i>`}</p></button>`).join('');
   const polices = Promise.all([document.fonts.load('40px Titre'), document.fonts.load('800 20px Texte')]);
   Promise.race([polices, new Promise((r) => { setTimeout(r, 2000); })]).catch(() => {}).then(() => {
     peindrePlaces(); majSon(); viser($('.tablette')); avant = performance.now(); requestAnimationFrame(boucle);

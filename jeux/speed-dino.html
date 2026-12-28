@@ -5970,7 +5970,7 @@ const Vue = (() => {
   return {
     ouvrir(canvas, immobile, tel = false) { calme = immobile; poursuite = tel; if (tel) PX = 26; try { w = K.monde({ canvas, fov: tel ? 62 : FOV, ombres: tel ? 24 : 58 }); w.cam.near = tel ? 0.4 : 20; w.cam.far = 320; fx = K.effets(w.scene); actif = true; } catch (e) { console.warn('3D indisponible', e); actif = false; } return actif; },
     get actif() { return actif; }, get monde() { return w; }, get fx() { return fx; }, regle(q) { if (w) w.regle(q); }, taille(l, h) { if (actif) w.taille(l, h); }, mesure(ms) { if (actif) w.mesure(ms); },
-    charger, dessine, vider() { if (actif) { vider(); piste = null; } }, portraitMonture, portrait, image, recadrer(x = 0, z = 0, h = HMAX) { cam.x = x; cam.z = z; cam.h = h; },
+    charger, dessine, sansCoureurs() { for (const m of coureurs.values()) Modeles.jette(m); coureurs.clear(); fx?.vide(); reg.neuf = true; }, vider() { if (actif) { vider(); piste = null; } }, portraitMonture, portrait, image, recadrer(x = 0, z = 0, h = HMAX) { cam.x = x; cam.z = z; cam.h = h; },
     devant: (x, z) => (x - w.cam.position.x) * Math.sin(reg.a) + (z - w.cam.position.z) * Math.cos(reg.a), ecran: (x, y, z) => { if (!actif) return [0, 0]; const [a, b] = w.ecran(x, y, z); return [a / w.L * 1600, b / w.H * 900]; }, get zoom() { return HMAX / cam.h; },
   };
 })();
@@ -6310,12 +6310,12 @@ const Son = (() => {
      Un message peut se perdre : chaque relevé est complet, porte le numéro de la situation en cours, et redit les derniers événements. */
   const versTel = (joueur, m) => { if (plateforme && window.parent !== window) window.parent.postMessage({ type: 'kayou:versTelephone', jeu: 'speed-dino', joueur, m }, '*'); };
   function situation(j) {
-    const l = etat === 'choix' ? grille : partie ? partie.js : [], o = { k: 'situation', n: numSit, etat, moi: j.no, J: l.map(f => ({ no: f.no, d: f.dino, l: f.look, c: couleurDe(f), s: signe(f), n: nomJ(f).slice(0, 12), r: f.robot ? 1 : 0, e: f.equipe })) }; if (!partie || etat === 'choix') return o;
+    const l = etat === 'choix' ? grille : partie ? partie.js : [], o = { k: 'situation', n: numSit, etat, moi: j.no, J: l.map(f => ({ no: f.no, d: f.dino, l: f.look, c: couleurDe(f), s: signe(f), n: nomJ(f).slice(0, 12), r: f.robot ? 1 : 0, e: f.equipe })) }; if (!partie || etat === 'choix') return { ...o, suivant: reglages.circuit === 'coupe' ? CIRCUITS[0].id : reglages.circuit }; // le téléphone prépare le circuit d'avance
     Object.assign(o, { circuit: piste.id, tours: course.tours, no: partie.no, total: partie.liste.length, objets: course.objets ? 1 : 0, equipes: partie.solo ? 0 : 1 });
-    if (etat === 'entre' || etat === 'fin') { const c = partie.classement().find(q => q.j.no === j.no), a = course.js.find(q => q.no === j.no); o.res = { place: a.rang, gain: partie.gain[j.no], rang: c.rang, pts: c.pts }; } return o;
+    if (etat === 'entre' || etat === 'fin') { const c = partie.classement().find(q => q.j.no === j.no), a = course.js.find(q => q.no === j.no); if (etat === 'entre') o.suivant = partie.liste[partie.no]; o.res = { place: a.rang, gain: partie.gain[j.no], rang: c.rang, pts: c.pts }; } return o;
   }
   function diffuser(dt) {
-    for (const j of joueurs) if (j.tel && performance.now() - j.telVu > 5000) j.tel = false; // plus de nouvelles : la manette normale reprend
+    for (const j of joueurs) if (j.tel && performance.now() - j.telVu > 8000) j.tel = false; // plus de nouvelles : la manette normale reprend
     if (!plateforme || !joueurs.some(j => j.tel)) return; const cle = `${etat}|${partie ? partie.no : 0}|${numPartie}`; if (cle !== cleSit) { cleSit = cle; numSit++; recents = []; for (const j of joueurs) if (j.tel) versTel(j.no, situation(j)); }
     if ((prochain -= dt) > 0) return; prochain = etat === 'course' ? 0.049 : 0.25; if (etat === 'choix') { versTel(null, { k: 'choix', n: numSit, d: grille.map(f => f.dino), p: grille.map(f => f.pret || f.robot ? 1 : 0), r: Math.ceil(choixT) }); return; }
     if (etat !== 'course') { versTel(null, { k: 'attend', n: numSit, r: finT > 1 ? 1 : 0 }); return; } recents = recents.filter(e => course.t - e[7] < 0.4); const m = { k: 'e', n: numSit, c: Math.max(0, Math.round(compte * 100) / 100), p: pause || gele ? 1 : 0, z: cine ? 1 : 0, ...Releve.prendre(course), v: recents.map(e => e.slice(0, 7)) }; while (m.v.length && JSON.stringify(m).length > 980) m.v.shift(); versTel(null, m);
