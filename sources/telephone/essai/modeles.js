@@ -1,0 +1,38 @@
+// Les modèles de manette du téléphone, avec un faux ordinateur : dessins, boutons envoyés, échange, deux sticks. node modeles.js <site> [dossier des captures]
+const { chromium } = require('/opt/node-tools/node_modules/playwright'), fs = require('fs'), http = require('http'), path = require('path'), S = process.argv[2], C = process.argv[3];
+const ok = (n, v) => { console.log(v ? 'ok  ' : 'RATÉ', n); if (!v) process.exitCode = 1; };
+const page0 = () => fs.readFileSync(path.join(S, 'manette.html'), 'utf8').replace(/<script>[\s\S]*<\/script>\s*<\/body>/, `<script>
+const suit = []; let H = { role: 'jeux', debut: 1, mode: 'simple', titre: 'Speed Dino', noms: { 0: 'Objet', 1: 'Épaule', 5: 'Déraper' }, places: { moi: { nom: 'Théo', couleur: '#5fb0a0', symbole: 'rond' } }, echo: {} }, P = {};
+const room = { peers: () => [{ peer: 'moi', sameTab: true, presence: P }, { peer: 'hote', presence: H }], onPeers(f) { suit.push(f); }, on() {}, async emit() {}, async presence(d) { P = d; }, vers() {} };
+window.hote = (o) => { H = { ...H, ...o }; suit.forEach((f) => f()); }; window.recu = () => P; creerManetteTactile(document.body, { room });</script></body>`);
+(async () => {
+  const srv = http.createServer((q, r) => { const u = q.url.split('?')[0]; if (u === '/') { r.setHeader('content-type', 'text/html'); r.end(page0()); return; } fs.readFile(path.join(S, path.normalize(u)), (e, d) => { r.statusCode = e ? 404 : 200; r.end(d); }); }).listen(0); await new Promise((r) => srv.on('listening', r));
+  const b = await chromium.launch(), err = [], SIGNES = { mode: 'complet', titre: 'Cache Kayou', noms: { 0: 'Courir', 1: 'Attraper', 2: 'Montagne', 3: 'Soleil', 4: 'Lune', 5: 'Feu', 6: 'Eau', 7: 'Os', 10: 'Main', 11: 'Pied' } }, SIMPLE = { mode: 'simple', titre: 'Speed Dino', noms: { 0: 'Objet', 1: 'Épaule', 5: 'Déraper' } };
+  try {
+    for (const [t, v] of [['paysage', { width: 667, height: 375 }], ['debout', { width: 390, height: 780 }]]) {
+      const p = await (await b.newContext({ hasTouch: true, isMobile: true, viewport: v })).newPage(); p.on('pageerror', (e) => err.push(e.message)); await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForTimeout(400);
+      const prendre = async (n) => C && p.screenshot({ path: `${C}/${t}-${n}.png` }), mode = (o) => p.evaluate((x) => hote(x), o), clic = (f) => p.locator(`.regle [data-f="${f}"]`).tap(), centre = (i) => p.evaluate((k) => { const r = document.querySelector(`[data-i="${k}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, i);
+      const cdp = await p.context().newCDPSession(p), doigt = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }), appui = async (i) => { const [x, y] = await centre(i); await doigt('touchStart', x, y); await p.waitForTimeout(40); const r = await p.evaluate(() => recu().b); await doigt('touchEnd'); return r; };
+      for (const M of ['kayou', 'switch', 'ps4', 'grand']) {
+        await mode(SIMPLE); await p.locator('.regler').tap(); if (M === 'kayou') await prendre('choix'); await clic(`modele:${M}`); await clic('fermer');
+        for (const [n, o] of [['simple', SIMPLE], ['tous', SIGNES]]) {
+          await mode(o); await p.waitForTimeout(60); await prendre(`${M}-${n}`);
+          const pb = await p.evaluate(() => { const l = [...document.querySelectorAll('.b,.outils button,header,.base2')].filter((e) => e.offsetWidth).map((e) => [e.dataset.i || e.className, e.getBoundingClientRect(), /border-radius/.test('') || getComputedStyle(e).borderRadius === '50%']), r = []; for (const [k, a] of l) if (a.left < -1 || a.top < -1 || a.right > innerWidth + 1 || a.bottom > innerHeight + 1) r.push(k + ' dehors'); l.forEach(([k, a, ra], i) => l.slice(i + 1).forEach(([q, c, rc]) => { const dx = Math.min(a.right, c.right) - Math.max(a.left, c.left), dy = Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top); if (dx > 1 && dy > 1 && !(ra && rc && Math.hypot((a.left + a.right - c.left - c.right) / 2, (a.top + a.bottom - c.top - c.bottom) / 2) >= (a.width + c.width) / 2 - 1)) r.push(`${k}/${q}`); })); for (const e of document.querySelectorAll('.b small')) if (e.offsetWidth && e.scrollWidth > e.parentElement.clientWidth + 2) r.push('texte ' + e.textContent); return r; });
+          ok(`${t} ${M} ${n} : rien ne se chevauche ${pb.join(', ')}`, !pb.length);
+          const l = await p.evaluate(() => [...document.querySelectorAll('.b')].filter((e) => e.offsetWidth).map((e) => +e.dataset.i)), faux = []; for (const i of l) { const r = await appui(i); if (r !== 1 << i) faux.push(`${i}:${r}`); } ok(`${t} ${M} ${n} : ${l.length} boutons ${faux}`, !faux.length && l.length >= (n === 'tous' ? 11 : 4));
+        }
+      }
+      // Échange, sur le type Switch : bas et droite.
+      await mode(SIMPLE); await p.locator('.regler').tap(); await clic('modele:switch'); await clic('echanger'); await prendre('echange'); for (const i of [0, 1]) await p.touchscreen.tap(...await centre(i)); ok(`${t} : l'échange n'envoie rien`, (await p.evaluate(() => recu().b)) === 0); await p.locator('.fini').tap();
+      ok(`${t} : boutons échangés`, (await appui(0)) === 2 && (await appui(1)) === 1 && (await p.evaluate(() => document.querySelector('[data-i="0"] small').textContent)) === 'Épaule');
+      await mode(SIGNES); ok(`${t} : l'autre sorte de jeu garde ses boutons`, (await appui(0)) === 1); await mode(SIMPLE); await p.reload(); await p.waitForTimeout(300); ok(`${t} : le choix reste après rechargement`, (await appui(0)) === 2 && await p.evaluate(() => document.querySelector('.mt').classList.contains('m-switch')));
+      // En pause d'un jeu à tous les boutons, on règle ceux du jeu.
+      await mode({ ...SIMPLE, noms: { 0: 'Choisir', 1: 'Retour' }, titre: 'Pause', regle: { mode: 'complet', noms: SIGNES.noms } }); await p.locator('.regler').tap(); await clic('echanger'); ok(`${t} : en pause, les boutons du jeu sont montrés`, (await p.evaluate(() => [...document.querySelectorAll('.b')].filter((e) => e.offsetWidth).length)) === 11); await p.locator('.fini').tap(); ok(`${t} : puis ceux du menu`, (await p.evaluate(() => [...document.querySelectorAll('.b')].filter((e) => e.offsetWidth).length)) === 6); await mode({ ...SIMPLE, regle: null });
+      await p.locator('.regler').tap(); await clic('origine'); await clic('modele:ps4'); await clic('fermer');
+      for (const s of ['.base:not(.base2)', '.base2']) { const [x, y] = await p.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, s); await doigt('touchStart', x, y); await doigt('touchMove', x + 50, y); await p.waitForTimeout(40); const a = await p.evaluate(() => recu().x); if (s === '.base2') await prendre('ps4-stick2'); await doigt('touchEnd'); await p.waitForTimeout(40); ok(`${t} : stick ${s} ${a}`, a > 0.7 && (await p.evaluate(() => recu().x)) === 0); }
+      const place = { nom: 'Théo', couleur: '#5fb0a0', symbole: 'rond', ecran: 'x-telephone.html', vu: true }, cadre = () => p.locator('iframe').count();
+      await mode({ places: { moi: place } }); const c1 = await cadre(); await p.locator('.regler').tap(); await clic('vue:non'); await clic('fermer'); const c2 = await cadre(); await mode({ places: { moi: { ...place, oblige: true } } }); ok(`${t} : « Ma manette » retire l'écran du jeu, sauf s'il est obligatoire`, c1 === 1 && c2 === 0 && await cadre() === 1);
+      await p.evaluate(() => localStorage.clear());
+    } ok('aucune erreur ' + err.join('\n'), !err.length);
+  } finally { await b.close(); srv.close(); }
+})().catch((e) => { console.log('RATÉ', e.message.slice(0, 400)); process.exit(1); });

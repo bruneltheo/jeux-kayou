@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cache Kayou</title>
+<meta name="claude:search" content="Jeu de cache-cache multijoueur sur un seul écran, de 1 à 8 joueurs avec manettes ou clavier. Les cachés prennent l'un des 30 looks du décor et se fondent dans la foule ; le chasseur choisit une arme et n'a que quelques essais pour les trouver. Dix décors dessinés : préhistoire, Moyen Âge, zoo, ferme, ville, plage, fond marin, Far West, manoir hanté, base spatiale. Et un mode désert où tout le monde est un caillou. Party game, prop hunt, hide and seek.">
+<link rel="stylesheet" href="../plateforme/commun/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="cadre">
+  <canvas id="toile"></canvas>
+  <div id="hud" hidden></div>
+  <div id="annonce" aria-live="polite"></div>
+  <main id="ecran"></main>
+  <p id="alerteson" hidden>Clique ou appuie sur une touche du clavier pour avoir le son.</p>
+  <div id="outils">
+    <button id="b-son" type="button">Son fort</button>
+    <button id="b-plein" type="button">Plein écran</button>
+    <button id="b-pause" type="button">Pause</button>
+  </div>
+</div>
+<script src="../plateforme/commun/three.js"></script>
+<script src="../plateforme/commun/kayou3d.js"></script>
+<script src="manettes.js"></script>
+<script src="signes.js"></script>
+<script src="symboles.js"></script>
+<script src="looks.js"></script>
+<script src="decors.js"></script>
+<script src="desert.js"></script>
+<script src="modeles3d.js"></script>
+<script src="decors3d.js"></script>
+<script src="vignettes.js"></script>
+<script src="moteur.js"></script>
+<script src="son.js"></script>
+<script src="rendu.js"></script>
+<script src="jeu.js"></script>
+</body>
+</html>

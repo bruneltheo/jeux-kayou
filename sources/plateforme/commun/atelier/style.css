@@ -1,0 +1,35 @@
+/* L'habillage commun, tiré de Kayou. Fabriqué par atelier/assembler.py. Toutes les classes commencent par k- pour ne gêner aucun jeu. */
+@font-face{font-family:Titre;src:url(@@titre@@) format("woff2")}
+@font-face{font-family:Texte;src:url(@@texte@@) format("woff2");font-weight:800}
+:root{--k-encre:#2a1710;--k-os:#fff3d6;--k-terre:#c4552b;--k-soleil:#ffc93c;--k-sable:#efd9a4;--k-eteint:#6b574b;--k-voile:rgba(42,23,16,.66)}
+.k-page{color:var(--k-encre);font:800 16px/1.4 Texte,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+/* les grands titres : os, cerclés d'encre */
+.k-titre{margin:0;font:400 clamp(54px,11vh,124px)/.95 Titre,Impact,sans-serif;color:var(--k-os);-webkit-text-stroke:.14em var(--k-encre);paint-order:stroke fill;text-shadow:0 .09em 0 var(--k-encre);text-align:center}
+.k-sous{font:400 32px/1.05 Titre,Impact,sans-serif;margin:0 0 .3em}
+/* les boutons */
+.k-gros{font:400 28px/1 Titre,Impact,sans-serif;background:var(--k-terre);color:#fff;padding:17px 34px 12px;border-radius:14px;border:4px solid var(--k-encre);box-shadow:0 6px 0 var(--k-encre);cursor:pointer}
+.k-gros:active{transform:translateY(4px);box-shadow:0 2px 0 var(--k-encre)}
+.k-doux{font:inherit;color:var(--k-encre);background:var(--k-os);border:4px solid var(--k-encre);border-radius:14px;padding:8px 18px;min-height:44px;cursor:pointer}
+.k-doux[aria-pressed=true],.k-doux.k-choisi{background:var(--k-terre);color:#fff}
+.k-gros:focus-visible,.k-doux:focus-visible,.k-gros.k-vise,.k-doux.k-vise{outline:4px solid #fff;outline-offset:3px}
+/* panneaux et cartes : --c est la couleur du joueur */
+.k-tablette{background:var(--k-os);border:5px solid var(--k-encre);border-radius:20px;padding:24px 28px}
+.k-carte{background:var(--k-os);border:4px solid var(--k-encre);border-top:12px solid var(--c,var(--k-terre));border-radius:14px;padding:6px 10px 8px;text-align:center;line-height:1.25}
+.k-bandeau{background:var(--k-encre);color:var(--k-os);padding:6px 18px;border-radius:12px;text-align:center;text-wrap:balance}
+.k-voile{position:fixed;inset:0;background:var(--k-voile);display:flex;flex-direction:column;align-items:center;justify-content:center}
+/* pendant la partie */
+.k-fiche{display:flex;align-items:center;gap:7px;background:var(--k-encre);color:#fff;border:3px solid var(--c);border-radius:12px;padding:2px 9px 2px 2px;height:42px;font-size:13px;line-height:1.05;white-space:nowrap}
+.k-fiche img,.k-fiche canvas{width:34px;height:34px;border-radius:8px;background:var(--c)}
+.k-fiche b{color:var(--k-soleil)} .k-fiche .k-score{font:400 23px/1 Titre,Impact,sans-serif;padding-top:4px;font-variant-numeric:tabular-nums}
+.k-info{background:var(--k-os);border:3px solid var(--k-encre);border-radius:12px;padding:2px 12px 0;text-align:center} .k-info b{font:400 17px/1.1 Titre,Impact,sans-serif}
+.k-barre{width:46px;height:8px;background:var(--k-encre);border:2px solid var(--k-encre);border-radius:4px}.k-barre i{display:block;height:100%;background:var(--c);border-radius:2px;transform-origin:0 0}
+.k-touche{font:inherit;background:var(--k-encre);color:#fff;border-radius:5px;padding:0 6px}
+/* les mots qui sautent à l'écran : <div class="k-cri" style="--c:#ffc93c;--s:28;--d:.8s"><span>BONK !</span></div>, placé par transform */
+.k-cri{position:absolute;left:0;top:0;pointer-events:none}
+.k-cri span{display:block;transform:translate(-50%,-50%);font:400 calc(var(--s,26)*1px)/1 Titre,Impact,sans-serif;color:var(--c,#fff);-webkit-text-stroke:.2em var(--k-encre);paint-order:stroke fill;white-space:nowrap;animation:k-cri var(--d,.8s) both cubic-bezier(.2,1.6,.4,1)}
+@keyframes k-cri{0%{transform:translate(-50%,-50%) scale(.2) rotate(-14deg)}22%{transform:translate(-50%,-80%) scale(1.15) rotate(5deg)}75%{opacity:1}100%{transform:translate(-50%,-130%) scale(1) rotate(-3deg);opacity:0}}
+.k-annonce{font:400 clamp(40px,10vh,96px)/1 Titre,Impact,sans-serif;color:var(--k-soleil);-webkit-text-stroke:.16em var(--k-encre);paint-order:stroke fill;text-align:center;pointer-events:none;animation:k-pop .35s cubic-bezier(.2,1.8,.4,1)}
+.k-annonce small{display:block;font-size:.36em;color:#fff;margin-top:.3em}
+@keyframes k-pop{0%{transform:scale(.3)}}
+.k-bulle{display:inline-flex;align-items:center;gap:6px;background:#fff;border:4px solid var(--c,var(--k-encre));border-radius:16px;padding:3px 12px;font:400 20px/1.1 Titre,Impact,sans-serif;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.k-annonce{animation:none}}

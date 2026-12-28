@@ -1,0 +1,9 @@
+/* Équilibre : des dizaines de courses d'ordis, un processus par circuit. node test/sim.js [courses par circuit] */
+const {CIRCUITS,Piste}=require('../src/circuits.js'),{DINOS,Course}=require('../src/course.js'),{spawn}=require('child_process');
+const N=+process.argv[2]||8,qui=process.argv[3];
+if(qui===undefined){const g=DINOS.map(()=>[0,0,0]);Promise.all(CIRCUITS.map((c,i)=>new Promise(r=>{const p=spawn(process.execPath,[__filename,N,i]);let s='';p.stdout.on('data',d=>s+=d);p.stderr.pipe(process.stderr);p.on('close',()=>{const l=s.trim().split('\n'),j=JSON.parse(l.pop());j.forEach((a,k)=>a.forEach((v,m)=>g[k][m]+=v));console.log(l.join('\n'));r()})}))).then(()=>g.forEach((d,i)=>console.log(DINOS[i].nom.padEnd(12),(d[0]/d[1]).toFixed(2),'victoires',(d[2]/d[1]*100).toFixed(0)+'%')));}
+else{const g=DINOS.map(()=>[0,0,0]),c=CIRCUITS[qui],P=new Piste(c);
+ const seul=DINOS.map((d,i)=>{const C=new Course(P,[{no:0,dino:i,equipe:0,robot:true}],{tours:3,objets:false,niveau:'costaud'});let k=0;while(!C.js[0].fini&&k++<9000)C.maj(1/60,{});return C.js[0].tempsFin?(C.js[0].tempsFin/3).toFixed(1)+(C.js[0].stats.chutes?'c'+C.js[0].stats.chutes:''):'KO'});
+ let duree=0,ch=0,ev={},ecart=0,ko=0;for(let n=0;n<N;n++){const o=[0,1,2,3,4,5,6,7].sort(()=>Math.random()-.5);const C=new Course(P,o.map((d,i)=>({no:i,dino:d,equipe:i,robot:true})),{tours:4});let k=0;while(!C.finie&&k++<9000){C.maj(1/60,{});for(const e of C.evts)ev[e.nom]=(ev[e.nom]||0)+1;C.evts=[]}
+  if(k>=9000)ko++;for(const j of C.js){if(!isFinite(j.x))throw 'NaN';const G=g[j.dino];G[0]+=8-j.rang;G[1]++;if(j.rang===1)G[2]++;ch+=j.stats.chutes}duree+=C.ordre[0].tempsFin;ecart+=(C.ordre[7].tempsFin||C.t)-C.ordre[0].tempsFin}
+ console.log(c.id,'tour seul',seul.join(' '),'| course',(duree/N).toFixed(0)+'s','écart',(ecart/N).toFixed(0),'chutes',(ch/N).toFixed(1),'bloqué',ko);console.log('  ',Object.entries(ev).map(([a,b])=>a+' '+(b/N).toFixed(0)).join(', '));console.log(JSON.stringify(g))}
