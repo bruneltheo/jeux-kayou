@@ -270,8 +270,8 @@
     ouvrirPanneau('telephone', `<h2>Ton téléphone est une manette</h2><div class="qr"><div>${q.createSvgTag({ cellSize: 4, margin: 8, scalable: true })}</div><div><p>Scanne ce code avec l’appareil photo. Rien à installer.</p><p>Mets-le sur le même Wi-Fi que l’ordinateur : il répondra plus vite.</p><p class="relies"></p></div></div>${choix('fermer', 'Fermer', 'data-defaut')}`, 'boite large');
   }
   const court = (t) => { const v = t.replace(/^Garder : /, '').replace(/\s*\(.*?\)/g, '').split(', ')[0].replace(/^Au sol : /, ''), c = v.length > 14 ? v.split(' ')[0] : v; return c[0].toUpperCase() + c.slice(1); };
-  function nomsBoutons() {
-    if (panneau || ecran !== 'jeu') return { 0: 'Choisir', 1: panneau || ecran === 'fiche' ? 'Retour' : 'Partir', ...(ecran === 'feu' && !panneau ? { 5: 'Changer de tête' } : {}) };
+  function nomsBoutons(duJeu = !panneau) {
+    if (!duJeu || ecran !== 'jeu') return { 0: 'Choisir', 1: !duJeu || ecran === 'fiche' ? 'Retour' : 'Partir', ...(ecran === 'feu' && duJeu ? { 5: 'Changer de tête' } : {}) };
     const n = {}, S = { 'signes:0': [2, 3], 'signes:1': [4, 5, 6, 7], 'signes:2': [10, 11] };
     for (const [k, t] of selon(jeu).commandes) { const i = { action: 0, second: 1, gauche: 2, haut: 3, tiers: jeu.signes ? jeu.tiers : 5 }[k]; if (i !== undefined) n[i] = court(t); else if (S[k]) t.split(', ').forEach((v, x) => { n[S[k][x]] = court(v); }); }
     return n;
@@ -279,14 +279,14 @@
   /* Un jeu peut afficher sa page sur les téléphones et lui parler : kayou:ecran, kayou:versTelephone, kayou:duTelephone. Voir protocole.md. */
   const telephoneDe = (j) => +(/^pad:(1\d\d)$/.exec(j?.source)?.[1] || 0);
   telephones.recevoir = (index, m) => { const i = partie?.lancee ? partie.liste.findIndex((j) => telephoneDe(j) === index) : -1; if (i >= 0) envoyer('duTelephone', { joueur: i, m }); };
-  function ecranJeu(d) { page.ecran = typeof d.page === 'string' && /^[\w-]+\.html$/.test(d.page) ? d.page + (/\?v=\w+$/.exec(page.jeu.fichier)?.[0] || '') : null; }
+  function ecranJeu(d) { page.ecranOblige = d.oblige === true; page.ecran = typeof d.page === 'string' && /^[\w-]+\.html$/.test(d.page) ? d.page + (/\?v=\w+$/.exec(page.jeu.fichier)?.[0] || '') : null; }
   function versTelephone(d) { if (!partie?.lancee) return; const l = d.joueur === null || d.joueur === undefined ? partie.liste : [partie.liste[d.joueur]]; for (const j of l) { const k = telephoneDe(j); if (k) telephones.versTelephone(k, d.m); } }
   function parlerTelephones() {
     if (!liaison) return; if (!telephones.nombre && panneau !== 'telephone') return;
-    const jouant = ecran === 'jeu' && !panneau, places = {}; for (const j of joueurs) { const m = /^pad:(1\d\d)$/.exec(j.source); if (m) places[m[1]] = { nom: nomDe(j), couleur: COULEURS[j.place], symbole: SYMBOLES[j.place], ...(page?.ecran && partie?.liste.includes(j) ? { ecran: page.ecran, vu: jouant && !!partie.lancee } : {}) }; }
-    telephones.dire({ mode: jouant && jeu.signes ? 'complet' : 'simple', titre: panneau === 'pause' ? 'Pause' : ecran === 'feu' ? 'Choisis un jeu' : jeu.nom, consigne: ecran === 'jeu' && panneau !== 'fin' && joueurs.every((j) => j.source) ? 'Partie en cours : tu joueras la prochaine' : 'Appuie sur A pour rejoindre', noms: nomsBoutons(), places, ecran: page?.ecran || '' });
+    const jouant = ecran === 'jeu' && !panneau, places = {}; for (const j of joueurs) { const m = /^pad:(1\d\d)$/.exec(j.source); if (m) places[m[1]] = { nom: nomDe(j), couleur: COULEURS[j.place], symbole: SYMBOLES[j.place], ...(page?.ecran && partie?.liste.includes(j) ? { ecran: page.ecran, vu: jouant && !!partie.lancee, oblige: !!page.ecranOblige } : {}) }; }
+    telephones.dire({ mode: jouant && jeu.signes ? 'complet' : 'simple', titre: panneau === 'pause' ? 'Pause' : ecran === 'feu' ? 'Choisis un jeu' : jeu.nom, consigne: ecran === 'jeu' && panneau !== 'fin' && joueurs.every((j) => j.source) ? 'Partie en cours : tu joueras la prochaine' : 'Appuie sur A pour rejoindre', noms: nomsBoutons(), places, ecran: page?.ecran || '', regle: ecran === 'jeu' && panneau ? { mode: jeu.signes ? 'complet' : 'simple', noms: nomsBoutons(true) } : null });
     if (page?.ecran && partie?.lancee) partie.liste.forEach((j, i) => { const k = telephoneDe(j), v = k && telephones.pret(k); if (v && partie.prets.get(i) !== `${k}:${v}`) { partie.prets.set(i, `${k}:${v}`); envoyer('duTelephone', { joueur: i, m: { pret: 1 } }); } });
-    const r = $('.relies'), n = telephones.nombre, t = n ? `${n} téléphone${n > 1 ? 's' : ''} relié${n > 1 ? 's' : ''}. Appuie sur A pour rejoindre.` : ''; if (r && r.textContent !== t) r.textContent = t;
+    const r = $('.relies'), n = telephones.nombre, t = n ? `${n} téléphone${n > 1 ? 's' : ''} relié${n > 1 ? 's' : ''}. Suis ce que dit ton téléphone pour rejoindre.` : ''; if (r && r.textContent !== t) r.textContent = t;
   }
 
   /* Réglages : essai des manettes, réglage guidé, scores. */

@@ -61,7 +61,7 @@ function creerTelephones(options = {}) {
   function envoyer() {
     const places = {}, echo = {};
     for (const [peer, t] of liste) { echo[peer] = t.q; const p = message.places?.[t.index]; if (p) places[peer] = p; }
-    const m = { role: document.visibilityState === 'hidden' ? 'cache' : 'jeux', debut, mode: message.mode || 'simple', titre: message.titre || '', noms: message.noms || {}, consigne: message.consigne || '', ecran: message.ecran || '', places, echo }, s = JSON.stringify(m);
+    const m = { role: document.visibilityState === 'hidden' ? 'cache' : 'jeux', debut, mode: message.mode || 'simple', titre: message.titre || '', noms: message.noms || {}, consigne: message.consigne || '', ecran: message.ecran || '', regle: message.regle || null, places, echo }, s = JSON.stringify(m);
     if (s === dernierEnvoi) return; dernierEnvoi = s; room.presence(m).catch(() => { dernierEnvoi = ''; });
   }
   const api = {
