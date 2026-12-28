@@ -1,6 +1,6 @@
 # Jeux Kayou
 
-Sept petits jeux préhistoriques à jouer à plusieurs sur le même ordinateur : Cache Kayou, Dino-squive, Cro-Maçon, Château-Magnon, Ptéro-Squad, Kayou et Speed Dino.
+Huit petits jeux préhistoriques à jouer à plusieurs sur le même ordinateur : Cache Kayou, Dino-squive, Cro-Maçon, Château-Magnon, Ptéro-Squad, Kayou, Speed Dino et Cro-Paumés.
 
 **Jouer : https://bruneltheo.github.io/jeux-kayou/**
 
