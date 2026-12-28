@@ -2,7 +2,7 @@
  *   const signes = creerSignes();
  *   signes.lire(source)  // source : un élément de entrees.sources. Rend 10 vrai/faux dans l'ordre de PLACES.
  * PLACES donne l'indice de chacun dans une manette « standard » : bas, droite, gauche, haut, L1, R1, L2, R2, clic gauche, clic droit. */
-function creerSignes() {
+function creerSignes(enfonceDe) { // enfonceDe(manette, numéro) : facultatif, la lecture des boutons de manettes.js
   const PLACES = [0, 1, 2, 3, 4, 5, 6, 7, 10, 11];
   // Codes physiques, dans le même ordre. Les deux premiers sont les touches d'action et de cri de manettes.js.
   const CLAVIERS = {
@@ -32,11 +32,11 @@ function creerSignes() {
       const c = CLAVIERS[s.id];
       if (c) return c.map((k, i) => { const v = touches.has(k) || frappes.has(k); frappes.delete(k); return v || (i === 1 && s.second); });
       if (!s.pad) return PLACES.map((_, i) => (i ? i === 1 && s.second : s.action));
-      const b = (i) => enfonce(s.pad.buttons[i]), m = MOITIES[s.id.split(':')[2]];
+      const b = (i) => (enfonceDe ? enfonceDe(s.pad, i) : enfonce(s.pad.buttons[i])), m = MOITIES[s.id.split(':')[2]];
       if (m) return PLACES.map((_, i) => m[i] !== undefined && b(m[i]));
       if (s.pad.mapping === 'standard') return PLACES.map(b);
       // Hors « standard », une manette réglée à la main garde ses boutons d'action et de cri ; les autres suivent leur numéro.
-      const l = (/054c/i.test(s.pad.id) ? [1, 2, 0, 3, 4, 5, 6, 7, 10, 11] : PLACES).map(b);
+      const l = (/054c/i.test(s.pad.id) ? [1, 2, 0, 3, 4, 5, 6, 7, 10, 11] : PLACES).map((i) => b(i));
       if (s.action || s.second || s.pause) return l.map((v, i) => (i === 0 ? s.action && !(l[2] && !l[0]) : i === 1 ? s.second && !(l[3] && !l[1]) : i < 4 && v));
       return l;
     },

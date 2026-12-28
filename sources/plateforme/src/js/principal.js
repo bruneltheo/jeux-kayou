@@ -177,25 +177,38 @@
     partie.lancee = true; partie.finie = false; partie.prets = new Map(); $('#cadre').classList.remove('finie'); fermerPanneau(); entrees.fusion = false; page.t += 1; joueurs.forEach((j) => attente.add(j.place)); majSon();
     envoyer('demarrer', { mode: partie.mode, nbEquipes: partie.nbEquipes, joueurs: l.map((j, i) => ({ nom: nomDe(j), ...qui(j.place, partie.camps[i]), source: j.source && TOUCHES[j.source] ? j.source : `pad:${j.place}` })),
       ordis: partie.ordis.map((x) => ({ nom: `Ordi ${x.i + 1}`, ...qui(x.place, x.equipe) })), robots: partie.ordis.length, options: o, ...(o.courses ? { courses: o.courses } : {}), son: !son.muet });
-    if (sonBloque() && !son.muet) dire('Clique une fois dans la page pour avoir le son.'); $('#cadre').className = 'pret'; focaliser(); verrou(true); if (l.some((j) => !j.source)) pauser();
+    l.forEach((j, i) => { if (!j.source && j.remplace) envoyer('remplacer', { joueur: i, robot: true }); }); // un ordi tenait déjà sa place : il la garde
+    if (sonBloque() && !son.muet) dire('Clique une fois dans la page pour avoir le son.'); $('#cadre').className = 'pret'; focaliser(); verrou(true); if (l.some((j) => !j.source && !j.remplace)) pauser();
   }
-  const focaliser = () => { try { page?.f.focus(); page?.f.contentWindow.focus(); } catch { /* sans gravité : les touches sont transmises */ } };
+  const focaliser = () => { try { const w = page?.f.contentWindow; if (!w || (document.activeElement === page.f && w.document.hasFocus())) return; page.f.focus(); w.focus(); } // déjà là : redonner la main ferait croire au jeu qu'on l'a quitté
+    catch { /* sans gravité : les touches sont transmises */ } };
   let ecranAllume = null, vouluAllume = false;
   async function verrou(oui) { vouluAllume = oui; try { if (oui && !ecranAllume) { const v = await navigator.wakeLock.request('screen'); if (!vouluAllume) { await v.release(); return; } ecranAllume = v; v.addEventListener('release', () => { if (ecranAllume === v) ecranAllume = null; }); } else if (!oui && ecranAllume) await ecranAllume.release(); } catch { /* non permis ici : l'écran suit ses réglages */ } }
 
   /* Une manette standard par joueur, au numéro de sa place. Neutre quand un menu de la plateforme est ouvert. */
-  const signes = creerSignes(); signes.detruire(); // seul lire() sert ici : tous les boutons d'une manette, à leur place standard
+  const signes = creerSignes(entrees.bouton); signes.detruire(); // seul lire() sert ici : tous les boutons d'une manette, à leur place standard
   const attente = new Set(); // boutons tenus à la fermeture d'un menu : ignorés jusqu'au relâchement
   const B = (v) => ({ pressed: v, touched: v, value: v ? 1 : 0 });
+  /* Un bouton choisi à la main échange sa place avec celui qui tenait ce rôle : aucun ne fait deux choses, aucun n'est perdu. */
+  function rolesDe(s) {
+    const r = new Map(), liens = s.pad.mapping === 'standard' && entrees.liens(s.pad); if (!liens) return r;
+    for (const [nom, role] of [['action', 0], ['second', 1], ['tiers', jeu.tiers]]) {
+      const p = liens[nom]?.bouton; if (p === undefined) continue; const avant = r.get(p) ?? p; if (avant === role) { r.set(p, role); continue; }
+      const tenant = signes.PLACES.find((k) => k !== p && (r.get(k) ?? k) === role); if (tenant !== undefined) r.set(tenant, avant); r.set(p, role);
+    }
+    return r;
+  }
   function manettes() {
     const l = Array(MAX_JOUEURS).fill(null); if (!partie?.lancee) return l;
     for (const j of partie.liste) {
       if (j.source && TOUCHES[j.source]) continue;
       const s = !panneau && !partie.finie && j.source && entrees.trouver(j.source), libre = s && !attente.has(j.place), b = Array.from({ length: 17 }, () => B(false));
       if (libre && jeu.signes && s.pad) { // chaque bouton à sa place ; un bouton réglé à la main reste compris
-        const l = signes.lire(s); l.forEach((v, i) => { b[signes.PLACES[i]] = B(v); }); if (s.action && !l[0] && !l[2]) b[0] = B(true); if (s.second && !l[1] && !l[3]) b[1] = B(true); if (s.tiers && !l.slice(2, 8).some(Boolean)) b[jeu.tiers] = B(true);
+        const l = signes.lire(s), roles = rolesDe(s); l.forEach((v, i) => { const k = roles.get(signes.PLACES[i]) ?? signes.PLACES[i]; if (v) b[k] = B(true); });
+        if (roles.size) { if (s.action) b[0] = B(true); if (s.second) b[1] = B(true); if (s.tiers) b[jeu.tiers] = B(true); }
+        else { if (s.action && !l[0] && !l[2]) b[0] = B(true); if (s.second && !l[1] && !l[3]) b[1] = B(true); if (s.tiers && !l.slice(2, 8).some(Boolean)) b[jeu.tiers] = B(true); }
       } else if (libre) { b[0] = B(s.action); b[1] = B(s.second); b[jeu.tiers] = B(s.tiers); }
-      l[j.place] = { id: `${j.appareil} (Kayou ${j.place + 1})`, index: j.place, connected: true, mapping: 'standard', timestamp: performance.now(), axes: s ? [s.x, s.y, 0, 0] : [0, 0, 0, 0], buttons: b, vibrationActuator: { playEffect: (_, o = {}) => { if (j.source) entrees.vibrer(j.source, Math.max(o.strongMagnitude || 0, o.weakMagnitude || 0), o.duration || 120); return Promise.resolve('complete'); } } };
+      l[j.place] = { id: `${j.appareil} (Kayou ${j.place + 1})`, index: j.place, connected: true, mapping: 'standard', timestamp: performance.now(), kayou: 1, axes: s ? [s.x, s.y, s.x2, s.y2] : [0, 0, 0, 0], brut: s ? [s.bx, s.by] : [0, 0], buttons: b, vibrationActuator: { playEffect: (_, o = {}) => { if (j.source) entrees.vibrer(j.source, o.strongMagnitude || 0, o.duration || 120, o.weakMagnitude || 0); return Promise.resolve('complete'); } } };
     }
     return l;
   }
@@ -282,7 +295,7 @@
   /* Un jeu peut afficher sa page sur les téléphones et lui parler : kayou:ecran, kayou:versTelephone, kayou:duTelephone. Voir protocole.md. */
   const telephoneDe = (j) => +(/^pad:(1\d\d)$/.exec(j?.source)?.[1] || 0);
   telephones.recevoir = (index, m) => { const i = partie?.lancee ? partie.liste.findIndex((j) => telephoneDe(j) === index) : -1; if (i >= 0) envoyer('duTelephone', { joueur: i, m }); };
-  function ecranJeu(d) { page.ecranOblige = d.oblige === true; page.ecran = typeof d.page === 'string' && /^[\w-]+\.html$/.test(d.page) ? d.page + (/\?v=\w+$/.exec(page.jeu.fichier)?.[0] || '') : null; }
+  function ecranJeu(d) { page.ecranOblige = d.oblige === true; page.ecran = typeof d.page === 'string' && /^[\w-]+\.html$/.test(d.page) ? d.page + (typeof PAGES_TELEPHONE === 'object' && PAGES_TELEPHONE[d.page] ? `?v=${PAGES_TELEPHONE[d.page]}` : '') : null; }
   function versTelephone(d) { if (!partie?.lancee) return; const l = d.joueur === null || d.joueur === undefined ? partie.liste : [partie.liste[d.joueur]]; for (const j of l) { const k = telephoneDe(j); if (k) telephones.versTelephone(k, d.m); } }
   function parlerTelephones() {
     if (!liaison) return; if (!telephones.nombre && panneau !== 'telephone') return;
@@ -296,14 +309,24 @@
   let reglage = null, retourVers = null, padsVus = '';
   function montrerReglages() {
     const r = retourVers || panneau; padsVus = '';
-    ouvrirPanneau('reglages', `<h2>Manettes</h2><p>${entrees.bloque ? 'Cette page n’a pas le droit de lire les manettes dans ce navigateur. Le clavier marche.' : 'Bouge le stick et appuie partout : chaque geste s’affiche ici. Une paire de Joy-Con peut servir à deux joueurs, L et R tenus couchés, ou à un seul. Selon l’ordinateur, Chrome voit 4 ou 8 manettes au plus.'}</p><div class="pads"></div>${choix('regler', 'Régler une manette qui répond mal')}${choix('oublier', 'Effacer les réglages', 'data-sur="Sûr ? Appuie encore"')}${choix('fermer', 'Fermer', 'data-defaut')}`, 'boite large'); retourVers = r; peindrePads();
+    ouvrirPanneau('reglages', `<h2>Manettes</h2><p>${entrees.bloque ? 'Cette page n’a pas le droit de lire les manettes dans ce navigateur. Le clavier marche.' : 'Bouge les sticks et appuie partout : chaque geste s’affiche ici. Une paire de Joy-Con peut servir à deux joueurs, L et R tenus couchés, ou à un seul.'}</p><div class="pads"></div><div class="ligne">${choix('sensibilite', nomConfort('sensibilite'))}${choix('vibration', nomConfort('vibration'))}</div><div class="ligne">${choix('recentrer', 'Recentrer les sticks', 'data-sur="Lâche tout, puis appuie encore"')}${choix('regler', 'Changer les boutons')}</div>${choix('oublier', 'Effacer les réglages', 'data-sur="Sûr ? Appuie encore"')}${choix('fermer', 'Fermer', 'data-defaut')}`, 'boite large'); retourVers = r; peindrePads();
+  }
+  const CONFORT = { sensibilite: { nom: 'Sticks', douce: 'doux', normale: 'normaux', directe: 'directs' }, vibration: { nom: 'Vibrations', normale: 'normales', douce: 'douces', aucune: 'coupées' } };
+  function nomConfort(k) { return `${CONFORT[k].nom} : ${CONFORT[k][entrees.confort[k]]}`; }
+  function changerConfort(k) {
+    const l = Object.keys(CONFORT[k]).slice(1); entrees.reglerConfort(k, l[(l.indexOf(entrees.confort[k]) + 1) % l.length]); son.jouer('valide');
+    $(`#voile [data-faire=${k}]`).textContent = nomConfort(k); if (k === 'vibration') for (const s of entrees.sources) if (s.pad) entrees.vibrer(s.id, 0.7, 220);
   }
   let coupee = null; // manette qu'on vient de séparer ou de réunir : son bouton garde le choix
   function separer(i) { const s = entrees.sources.find((k) => k.pad?.index === i); if (!s) return; const oui = !entrees.separee(s.pad); coupee = i; entrees.separer(s.pad, oui); son.jouer('valide'); dire(oui ? 'L et R font maintenant deux joueurs' : 'L et R ne font plus qu’une manette'); }
+  // Deux manettes du même modèle portent un numéro, pour savoir laquelle est laquelle.
+  const numeroDe = (s, l) => { const m = l.filter((k) => k.nom === s.nom); return m.length > 1 ? ` ${m.indexOf(s) + 1}` : ''; };
+  // Seuls des Joy-Con se coupent en deux ; Steam et certains pilotes les montrent comme une manette XInput.
+  const peutSeparer = (s) => !s.id.endsWith(':D') && entrees.separable(s.pad) && (s.id.endsWith(':G') || /joy-?con|200e|xinput/i.test(s.pad.id));
   function peindrePads() {
     const l = entrees.sources.filter((s) => s.type === 'manette'), cle = l.map((s) => s.id + s.nom + (joueurDe(s.id)?.place ?? '')).join() || 'rien', b = $('.pads'); if (!b) return;
-    if (cle !== padsVus) { padsVus = cle; b.innerHTML = l.map((s) => { const j = joueurDe(s.id); return `<div>${j ? symb(j.place) : '<i></i>'}<span>${net(s.nom)}${j ? `, ${net(nomDe(j))}` : ''}</span><output></output>${entrees.separable(s.pad) && !s.id.endsWith(':D') ? `<button type="button" class="couper" data-nav tabindex="-1" data-faire="separer" data-v="${s.pad.index}">${s.id.endsWith(':G') ? 'Réunir L et R' : 'Séparer L et R'}</button>` : '<i></i>'}</div>`; }).join('') || '<p>Aucune manette vue. Branche-la ou associe-la en Bluetooth, puis appuie sur un de ses boutons.</p>'; if (!vise?.isConnected) viser((coupee !== null && $(`.couper[data-v="${coupee}"]`)) || $('#voile [data-defaut]')); }
-    const o = $$('output', b); l.forEach((s, i) => { const a = []; if (s.gauche) a.push('gauche'); if (s.droite) a.push('droite'); if (s.haut) a.push('haut'); if (s.bas) a.push('bas'); if (s.action) a.push('action'); if (s.second) a.push('second'); if (s.tiers) a.push('gâchette'); if (s.pause) a.push('pause'); if (o[i]) o[i].textContent = a.join(' + ') || (s.pad?.mapping === 'standard' || entrees.regle(s.pad) ? 'prête' : 'disposition inconnue, à vérifier'); });
+    if (cle !== padsVus) { padsVus = cle; b.classList.toggle('double', l.length > 4); b.innerHTML = l.map((s) => { const j = joueurDe(s.id); return `<div>${j ? symb(j.place) : '<i></i>'}<span>${net(s.nom)}${numeroDe(s, l)}${j ? `, ${net(nomDe(j))}` : ''}</span><svg class="stick" viewBox="-22 -22 44 44" aria-hidden="true"><circle r="20"/><circle r="3" class="mort"/><circle r="6" class="point"/></svg><output></output>${peutSeparer(s) ? `<button type="button" class="couper" data-nav tabindex="-1" data-faire="separer" data-v="${s.pad.index}">${s.id.endsWith(':G') ? 'Réunir L et R' : 'Séparer L et R'}</button>` : '<i></i>'}</div>`; }).join('') || '<p>Aucune manette vue. Branche-la ou associe-la en Bluetooth, puis appuie sur un de ses boutons.</p>'; if (!vise?.isConnected) viser((coupee !== null && $(`.couper[data-v="${coupee}"]`)) || $('#voile [data-defaut]')); }
+    const o = $$('output', b); l.forEach((s, i) => { const a = []; if (s.gauche) a.push('gauche'); if (s.droite) a.push('droite'); if (s.haut) a.push('haut'); if (s.bas) a.push('bas'); if (s.action) a.push('action'); if (s.second) a.push('second'); if (s.tiers) a.push('gâchette'); if (s.pause) a.push('pause'); const pt = $$('.point', b)[i]; if (pt) { pt.setAttribute('cx', (s.x * 14).toFixed(1)); pt.setAttribute('cy', (s.y * 14).toFixed(1)); } if (o[i]) o[i].textContent = a.join(' + ') || (s.pad?.mapping === 'standard' || entrees.regle(s.pad) ? 'prête' : 'disposition inconnue, à vérifier'); });
   }
   const ETAPES = { gauche: 'Pousse à gauche', droite: 'Pousse à droite', haut: 'Pousse en haut', bas: 'Pousse en bas', action: 'Bouton principal : sauter, prendre, valider', second: 'Second bouton : pousser, crier, annuler', tiers: 'Troisième bouton : une gâchette', pause: 'Bouton pause' };
   function commencerReglage() { reglage = { r: entrees.creerReglage(), vue: '', t: 0 }; }
@@ -344,7 +367,7 @@
     fiche: (v) => ouvrirFiche(+v), feu: () => { son.jouer('annule'); versFeu(); }, lancer, option: (v) => changerOption(v, 1),
     reprendre, rejouer: () => { if (page?.pret) { if (panneau === 'fin') { lancer(); } else { son.jouer('lancer'); demarrer(); } } }, plein: pleinEcran,
     son: () => { son.basculer(); if (panneau === 'pause') { const b = $('#voile [data-faire=son]'); b.textContent = son.muet ? 'Son coupé' : 'Son activé'; } majSon(); son.jouer('valide'); },
-    separer: (v) => separer(+v), equipes: () => montrerEquipes(), equilibrer, noms: montrerNoms, telephone: montrerTelephone, manettes: montrerReglages, reglages: montrerReglages, regler: commencerReglage, annulerReglage: () => { reglage = null; montrerReglages(); }, fermer: fermerReglages,
+    separer: (v) => separer(+v), sensibilite: () => changerConfort('sensibilite'), vibration: () => changerConfort('vibration'), recentrer: () => { entrees.recentrer(); son.jouer('valide'); dire('Sticks recentrés.'); }, equipes: () => montrerEquipes(), equilibrer, noms: montrerNoms, telephone: montrerTelephone, manettes: montrerReglages, reglages: montrerReglages, regler: commencerReglage, annulerReglage: () => { reglage = null; montrerReglages(); }, fermer: fermerReglages,
     oublier: () => { entrees.oublierReglages(); dire('Réglages effacés.'); }, zero: () => { garde.os.fill(0); sauver(); peindrePlaces(); dire('Tous les compteurs d’os sont à zéro.'); }, recharger: () => { for (const j of partie.liste) j.joues -= 1; lacherPage(); lancer(); },
   };
 

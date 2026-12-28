@@ -28,7 +28,7 @@ const place=Array(MAXJ).fill(null),tenu=Array(MAXJ).fill(0);
 lisPads=function(){let l=[];try{l=navigator.getGamepads()}catch{}
   for(let k=0;k<MAXJ;k++){const g=place[k]===null?null:l[place[k]];if(!g){pads[k]=null;continue}
     const p=lecture(g)[0],a=pads[k],garde=enJeu()&&a?.neufs||[];p.famille=/Joy-Con gauche/.test(p.nom)?'jcg':/Joy-Con droit/.test(p.nom)?'jcd':p.famille;if(/PS5|PS4/.test(p.nom))p.famille='ps';
-    p.neufs=p.b.map((q,i)=>!!a&&q&&!a.b[i]||!!garde[i]);[p.x,p.y]=stick(g.axes[0],g.axes[1]);p.vx=p.vy=0;p.avX=a?.x||0;p.avY=a?.y||0;pads[k]=p}};
+    p.neufs=p.b.map((q,i)=>!!a&&q&&!a.b[i]||!!garde[i]);if(g.kayou){[p.x,p.y]=g.axes;const v=Math.hypot(g.axes[2],g.axes[3])>.25;p.vx=v?g.axes[2]:0;p.vy=v?g.axes[3]:0}else{[p.x,p.y]=stick(g.axes[0],g.axes[1]);p.vx=p.vy=0}p.avX=a?.x||0;p.avY=a?.y||0;pads[k]=p}};
 /* le bouton + ou Start appartient à la plateforme : pour se dire prêt, on garde le bouton du haut appuyé */
 const lis_=lisJoueur,nom_=nomAction;let horloge=0;
 lisJoueur=function(c){let o;if(c==='c2'||c==='c3'){const a=cfg.k[0];cfg.k[0]=cfg.k[+c[1]];o=lis_('c0');cfg.k[0]=a}else o=lis_(c);

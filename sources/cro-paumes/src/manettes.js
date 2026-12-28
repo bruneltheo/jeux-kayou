@@ -6,8 +6,15 @@
  *   const entrees = creerEntrees();
  *   entrees.lire();                       // une fois par image
  *   for (const s of entrees.sources) ...  // s.id, s.nom, s.x, s.y (-1..1), s.action, s.second, s.tiers, s.pause
+ *                                         // s.x2, s.y2 : stick droit. s.bx, s.by : stick gauche avant la courbe, pour les menus
  *                                         // s.appui.action / .second / .tiers / .pause / .gauche / .droite / .haut / .bas : vrai une seule image
- *   entrees.vibrer(id, force, ms);
+ *   entrees.vibrer(id, force, ms, faible); // faible : force du petit moteur, celle du gros si elle manque
+ *
+ * Le stick : rien sous ZONE, plein régime à PLEIN, et entre les deux une courbe douce, sans saut. Une manette marquée « kayou: 1 »
+ * vient de la plateforme, déjà traitée : elle n'est ni recentrée ni adoucie une seconde fois.
+ *   entrees.confort                 // { sensibilite: 'douce' | 'normale' | 'directe', vibration: 'aucune' | 'douce' | 'normale' }
+ *   entrees.reglerConfort(cle, v)   // change et mémorise
+ *   entrees.recentrer()             // la position actuelle des sticks, lâchés, devient leur repos
  *
  * Une paire de Joy-Con est fusionnée par Chrome en une seule manette « Joy-Con L+R ».
  * Ici elle est recoupée d'office en deux joueurs : L et R, tenus à l'horizontale.
@@ -21,7 +28,10 @@
  *   entrees.detruire();   // retire les écouteurs
  */
 function creerEntrees(options = {}) {
-  const ZONE_MORTE = 0.35;
+  const ZONE = 0.15, PLEIN = 0.92, PLEIN_SWITCH = 0.8; // les sticks de la Switch n'atteignent pas toujours le bout en Bluetooth
+  const COURBES = { douce: 1.7, normale: 1.3, directe: 1 }, VIBRATIONS = { aucune: 0, douce: 0.45, normale: 1 };
+  const CLE_CONFORT = 'jeux-manettes-confort-v1', confort = { sensibilite: 'normale', vibration: 'normale' };
+  try { const c = JSON.parse(localStorage.getItem(CLE_CONFORT)); if (c && COURBES[c.sensibilite]) confort.sensibilite = c.sensibilite; if (c && c.vibration in VIBRATIONS) confort.vibration = c.vibration; } catch { /* valeurs d'office */ }
   const CLE = 'jeux-manettes-v1';
   const touches = new Set();
   const frappes = new Set(); // appuis plus courts qu'une image
@@ -66,6 +76,13 @@ function creerEntrees(options = {}) {
   // Manettes venues d'ailleurs que du navigateur, comme les téléphones : mêmes objets, numéros à partir de 100.
   const pads = () => (options.autresPads ? [...lirePads(), ...options.autresPads()] : lirePads());
   const enfonce = (b) => !!b && (b.pressed || b.value > 0.5);
+  // Chrome dit une gâchette « enfoncée » dès 12 % de sa course : ici il faut un vrai appui, et elle se relâche un peu plus bas.
+  const tirees = new Set();
+  function gachette(pad, i) {
+    const b = pad.buttons[i], k = `${pad.index}:${i}`; if (!b) return false;
+    const v = b.value === 0 && b.pressed ? 1 : b.value, oui = v > (tirees.has(k) ? 0.25 : 0.35); if (oui) tirees.add(k); else tirees.delete(k); return oui;
+  }
+  const bouton = (pad, i) => (i === 6 || i === 7 ? gachette(pad, i) : enfonce(pad.buttons[i]));
 
   // Croix directionnelle codée sur un seul axe (fréquent hors « standard ») : 8 positions de -1 à 1.
   function chapeau(v) {
@@ -76,19 +93,27 @@ function creerEntrees(options = {}) {
 
   function lireLien(pad, lien) {
     if (!lien) return 0;
-    if (lien.bouton !== undefined) return enfonce(pad.buttons[lien.bouton]) ? 1 : 0;
+    if (lien.bouton !== undefined) return bouton(pad, lien.bouton) ? 1 : 0;
     return Math.max(0, ((pad.axes[lien.axe] || 0) - (lien.repos || 0)) * lien.signe);
   }
 
-  /* Un stick usé peut reposer loin de zéro. Son repos est mesuré juste après la connexion ; ensuite, seule une
-   * position immobile plus proche de zéro le remplace : un stick tenu à mi-course n'est jamais pris pour le repos. */
+  /* Un stick usé ne repose pas tout à fait à zéro. Son repos est mesuré juste après la connexion ; ensuite, seule une
+   * position immobile plus proche de zéro le remplace. Au-delà de REPOS_MAX c'est peut-être un stick tenu : on ne devine pas,
+   * le joueur a « Recentrer les sticks ». */
+  const REPOS_MAX = 0.25;
   const maintenant = options.maintenant || (() => (typeof performance === 'object' ? performance.now() : Date.now()));
   function centrer(cle, pad, x, y) {
     const t = maintenant();
     let c = centres.get(cle); if (!c) centres.set(cle, c = { x: 0, y: 0, vx: x, vy: y, debut: t, vu: t });
-    if (Math.abs(x - c.vx) >= 0.02 || Math.abs(y - c.vy) >= 0.02 || Math.hypot(x, y) >= 0.6 || pad.buttons.some(enfonce)) { c.vx = x; c.vy = y; c.debut = t; }
+    if (Math.abs(x - c.vx) >= 0.02 || Math.abs(y - c.vy) >= 0.02 || Math.hypot(x, y) >= REPOS_MAX || pad.buttons.some(enfonce)) { c.vx = x; c.vy = y; c.debut = t; }
     else if (t - c.debut > 700 && (t - c.vu < 2500 || Math.hypot(x, y) < Math.hypot(c.x, c.y))) { c.x = x; c.y = y; }
+    c.lx = x; c.ly = y;
     return [x - c.x, y - c.y];
+  }
+  const switchDe = (pad) => /057e|joy-?con|switch|^pro controller/i.test(pad.id);
+  function courbe(x, y, pad) {
+    const n = Math.hypot(x, y); if (n <= ZONE) return [0, 0];
+    const v = Math.min(1, (n - ZONE) / ((pad && switchDe(pad) ? PLEIN_SWITCH : PLEIN) - ZONE)) ** COURBES[confort.sensibilite]; return [(x / n) * v, (y / n) * v];
   }
 
   /* Hors « standard », les axes 6 et 7 sont une croix (0 au repos, puis -1 ou 1) ou deux gâchettes (-1 au repos). */
@@ -106,7 +131,7 @@ function creerEntrees(options = {}) {
   }
 
   function lirePad(pad) {
-    const b = (i) => enfonce(pad.buttons[i]);
+    const b = (i) => bouton(pad, i);
     const r = reglages[pad.id];
     if (r) {
       // La croix reste utilisable même si le réglage a été fait au stick.
@@ -121,7 +146,7 @@ function creerEntrees(options = {}) {
         action: t(r.action), second: t(r.second), tiers: r.tiers ? t(r.tiers) : [4, 5, 6, 7].some(libre), pause: r.pause ? t(r.pause) : [8, 9].some(libre),
       };
     }
-    let [x, y] = centrer(`${pad.index}`, pad, pad.axes[0] || 0, pad.axes[1] || 0);
+    let [x, y] = pad.kayou ? [pad.axes[0], pad.axes[1]] : centrer(`${pad.index}`, pad, pad.axes[0] || 0, pad.axes[1] || 0);
     if (pad.mapping === 'standard') {
       if (b(14)) x = -1; if (b(15)) x = 1; if (b(12)) y = -1; if (b(13)) y = 1;
     } else {
@@ -143,7 +168,7 @@ function creerEntrees(options = {}) {
   const cleMoities = (pad) => `${pad.id}#${pad.index}`;
   const separee = (pad) => separable(pad) && !reglages[pad.id] && (moities[cleMoities(pad)] ?? estPaire(pad));
   function lireMoities(pad) {
-    const b = (i) => enfonce(pad.buttons[i]), g = centrer(`${pad.index}:G`, pad, pad.axes[0] || 0, pad.axes[1] || 0), d = centrer(`${pad.index}:D`, pad, pad.axes[2] || 0, pad.axes[3] || 0);
+    const b = (i) => bouton(pad, i), g = centrer(`${pad.index}:G`, pad, pad.axes[0] || 0, pad.axes[1] || 0), d = centrer(`${pad.index}:D`, pad, pad.axes[2] || 0, pad.axes[3] || 0);
     return [
       ['G', 'Joy-Con gauche', { x: g[1], y: -g[0], action: b(14) || b(12), second: b(13), tiers: b(15) || b(4) || b(6) || b(18) || b(19), pause: b(8) }],
       ['D', 'Joy-Con droit', { x: -d[1], y: d[0], action: b(1) || b(0), second: b(3), tiers: b(2) || b(5) || b(7) || b(20) || b(21), pause: b(9) }],
@@ -164,11 +189,12 @@ function creerEntrees(options = {}) {
 
   function publier(id, nom, type, brut, extra) {
     if (purges.has(id)) { if (brut.action || brut.second || brut.tiers || brut.pause) brut = { ...brut, action: false, second: false, tiers: false, pause: false }; else purges.delete(id); }
-    const norme = Math.hypot(brut.x, brut.y);
-    let x = 0, y = 0;
-    if (norme > ZONE_MORTE) { const k = Math.min(1, norme) / norme; x = brut.x * k; y = brut.y * k; }
+    const pad = extra && extra.pad, propre = pad && pad.kayou, [bx, by] = propre && pad.brut ? pad.brut : [brut.x, brut.y];
+    const [x, y] = propre ? [brut.x, brut.y] : courbe(brut.x, brut.y, pad);
+    let x2 = 0, y2 = 0; // stick droit : seulement sur une manette entière à la disposition connue
+    if (pad && pad.mapping === 'standard' && pad.axes.length >= 4 && !/:[GD]$/.test(id) && !seule(pad.id)) [x2, y2] = propre ? [pad.axes[2], pad.axes[3]] : courbe(...centrer(`${pad.index}:2`, pad, pad.axes[2] || 0, pad.axes[3] || 0), pad);
     const avant = etats.get(id), seuil = (k) => (avant && avant[k] ? 0.4 : 0.6);
-    const s = { id, nom, type, x, y, action: brut.action, second: brut.second, tiers: brut.tiers, pause: brut.pause, gauche: x < -seuil('gauche'), droite: x > seuil('droite'), haut: y < -seuil('haut'), bas: y > seuil('bas'), ...extra };
+    const s = { id, nom, type, x, y, x2, y2, bx, by, action: brut.action, second: brut.second, tiers: brut.tiers, pause: brut.pause, gauche: bx < -seuil('gauche'), droite: bx > seuil('droite'), haut: by < -seuil('haut'), bas: by > seuil('bas'), ...extra };
     s.appui = {};
     // Une manette qui vient d'apparaître (réveillée par un appui) compte comme un appui neuf.
     for (const k of ['action', 'second', 'tiers', 'pause', 'gauche', 'droite', 'haut', 'bas']) s.appui[k] = s[k] && !(avant && avant[k]);
@@ -180,7 +206,7 @@ function creerEntrees(options = {}) {
   function oublierPad(id) {
     const n = +id.split(':')[1];
     if (!id.startsWith('pad:') || [...etats.keys()].some((k) => k.startsWith(`pad:${n}`))) return;
-    genres.delete(n); for (const k of ['', ':G', ':D']) centres.delete(n + k);
+    genres.delete(n); for (const k of ['', ':G', ':D', ':2']) centres.delete(n + k); for (const k of [6, 7]) tirees.delete(`${n}:${k}`);
   }
 
   const api = {
@@ -218,12 +244,18 @@ function creerEntrees(options = {}) {
       return liste;
     },
     trouver: (id) => api.sources.find((s) => s.id === id),
-    vibrer(id, force = 0.5, ms = 120) {
-      const s = api.trouver(id);
+    confort,
+    reglerConfort(cle, v) {
+      if (cle === 'sensibilite' ? !COURBES[v] : cle !== 'vibration' || !(v in VIBRATIONS)) return;
+      confort[cle] = v; try { localStorage.setItem(CLE_CONFORT, JSON.stringify(confort)); } catch { /* gardé pour cette session */ }
+    },
+    recentrer() { for (const c of centres.values()) if (Math.hypot(c.lx || 0, c.ly || 0) < 0.65) { c.x = c.lx || 0; c.y = c.ly || 0; } },
+    vibrer(id, force = 0.5, ms = 120, faible = force) {
+      const s = api.trouver(id), k = VIBRATIONS[confort.vibration]; if (!k) return; force = Math.min(1, force * k); faible = Math.min(1, faible * k);
       const v = s && s.pad && s.pad.vibrationActuator;
       if (!v || !v.playEffect) return;
       // Sur une paire de Joy-Con partagée, chaque moteur est dans une moitié.
-      const g = id.endsWith(':D') ? 0 : force, d = id.endsWith(':G') ? 0 : force;
+      const g = id.endsWith(':D') ? 0 : id.endsWith(':G') ? Math.max(force, faible) : force, d = id.endsWith(':G') ? 0 : id.endsWith(':D') ? Math.max(force, faible) : faible;
       try { const p = v.playEffect('dual-rumble', { duration: ms, strongMagnitude: g, weakMagnitude: d }); if (p && p.catch) p.catch(() => {}); } catch { /* sans vibration */ }
     },
 
@@ -288,6 +320,8 @@ function creerEntrees(options = {}) {
       const base = `pad:${pad.index}`; for (const id of [base, `${base}:G`, `${base}:D`]) purges.add(id);
     },
     regle: (pad) => !!(pad && reglages[pad.id]),
+    liens: (pad) => (pad && reglages[pad.id]) || null, // { action: { bouton: 3 }, … } : ce que le joueur a choisi
+    bouton, // ce bouton de la manette est-il tenu ? Gâchettes comprises
     oublierReglages() { reglages = {}; moities = {}; try { localStorage.removeItem(CLE); localStorage.removeItem(CLE_MOITIES); } catch { /* rien */ } },
   };
   return api;

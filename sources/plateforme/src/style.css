@@ -67,8 +67,8 @@ kbd{font:inherit;background:var(--encre);color:var(--os);border-radius:8px;paddi
 .boite.large{width:1120px}
 .alerte{color:#9c2a0c}
 .ligne{display:flex;gap:14px}.ligne>*{flex:1}
-.pads{display:grid;gap:9px}.pads div{display:grid;grid-template-columns:44px 1fr 1fr 210px;align-items:center;gap:14px;background:rgba(42,23,16,.09);border-radius:14px;padding:9px 16px;font-size:25px}
-.pads img{width:36px;height:36px}.pads output{color:#4d7a22;text-align:right}
+.pads{display:grid;gap:9px}.pads div{display:grid;grid-template-columns:44px 1.2fr 46px 1fr 210px;align-items:center;gap:14px;background:rgba(42,23,16,.09);border-radius:14px;padding:9px 16px;font-size:25px}
+.pads img{width:36px;height:36px}.pads .stick{width:44px;height:44px;fill:none;stroke:#2a1710;stroke-width:2.5}.pads .stick .mort{stroke:none;fill:rgba(42,23,16,.25)}.pads .stick .point{fill:#c4552b;stroke:#fff3d6;stroke-width:2}.pads.double{grid-template-columns:1fr 1fr}.pads.double div{grid-template-columns:36px 1fr 44px;gap:6px 10px;padding:6px 12px;font-size:21px}.pads.double output{grid-column:2/4;text-align:left;font-size:18px;min-height:22px}.pads.double div>i:last-child{display:none}.pads.double .couper{grid-column:1/4}.pads output{color:#4d7a22;text-align:right}
 .fin{position:absolute;left:180px;bottom:18px;width:1240px;padding:18px 44px 32px;background-size:100% 100%;display:grid;gap:12px}
 .fin.entre{animation:monte .4s cubic-bezier(.2,1.4,.5,1)}@keyframes monte{from{transform:translateY(300px)}}
 .podium{display:flex;justify-content:center;gap:16px}.podium div{display:grid;grid-template-columns:auto auto;justify-items:center;align-items:center;column-gap:4px}.podium canvas{grid-row:span 2;width:74px;height:97px}.podium.nombreux canvas{display:none}.podium.nombreux div{grid-template-columns:auto}.podium.nombreux{gap:8px}
@@ -108,3 +108,5 @@ kbd{font:inherit;background:var(--encre);color:var(--os);border-radius:8px;paddi
 .tablette{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start}.tablette p{text-align:center}
 .nom{padding:5px 13px 0}.nom img{margin-top:-6px}
 .qr{display:grid;grid-template-columns:380px 1fr;gap:36px;align-items:center}.qr svg{display:block;width:100%;height:auto;border:4px solid var(--encre);border-radius:18px}.qr p{font-size:28px;margin-bottom:18px;text-wrap:balance}.qr .relies{color:var(--terre)}
+/* Réglage des manettes à plus de quatre : tout doit tenir dans l'écran */
+.boite:has(.pads.double){padding:26px 56px 34px;gap:9px}.boite:has(.pads.double) h2{font-size:50px}.boite:has(.pads.double)>p{font-size:22px}.boite:has(.pads.double) .choix{height:60px;font-size:26px}.pads.double{gap:7px}.pads.double div{padding:3px 12px}

@@ -62,6 +62,15 @@ Celles de Kayou, `Titre` et `Texte`, déjà incluses dans `commun/style.css`. Mo
 ## Couche manettes commune
 `commun/manettes.js`. Copier ce fichier tel quel dans le jeu, sans le modifier. Seul, le jeu met `entrees.fusion = false` pendant une partie et `true` au salon : une paire de Joy-Con sert à deux joueurs par défaut, L pour l'un et R pour l'autre. Le panneau Manettes a un bouton pour les réunir ou les séparer. L et R gardés une seconde séparent une paire réunie, jamais l'inverse. Essais : `node tests/manettes.js`.
 
+### Sticks, gâchettes et vibrations
+- **Courbe.** `manettes.js` règle déjà tout : zone morte de 15 %, départ à 0 juste après, pleine vitesse à 92 % (80 % sur Switch), puis la courbe choisie par les joueurs (sticks doux, normaux ou directs). Un jeu n'ajoute ni zone morte ni courbe.
+- **Manette de la plateforme.** Elle porte `kayou: 1`, `axes: [x, y, x2, y2]` déjà réglés et `brut`, les valeurs du stick avant réglage. Une page qui lit elle-même `getGamepads()` prend `axes` tel quel quand `kayou` est présent.
+- **Stick droit.** `s.x2`, `s.y2` dans la couche commune. Kayou s'en sert pour viser.
+- **Gâchettes.** Tenues à partir de 35 %, relâchées sous 25 %, pour ne pas trembler entre les deux.
+- **Boutons changés par le joueur.** Le jeu reçoit toujours les rôles standard : si « action » est réglé sur le bouton du haut, il arrive en 0, et le bouton du bas arrive en 3.
+- **Vibrations.** `entrees.vibrer(id, force, ms, faible)` : moteur lourd, puis moteur léger. Le niveau choisi par les joueurs s'applique tout seul.
+- **Recommencer.** Après `kayou:demarrer`, la plateforme renvoie `kayou:remplacer` pour chaque joueur dont un ordi tenait la place.
+
 ## Tous les boutons de la manette
 
 Par défaut un jeu ne reçoit que le stick, action, second, tiers et pause. Un jeu déclaré `signes: true` dans `catalogue.js` (Cache Kayou) reçoit chaque bouton à sa place standard (0 à 7, 10, 11), y compris une moitié de Joy-Con remise dans le bon sens. Il les lit avec `signes.js`.
