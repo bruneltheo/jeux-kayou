@@ -5,6 +5,8 @@
  *   telephones.pads()         // manettes « standard », à ajouter à celles de navigator.getGamepads(). Appeler à chaque image.
  *   telephones.dire({...})    // ce que les téléphones affichent : { mode: 'simple' | 'complet', titre, noms: { numéro de bouton: 'Sauter' }, consigne: 'pour qui n’a pas rejoint', places: { index: { nom, couleur, symbole } } }
  *   telephones.etat           // 'attente' | 'pret' | 'impossible'
+ *   telephones.versTelephone(index, m), telephones.recevoir = (index, m) => {}   // messages de la page qu'un jeu affiche sur le téléphone
+ *   telephones.pret(index)    // change quand cette page est prête, ou rechargée. 0 sinon
  *   telephones.nombre         // téléphones reliés
  * Options, pour les essais : room (déjà obtenue), maintenant (horloge en ms). */
 function creerTelephones(options = {}) {
@@ -41,7 +43,7 @@ function creerTelephones(options = {}) {
       let t = liste.get(p.peer); if (!t) { if (liste.size >= MAX) continue; liste.set(p.peer, t = neuf(p.peer, typeof d.k === 'string' ? d.k.slice(0, 24) : '')); }
       ici.add(p.peer);
       if (t.objet !== d) {
-        t.objet = d; t.recu = n; t.pad.timestamp = n; t.q = Number.isFinite(d.q) ? d.q : 0; t.pad.delai = Number.isFinite(d.d) ? d.d : null;
+        t.objet = d; t.recu = n; t.pad.timestamp = n; t.q = Number.isFinite(d.q) ? d.q : 0; t.pret = Number.isFinite(d.e) ? d.e : 0; t.pad.delai = Number.isFinite(d.d) ? d.d : null;
         const c = Array.from({ length: NB }, (_, i) => (Array.isArray(d.c) && Number.isInteger(d.c[i]) ? d.c[i] : 0));
         // À l'arrivée, un bouton tenu, ou lâché à l'instant (d.r), compte comme un appui ; les anciens appuis sont oubliés.
         for (let i = 0; i < NB; i++) t.reste[i] = Math.min(3, t.reste[i] + (t.compte ? Math.max(0, c[i] - t.compte[i]) : ((d.b | d.r) >> i) & 1));
@@ -63,13 +65,15 @@ function creerTelephones(options = {}) {
   }
   const api = {
     pads() { maj(); return [...liste.values()].filter((t) => t.pad.connected).map((t) => t.pad); },
-    dire(m) { message = m || {}; },
+    dire(m) { message = m || {}; }, recevoir: null,
+    versTelephone(index, m) { for (const [peer, t] of liste) if (t.index === index) room?.vers?.(peer, m); },
+    pret(index) { for (const t of liste.values()) if (t.index === index && t.pad.connected) return t.pret || 0; return 0; },
     get etat() { return etat; }, get nombre() { return [...liste.values()].filter((t) => t.pad.connected).length; },
   };
   function perdue() { etat = 'impossible'; liste.clear(); room = null; }
   Promise.resolve(options.room).then((r) => {
     if (!r) { etat = 'impossible'; return; }
-    room = r; etat = 'pret'; r.onPeers(() => {}, perdue); envoyer();
+    room = r; etat = 'pret'; r.on?.('flux', (m) => { const t = liste.get(m.peer); if (t && m.data && typeof m.data === 'object') api.recevoir?.(t.index, m.data); }); r.onPeers(() => {}, perdue); envoyer();
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => room && envoyer());
   }).catch(() => { etat = 'impossible'; });
   return api;

@@ -32,6 +32,7 @@ function creerManetteTactile(racine, options = {}) {
   @media (orientation:portrait){.mt header{top:16px;width:92%}.mt .pause{top:128px}.mt .l1,.mt .l2,.mt .r1,.mt .r2{top:200px;width:22%}.mt .l1{left:26%}.mt .r1{right:26%}.mt.simple .r1{width:46%}.mt .plein{bottom:14px}
     .mt .bas,.mt .droite,.mt .gauche,.mt .haut{--t:min(16vw,70px);left:75%}.mt.simple .bas{--t:min(27vw,120px);left:68%;top:70%}.mt.simple .droite{--t:min(24vw,104px);left:84%;top:55%}.mt .base,.mt .pouce{left:24%}
     .mt .l3{bottom:72px}.mt .r3{bottom:72px}}
+  .mt iframe{position:absolute;inset:0;width:100%;height:100%;border:0;visibility:hidden;background:#d8b06a}.mt.ecran iframe{visibility:visible}
   .mt .seul{position:absolute;inset:0;display:grid;place-content:center;gap:12px;justify-items:center;padding:24px;text-align:center;background:#d8b06a;font-size:18px}.mt .seul[hidden]{display:none}
   .mt .seul b{font:400 38px/1.05 Titre,Impact,sans-serif}.mt .seul p{margin:0;max-width:34ch}`;
   document.head.append(style);
@@ -41,11 +42,11 @@ function creerManetteTactile(racine, options = {}) {
   const $ = (s) => m.querySelector(s), aire = $('.aire'), base = $('.base'), pouce = $('.pouce'), RAYON = 56;
   const touches = [...m.querySelectorAll('.b')].map((e) => ({ e, i: +e.dataset.i, face: /\b(bas|droite|gauche|haut)\b/.test(e.className) }));
 
-  const recents = Array(12).fill(-1e9), etat = { x: 0, y: 0, b: 0, c: Array(12).fill(0) }, doigts = new Map(); // doigt -> 'stick' ou bouton
+  const recents = Array(12).fill(-1e9), etat = { x: 0, y: 0, b: 0, f: 0, c: Array(12).fill(0) }, doigts = new Map(); // doigt -> 'stick' ou bouton
   let room = null, hote = null, origine = null, sale = true, envois = 0, q = 0, delai = null;
   let cle = ''; try { cle = localStorage.getItem('kayou.telephone') || ''; if (!cle) localStorage.setItem('kayou.telephone', cle = Math.random().toString(36).slice(2, 12)); } catch { cle = Math.random().toString(36).slice(2, 12); }
   function appliquer() {
-    let b = 0; for (const v of doigts.values()) if (v && v !== 'stick') b |= 1 << v.i;
+    let b = etat.f; for (const v of doigts.values()) if (v && v !== 'stick') b |= 1 << v.i;
     for (const t of touches) { const v = !!((b >> t.i) & 1), avant = !!((etat.b >> t.i) & 1); if (v && !avant) { etat.c[t.i] += 1; recents[t.i] = performance.now(); try { navigator.vibrate?.(8); } catch { /* sans */ } } if (v !== avant) t.e.classList.toggle('on', v); }
     if (b !== etat.b) { etat.b = b; sale = true; }
     envoyer();
@@ -79,14 +80,36 @@ function creerManetteTactile(racine, options = {}) {
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) m.addEventListener(t, fin);
   for (const t of ['contextmenu', 'touchstart', 'touchmove', 'gesturestart', 'dblclick']) m.addEventListener(t, (e) => { if (!e.target.closest('button')) e.preventDefault(); }, { passive: false });
 
+  /* Un jeu peut afficher sa propre page à la place de la manette (kayou:ecran). Elle rend les boutons par kayou:manette. */
+  let cadre = null; // { page, f, pret }
+  function lacherCadre() { etat.f = 0; if (etat.x || etat.y) { etat.x = etat.y = 0; sale = true; } appliquer(); }
+  function montrerCadre(page, vu) {
+    if (page && !/^[\w-]+\.html(\?v=\w+)?$/.test(page)) page = '';
+    if ((cadre?.page || '') !== page) {
+      if (cadre) { cadre.f.remove(); cadre = null; lacherCadre(); envoyer(true); }
+      if (page) { const f = document.createElement('iframe'); f.allow = 'fullscreen; autoplay; screen-wake-lock'; f.title = 'Vue du jeu'; f.src = `jeux/${page}`; cadre = { page, f, pret: 0 }; $('.seul').before(f); }
+    }
+    const oui = !!(cadre?.pret && vu); if (oui === m.classList.contains('ecran')) return;
+    m.classList.toggle('ecran', oui); doigts.clear(); lacherStick(); lacherCadre(); cadre?.f.contentWindow?.postMessage({ type: 'kayou:vu', vu: oui }, '*');
+  }
+  addEventListener('message', (e) => {
+    if (!cadre || e.source !== cadre.f.contentWindow || typeof e.data?.type !== 'string') return; const d = e.data;
+    if (d.type === 'kayou:ecranPret') { cadre.pret = Date.now(); envoyer(true); suivre(); }
+    else if (d.type === 'kayou:versJeu') room?.vers?.('hote', d.m);
+    else if (d.type === 'kayou:manette' && m.classList.contains('ecran') && document.visibilityState !== 'hidden') {
+      const v = (n) => (Number.isFinite(n) ? Math.round(Math.max(-1, Math.min(1, n)) * 50) / 50 : 0), x = v(d.x), y = v(d.y); if (x !== etat.x || y !== etat.y) { etat.x = x; etat.y = y; sale = true; }
+      etat.f = (Array.isArray(d.b) ? d.b : []).reduce((a, i) => (Number.isInteger(i) && i >= 0 && i < 12 ? a | (1 << i) : a), 0); appliquer();
+    }
+  });
+
   function envoyer(force) {
     if (!room || !(sale || force)) return; sale = false;
-    room.presence({ role: document.visibilityState === 'hidden' ? 'cache' : 'manette', x: etat.x, y: etat.y, b: etat.b, r: recents.reduce((v, t, i) => v | (performance.now() - t < 900 ? 1 << i : 0), 0), c: [...etat.c], k: cle, n: ++envois, q, d: delai }).catch(() => { sale = true; });
+    room.presence({ role: document.visibilityState === 'hidden' ? 'cache' : 'manette', x: etat.x, y: etat.y, b: etat.b, r: recents.reduce((v, t, i) => v | (performance.now() - t < 900 ? 1 << i : 0), 0), c: [...etat.c], k: cle, e: cadre?.pret || 0, n: ++envois, q, d: delai }).catch(() => { sale = true; });
   }
   // Tant qu'un doigt est posé, l'état est répété : l'ordinateur relâche tout s'il n'entend plus rien.
   setInterval(() => { if (etat.b || etat.x || etat.y) envoyer(true); }, 200);
   setInterval(() => { q = Math.round(performance.now()); envoyer(true); }, 1000); // sert à mesurer le délai
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { doigts.clear(); lacherStick(); appliquer(); } envoyer(true); veille(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { doigts.clear(); lacherStick(); lacherCadre(); } envoyer(true); veille(); });
   addEventListener('pagehide', () => { doigts.clear(); lacherStick(); appliquer(); });
 
   let garde = null; async function veille() { try { if (document.visibilityState === 'visible') garde = await navigator.wakeLock?.request('screen'); } catch { garde = null; } }
@@ -102,6 +125,7 @@ function creerManetteTactile(racine, options = {}) {
     hote = l[0] || null; seul.hidden = !!hote; if (!hote) { return; }
     const moi = room.peers().find((p) => p.sameTab)?.peer, d = hote.presence, complet = d.mode === 'complet', place = d.places?.[moi];
     m.classList.toggle('complet', complet); m.classList.toggle('simple', !complet);
+    montrerCadre(String(place?.ecran || ''), !!place?.vu);
     const noms = d.noms || {}; for (const x of touches) { const s = x.e.querySelector('small'), v = String(noms[x.i] || '').slice(0, 26); if (s.textContent !== v) s.textContent = v; }
     m.querySelector('[data-i="5"] b').textContent = complet ? 'R1' : 'Gâchette';
     const couleur = /^#[0-9a-f]{6}$/i.test(place?.couleur) ? place.couleur : '#c4552b'; m.style.setProperty('--c', couleur);
@@ -112,7 +136,7 @@ function creerManetteTactile(racine, options = {}) {
   }
   Promise.resolve(typeof options.room === 'function' ? options.room(dire) : options.room).then((r) => {
     if (!r) { dire('Scanne le QR code affiché sur l’ordinateur.'); return; }
-    room = r; r.on('vibre', (v) => { const moi = r.peers().find((p) => p.sameTab)?.peer; if (v.data?.a === moi) { try { navigator.vibrate?.(Math.min(400, +v.data.ms || 0)); } catch { /* sans */ } } });
+    room = r; r.on('flux', (v) => cadre?.f.contentWindow?.postMessage({ type: 'kayou:message', m: v.data }, '*')); r.on('vibre', (v) => { const moi = r.peers().find((p) => p.sameTab)?.peer; if (v.data?.a === moi) { try { navigator.vibrate?.(Math.min(400, +v.data.ms || 0)); } catch { /* sans */ } } });
     r.onPeers(suivre, () => { room = null; seul.hidden = false; dire('La liaison est coupée. Recharge la page.'); }); envoyer(true); suivre();
   });
   return { etat };
