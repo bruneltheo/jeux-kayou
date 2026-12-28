@@ -74,7 +74,7 @@ const JEUX = [
     ],
   },
   {
-    id: 'kayou', fichier: 'jeux/kayou.html?v=dfacca97', nom: 'Kayou', accroche: 'Meurs, évolue, cogne', centre: 262, signes: true,
+    id: 'kayou', fichier: 'jeux/kayou.html?v=13585e0c', nom: 'Kayou', accroche: 'Meurs, évolue, cogne', centre: 262, signes: true,
     min: 1, max: 8, duree: '5 à 15 min', tiers: 6,
     regles: ['Sois le dernier debout. À chaque mort, tu ressors de ta grotte avec une arme plus forte.', 'Un coup de près fait aussi mal qu’un tir, même à mains vides. La roulade esquive tout.', 'Attrape les pouvoirs qui flottent, cache-toi dans les hautes herbes, fuis les dinos.'],
     commandes: [['gauche', 'Lancer, tirer'], ['second', 'Taper'], ['action', 'Roulade'], ['haut', 'Crier'], ['signes:2', 'Emote']],
