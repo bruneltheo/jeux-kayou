@@ -59,7 +59,7 @@ function creerScene(K, canvas) {
     for (let i = 0; i < 8; i++) { b.anime(TAU3 / 80, { v: 1 }); ajoute(); yield; } b.anime(0.1, { v: 0 }); ajoute(); yield; b.anime(0.1, { v: 0, gueule: 1, attaque: 0.35 }); ajoute(); yield; b.anime(0.1, { v: 0, gueule: 0.6, attaque: 0.6 }); ajoute(); m.pret = true; b.traverse(o => o.geometry && o.geometry.dispose()); }
   const vif = (type, no) => { const n = type + no; if (!vifs[n]) { const b = dinos.cree(type, { finesse: 0.75 }), m = mesurer(b); m.k = echelle(type, m); b.visible = false; w.scene.add(b); vifs[n] = { b, m }; } return vifs[n]; };
   /* Tout ce qui est long à fabriquer se prépare petit à petit pendant l'accueil, sinon juste avant d'en avoir besoin */
-  let vastes = false, chantier = null; const attente = [...TYPES.map(t => () => mouler(t)), ...[...VIFS].map(t => function* () { vif(t, 0); yield; }), ...[1, 2, 3, 4].map(i => function* () { decor.construire(i); yield; })];
+  let vastes = false, chantier = null, lieuVu = null; const attente = [function* () { decor.horde(); yield; }, ...TYPES.map(t => () => mouler(t)), ...[...VIFS].map(t => function* () { vif(t, 0); yield; }), ...[1, 2, 3, 4].map(i => function* () { decor.construire(i); yield; })];
   function preparer() { if (!chantier) { const f = attente.shift(); if (!f) return false; chantier = f(); } if (chantier.next().done) chantier = null; return true; }
   const moule = type => { while (!moules[type]?.pret) preparer(); return moules[type]; };
   let comptes = {};
@@ -102,7 +102,7 @@ function creerScene(K, canvas) {
     morts = morts.filter(m => m.a < m.d); for (const j of jets) { j.a += dt; const q = Math.min(1, j.a / 0.45), x = j.x1 + (j.x2 - j.x1) * q, y = j.y1 + (j.y2 - j.y1) * q + Math.sin(q * Math.PI) * 1.8; jeter(j.q, x, y, 1.4, j.x2 - j.x1 || 0.1, Math.cos(q * Math.PI) * 5, true); } jets = jets.filter(j => j.a < 0.45);
     for (const t in moules) moules[t].geo.forEach((g, i) => { const n = comptes[t + i] || 0; g.visible = n > 0; if (n) { g.combien(n); g.maj(); } }); for (const n in tirs3) { const g = tirs3[n]; g.visible = g.n > 0; g.combien(g.n); g.maj(); }
     for (let i = brefs.length - 1; i >= 0; i--) { const b = brefs[i]; b.t += dt; if (b.t >= b.d) { w.scene.remove(b.m); b.m.material.dispose(); brefs.splice(i, 1); } else b.f(b.m, b.t / b.d); }
-    decor.vit(dt, horloge); fx.vit(dt); tremble = Math.max(0, tremble - dt); const s = calme ? 0 : Math.min(0.5, tremble); w.cam.position.set(Math.sin(horloge * 90) * s * 0.3, (large ? VUE.y : OEIL) + Math.cos(horloge * 77) * s * 0.2, large ? VUE.z : DIST); w.avance(dt); w.dessine();
+    if (partie) decor.avance(partie.vague / partie.N, partie !== lieuVu); lieuVu = partie; decor.vit(dt, horloge); fx.vit(dt); tremble = Math.max(0, tremble - dt); const s = calme ? 0 : Math.min(0.5, tremble); w.cam.position.set(Math.sin(horloge * 90) * s * 0.3, (large ? VUE.y : OEIL) + Math.cos(horloge * 77) * s * 0.2, large ? VUE.z : DIST); w.avance(dt); w.dessine();
   }
 
   /* ---------- Portraits : un petit rendu à part, recopié dans les cartes en 2D ---------- */
