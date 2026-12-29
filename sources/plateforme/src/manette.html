@@ -5,13 +5,14 @@
 <title>Manette Kayou</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#d8b06a">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <style>@font-face{font-family:Titre;src:url(polices/titre.woff2) format("woff2")}@font-face{font-family:Texte;font-weight:800;src:url(polices/texte.woff2) format("woff2")}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#d8b06a}</style>
 </head>
 <body>
 <script src="js/peerjs.js"></script>
 <script src="js/telephone-secours.js"></script>
 <script src="js/telephone-liaison.js"></script>
+<script src="js/telephone-plan.js"></script>
 <script src="js/telephone-manette.js"></script>
 <script>
 const vu = location.hash.slice(1).toLowerCase(), code = LIAISON.bonCode(vu) ? vu : LIAISON.dernier(); // ouverte sans code : le dernier ordinateur
