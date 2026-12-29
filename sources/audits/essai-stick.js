@@ -1,0 +1,2 @@
+const {creerEntrees}=require(process.argv[2]);const pad={index:0,connected:true,id:'Xbox 045e',mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+const e=creerEntrees({lirePads:()=>[pad]});const x=()=>{e.lire();return e.trouver('pad:0').x.toFixed(2)};for(let i=0;i<120;i++)x();pad.axes[0]=.5;const a=x();for(let i=0;i<70;i++)x();const b=x();pad.axes[0]=0;console.log('stick 0.5:',a,'après 70 images:',b,'relâché:',x());

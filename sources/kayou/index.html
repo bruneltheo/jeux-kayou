@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Kayou</title>
+<meta name="claude:search" content="Kayou, jeu de baston préhistorique pour 1 à 8 joueurs sur le même écran, façon Boomerang Fu. Des hommes de Cro-Magnon en slip se battent dans une arène désertique en 3D vue de haut. À chaque mort on ressort de sa grotte avec une arme plus évoluée, du caillou jusqu'au gun. Clavier à deux, manettes jusqu'à huit, entraînement en écran partagé, touches réglables, adversaires ordinateur, saisons qui changent.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="vue" aria-label="L'arène du jeu Kayou"></canvas>
+<div id="bulles" aria-hidden="true"></div>
+<div id="hud" hidden></div>
+<div id="saison" hidden><b></b><span></span></div>
+<div id="essai" hidden></div>
+<div id="annonce" role="status"></div>
+<main id="menu" class="ecran">
+  <h1>Kayou</h1>
+  <div class="bas"><button id="jouer" class="gros">Jouer</button><button id="manettes" class="doux">Manettes</button><button id="reglages" class="doux">Options et touches</button><button id="aide" class="doux">Règles et armes</button><claude-share></claude-share></div>
+</main>
+<section id="salon" class="ecran" hidden>
+  <div class="haut nav"><button id="accueil2" class="doux">Accueil</button>
+    <div class="groupe" id="v-mode"><button class="doux" data-v="niveaux">Mode niveaux</button><button class="doux" data-v="seul">Mode arme seule</button></div>
+    <div class="groupe"><b>Joueurs</b><span id="n-joueurs"></span></div><div class="groupe" id="ligne-ordis"><b>Ordis</b><span id="n-ordis"></span></div></div>
+  <p id="regle"></p><p id="avis" role="status"></p>
+  <div id="choix"></div>
+  <div class="bas nav"><button id="bagarre" class="gros">Bagarre !</button></div>
+</section>
+<section id="skins" class="ecran voile" hidden><div class="tablette"><h2 id="titre-skins"></h2><div id="grille-skins"></div><div class="pied"><button id="hasard-skin" class="doux">Au hasard</button><button id="ferme-skins" class="gros">Retour</button></div></div></section>
+<section id="regles" class="ecran voile" hidden><div class="tablette"><h2>Mode arme seule</h2><ul><li><b>Le lance-pierre :</b> un appui bref tire vite mais pas loin. Garde le bouton appuyé et une flèche montre la direction : relâche pour tirer très loin et très vite.</li><li><b>Quatre cœurs :</b> chaque touche en enlève un. Si tu touches quelqu'un, tu en récupères un.</li><li><b>Les manches :</b> le dernier debout gagne la manche. Taper enlève un cœur aussi, comme un tir.</li></ul><h2>Mode niveaux</h2>
+  <ul><li><b>Le but :</b> être le dernier debout. <span id="r-niveaux"></span> Le nombre se change dans les options.</li><li><b>Mourir te rend plus fort :</b> plus de vie, plus d'attaque et l'arme suivante.</li><li><b>L'entraînement :</b> avant la partie, chacun a sa salle pour essayer toutes les armes, puis se dit prêt.</li><li><b>Quand tu meurs :</b> prout, décompte, et ton corps explose. Les autres ont intérêt à s'écarter.</li><li><b>Les mains vides :</b> tes poings font presque aussi mal que ton arme et poussent plus loin. Ramasse un caillou ou une branche en marchant dessus.</li><li><b>Roulade :</b> un seul appui, et tu files loin en esquivant tout, avec un prout.</li><li><b>Danses et emotes :</b> appuie encore pour passer à la suivante. Bouger arrête la danse.</li><li><b>Taper :</b> un coup de près fait autant de dégâts qu'un tir. Enchaîne trois coups, le troisième est une toupie qui touche tout autour.</li><li><b>Hautes herbes :</b> reste dedans sans bouger et tu disparais.</li><li><b>Les événements :</b> de temps en temps, un dino ou un mammouth traverse l'arène, un ptérodactyle lâche des œufs, des météorites tombent sur les ronds rouges ou une tornade aspire tout.</li><li><b>Les effets :</b> vert, tu es empoisonné. Bleu, tu es gelé. Un rond de couleur au sol montre où une arme va retomber.</li><li><b>Les saisons :</b> elles changent toutes les 30 secondes. Lent en été, glissant en hiver, plus rapide au printemps.</li></ul>
+  <h2>Les 25 armes, de la plus faible à la plus forte</h2><ol id="armes"></ol><h2>Les pouvoirs</h2><p>Ils traversent l'arène en flottant. Attrape-les avant qu'ils sortent.</p><ul id="liste-pouvoirs"></ul><button class="gros ferme">Compris</button></div></section>
+<section id="options" class="ecran voile" hidden><div class="tablette"><div id="onglets"><button data-o="partie">Partie</button><button data-o="armes">Armes</button><button data-o="pouvoirs">Pouvoirs</button><button data-o="evenements">Dinos</button><button data-o="touches">Touches</button><button data-o="manettes">Manettes</button><button data-o="image">Image et son</button></div>
+  <div id="p-touches" hidden><p>Clique sur une case, puis appuie sur la nouvelle touche.</p><table id="table"></table><button id="defaut" class="doux">Remettre les touches de départ</button></div>
+  <div id="p-manettes" hidden><p id="etat-pads" role="status"></p><div id="liste-pads"></div><label id="ligne-separe" class="coche" hidden><input id="v-separe" type="checkbox"> Séparer la paire de Joy-Con : un Joy-Con par joueur, tenu à l'horizontale</label><details><summary>Connecter une manette Switch en Bluetooth</summary><ol><li>Sur la manette, garde le petit bouton rond de synchronisation appuyé 3 secondes : les lumières défilent.</li><li>Sur Windows, ouvre Paramètres, Bluetooth et appareils, Ajouter un appareil, puis choisis « Pro Controller » ou « Joy-Con ».</li><li>Reviens ici et appuie sur un bouton. Utilise Chrome ou Edge, qui la reconnaissent le mieux.</li></ol><p>Une manette Xbox se branche en USB, sans rien faire. Tu peux mélanger les deux.</p></details></div>
+  <div id="p-partie" class="reglage"><h3>Nombre de niveaux : <span id="n-niveaux"></span></h3><input id="v-niveaux" type="range" min="2" max="25" step="1" aria-label="Nombre de niveaux"><p id="dit-niveaux"></p><label class="coche"><input id="v-melange" type="checkbox"> Changer les armes à chaque partie</label><h3>Manches à gagner en mode arme seule</h3><div class="choix-rang" id="v-manches"></div><h3>Vitesse du jeu</h3><div class="choix-rang" id="v-vitesse"></div><h3>Niveau des ordis</h3><div class="choix-rang" id="v-ordis"></div><p id="dit-ordis"></p></div>
+  <div id="p-armes" class="reglage" hidden><div class="tete"><h3>Armes en jeu</h3><span id="c-armes" role="status"></span><span id="t-armes"><button class="doux" data-t="tout">Tout</button><button class="doux" data-t="rien">Une seule</button></span></div><div class="grille" id="l-armes"></div></div>
+  <div id="p-pouvoirs" class="reglage" hidden><h3>Ils passent</h3><div class="choix-rang" id="v-freqP"></div><div class="tete"><h3>Pouvoirs en jeu</h3><span id="c-pouvoirs" role="status"></span><span id="t-pouvoirs"><button class="doux" data-t="tout">Tout</button><button class="doux" data-t="rien">Aucun</button></span></div><div class="grille" id="l-pouvoirs"></div></div>
+  <div id="p-evenements" class="reglage" hidden><h3>Ils arrivent</h3><div class="choix-rang" id="v-freqE"></div><div class="tete"><h3>Événements en jeu</h3><span id="c-evenements" role="status"></span><span id="t-evenements"><button class="doux" data-t="tout">Tout</button><button class="doux" data-t="rien">Aucun</button></span></div><div class="grille" id="l-evenements"></div></div>
+  <div id="p-image" class="reglage" hidden><h3>Qualité d'image</h3><div class="choix-rang" id="v-image"></div><p id="dit-image"></p><h3>Son</h3><div id="p-volume"><label>Bruitages <input id="v-bruits" type="range" min="0" max="1" step=".05"></label><label class="coche"><input id="v-vibre" type="checkbox"> Vibrations des manettes</label><button class="son doux"></button></div></div>
+  <div class="pied"><button id="accueil" class="doux">Accueil</button><button id="ferme-options" class="gros">C'est bon</button></div></div></section>
+<section id="pause" class="ecran voile" hidden><div class="tablette petite"><h2>Pause</h2><p id="info-pause" role="status"></p><button id="reprendre" class="gros">Reprendre</button><button id="refaire" class="doux">Recommencer</button><button id="reglages2" class="doux">Options et touches</button><button id="quitter" class="doux">Accueil</button><button class="son doux"></button></div></section>
+<section id="fin" class="ecran" hidden><h1 id="gagnant"></h1><div id="scores"></div><div class="bas"><button id="revanche" class="gros">Revanche !</button><button id="changer" class="doux">Changer de skin ou de mode</button><button id="retour" class="doux">Accueil</button></div></section>
+<script src="three.js"></script><script src="enregistrements.js"></script><script src="donnees.js"></script><script src="matieres.js"></script><script src="modeles.js"></script><script src="skins.js"></script><script src="monde.js"></script><script src="terrain.js"></script><script src="effets.js"></script><script src="jeu.js"></script><script src="entrees.js"></script><script src="sons.js"></script><script src="betes.js"></script><script src="evenements.js"></script><script src="pouvoirs.js"></script><script src="robots.js"></script><script src="essai.js"></script><script src="options.js"></script><script src="menus.js"></script><script src="plateforme.js"></script>
+</body>
+</html>

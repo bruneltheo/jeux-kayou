@@ -1,0 +1,9 @@
+// Les visages : chaque humeur change la tête, les yeux clignent, et chaque tête peut être figée par K.cuit. node visages.js
+const { chromium } = require('/opt/node22/lib/node_modules/playwright'), fs = require('fs'), C = __dirname + '/../commun/';
+(async () => { const b = await chromium.launch(), p = await b.newPage(), err = []; p.on('pageerror', (e) => err.push(e.message)); p.on('console', (m) => m.type() === 'error' && err.push(m.text()));
+  await p.setContent('<body>'); await p.addScriptTag({ content: fs.readFileSync(C + 'three.js', 'utf8') + ';window.THREE=THREE' }); await p.addScriptTag({ content: fs.readFileSync(C + 'kayou3d.js', 'utf8') + ';window.K=Kayou3D' });
+  const r = await p.evaluate(() => { const l = [], ok = (n, v) => l.push([v ? 'OK' : 'KO', n].join(' ')), q = K.bonhomme(0), poses = ['repos', 'fete', 'frappe', 'pousse', 'touche', 'assomme', 'tombe', 'crie'], vus = new Set();
+    for (const n of poses) { q.joue(n, 0); q.joue(n, 0.3); vus.add(q.visage.e.map((x) => x.toFixed(1)).join()); } ok(`${vus.size} visages différents pour ${poses.length} poses`, vus.size === poses.length);
+    q.joue('repos', 0); let clins = 0, ferme = false; for (let i = 0; i < 1200; i++) { q.joue('repos', 1 / 60); const f = !q.visage.e.some(Number.isNaN) && q.visage.clin < 0; if (f && !ferme) clins++; ferme = f; } ok(`${clins} clignements en 20 s`, clins >= 4 && clins <= 16);
+    let n = 0; for (let t = 0; t < K.SKINS.length; t++) { const m = K.bonhomme(t, { finesse: 0.4 }); m.joue('fete', 0); const g = K.cuit(m.racine); if (g && g.attributes.position.count > 1000 && !g.attributes.position.array.some(Number.isNaN)) n++; m.jette(); } ok(`${n} têtes figées sur ${K.SKINS.length}`, n === K.SKINS.length); return l; });
+  console.log(r.join('\n')); err.length ? console.log('KO erreurs', err.slice(0, 3)) : console.log('OK aucune erreur'); await b.close(); process.exit(err.length || r.some((x) => x.startsWith('KO')) ? 1 : 0); })();

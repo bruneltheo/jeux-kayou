@@ -1,0 +1,7 @@
+// Fabrique src/images/<jeu>.jpg à partir de vignettes.html : node outils/vignettes.js [jeu…]. Il faut avoir lancé construire.py une fois.
+const { chromium } = require('/opt/node22/lib/node_modules/playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.join(__dirname, '..');
+(async () => { const srv = http.createServer((q, r) => { const f = q.url === '/' ? path.join(__dirname, 'vignettes.html') : path.join(R, 'site', q.url); fs.readFile(f, (e, d) => { r.setHeader('content-type', f.endsWith('js') ? 'text/javascript' : 'text/html'); r.end(d || ''); }); }).listen(0);
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  for (const n of process.argv.length > 2 ? process.argv.slice(2) : ['cache-cache', 'esquive', 'cro-macons', 'chateau-magnon', 'ptero-squad', 'kayou', 'speed-dino', 'cro-paumes']) { const p = await b.newPage({ viewport: { width: 1200, height: 750 } }); p.on('pageerror', (e) => console.log(n, String(e).slice(0, 300))); await p.goto(`http://localhost:${srv.address().port}/`);
+    try { const d = await p.evaluate((x) => scene(x), n); fs.writeFileSync(path.join(R, 'src/images', `${n}.jpg`), Buffer.from(d.split(',')[1], 'base64')); console.log(n, 'fait'); } catch (e) { console.log(n, String(e).slice(0, 400)); } await p.close(); }
+  await b.close(); srv.close(); })();

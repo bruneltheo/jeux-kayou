@@ -1,0 +1,6 @@
+<body style="margin:0"><canvas id=v width=1500 height=850></canvas><script src="../commun/three.js"></script><script src="../commun/kayou3d.js"></script><script>const SYMBOLES=Kayou3D.SYMBOLES</script><script src="../src/modeles.js"></script>
+<script>
+const K=Kayou3D,w=K.monde({canvas:v,qualite:0,fov:24,ombres:24,fond:'#e9c98c'});w.taille(1500,850);w.cam.position.set(0,0,53);w.cam.lookAt(0,0,0);
+let G=new THREE.Group();w.scene.add(G);
+function montre(l,cols,pas,ech=1){w.scene.remove(G);G=new THREE.Group();w.scene.add(G);l.forEach((m,i)=>{const r=i/cols|0;m.racine.position.set((i%cols-(cols-1)/2)*pas,(Math.ceil(l.length/cols)/2-.5-r)*pas*.95,0);m.racine.scale.multiplyScalar(ech);G.add(m.racine)});w.dessine();return [w.rendu.info.render.triangles,w.rendu.info.render.calls]}
+</script>

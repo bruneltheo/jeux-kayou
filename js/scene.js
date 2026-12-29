@@ -1,3 +1,16 @@
+/* La veillée : le ciel et la lumière prennent la couleur du jeu visé.
+   haut et bas : le ciel ; soleil : [couleur, force, direction] ; ciel : [d'en haut, du sol, force] ; loin : les silhouettes, de la plus proche à la plus lointaine ;
+   astre : [x, y, rayon, couleur] ; etoiles : de 0 à 1 ; lucioles : la couleur des points qui flottent */
+const VEILLEES = {
+  'cache-cache': { haut: '#3a2f6b', bas: '#e88a7a', soleil: ['#ffb08a', 1.9, [-22, 20, 16]], ciel: ['#b9a8f0', '#8a5a50', 0.95], loin: ['#7a4468', '#a8607a'], astre: [15, 13, 3.4, '#ffe2c0'], etoiles: 0.35, lucioles: '#ffd9a0' },
+  esquive: { haut: '#14545e', bas: '#e6c06a', soleil: ['#ffd08a', 2, [-26, 18, 12]], ciel: ['#9fe0c8', '#6a6a35', 0.95], loin: ['#2c6652', '#6a9668'], astre: [17, 9.5, 4, '#fff0b0'], etoiles: 0.12, lucioles: '#d8ff9a' },
+  'cro-macons': { haut: '#2d3f66', bas: '#f2ad5a', soleil: ['#ffc070', 2, [-24, 17, 14]], ciel: ['#a8bfe8', '#8a6038', 0.95], loin: ['#6a4a50', '#a87858'], astre: [-3, 8.5, 3.6, '#ffe9a8'], etoiles: 0.15, lucioles: '#ffe0a0' },
+  'chateau-magnon': { haut: '#4a1f3c', bas: '#f08038', soleil: ['#ff9a58', 2.1, [-24, 15, 14]], ciel: ['#d8a0b0', '#8a4028', 0.9], loin: ['#6a2832', '#b04c38'], astre: [16, 8, 4.6, '#ffd890'], etoiles: 0.18, lucioles: '#ffb060' },
+  'ptero-squad': { haut: '#2f5fa8', bas: '#ffb0a0', soleil: ['#ffd8b8', 2.3, [-20, 24, 16]], ciel: ['#b8d8ff', '#a87060', 1.05], loin: ['#8a6a98', '#d09aa8'], astre: [17, 14, 3.4, '#fff4dc'], etoiles: 0.08, lucioles: '#ffffff' },
+  kayou: { haut: '#3b2a5a', bas: '#f0793a', soleil: ['#ffa860', 2.1, [-24, 18, 14]], ciel: ['#c8a8e0', '#a05028', 0.92], loin: ['#7a3636', '#b85a3a'], astre: [15.5, 9.5, 4.2, '#ffe0a0'], etoiles: 0.25, lucioles: '#ffc070' },
+  'speed-dino': { haut: '#2a78a0', bas: '#ffd070', soleil: ['#ffe0a0', 2.5, [-20, 22, 16]], ciel: ['#c0e4f0', '#a08040', 1.05], loin: ['#8a6a3c', '#c89c58'], astre: [16, 12, 3.8, '#fff6c8'], etoiles: 0, lucioles: '#fff0b0' },
+  'cro-paumes': { haut: '#070d22', bas: '#24466a', soleil: ['#8fb4f0', 1.15, [18, 26, 10]], ciel: ['#6a8ad0', '#2a2c40', 0.62], loin: ['#101c34', '#1c3450'], astre: [16, 14.5, 2.6, '#eaf2ff'], etoiles: 1, lucioles: '#9fffd0' },
+};
 /* Le décor vivant : un canyon de Kayou, un feu de camp, les joueurs debout autour. Même repère que la page, 1600 x 900. */
 function creerScene(toile) {
   const K = Kayou3D, w = K.monde({ canvas: toile, fov: 20, ombres: 17, fond: '#8fc4d8' }), S = w.scene;
@@ -20,6 +33,30 @@ function creerScene(toile) {
   const raptor = K.bete('raptor', { finesse: 0.6 }); raptor.scale.setScalar(0.46); raptor.position.z = -12.6; S.add(raptor);
   const ptero = K.bete('ptero', { finesse: 0.6 }); ptero.scale.setScalar(0.8); S.add(ptero);
 
+  /* ----- le ciel de la veillée ----- */
+  const uCiel = { haut: { value: new THREE.Color() }, bas: { value: new THREE.Color() }, astre: { value: new THREE.Color() }, place: { value: new THREE.Vector3() }, etoiles: { value: 0 }, t: { value: 0 } };
+  const voute = new THREE.Mesh(new THREE.PlaneGeometry(260, 110), new THREE.ShaderMaterial({ depthWrite: false, uniforms: uCiel, vertexShader: 'varying vec2 p;void main(){p=position.xy+vec2(0.,30.);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `uniform vec3 haut,bas,astre;uniform vec3 place;uniform float etoiles,t;varying vec2 p;float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}
+      void main(){vec3 c=mix(bas,haut,smoothstep(2.,34.,p.y));vec2 g=floor(p*.9),f=fract(p*.9)-.5;float k=h(g);vec2 d=f-(vec2(h(g+3.),h(g+7.))-.5)*.7;
+        float e=step(.86,k)*smoothstep(.1*(.5+h(g+9.)),0.,length(d))*(.65+.35*sin(t*(1.+k*3.)+k*90.));c+=e*etoiles*smoothstep(6.,24.,p.y);
+        float r=length(p-place.xy);c=mix(c,astre,smoothstep(place.z,place.z-.12,r));c+=astre*(.34*exp(-max(0.,r-place.z)*.32));gl_FragColor=vec4(c,1.);
+        #include <colorspace_fragment>
+      }` }));
+  voute.position.set(0, 30, -78); voute.renderOrder = -10; S.add(voute); S.background = null; S.fog = new THREE.Fog('#fff', 46, 104);
+  const silhouettes = [[-52, 9, 3], [-66, 14, 11]].map(([z, H, g]) => { // deux lignes de mesas découpées
+    const f = new THREE.Shape(); f.moveTo(-90, -2); let x = -90, k = g; while (x < 90) { const l = 5 + K.bruitR(k) * 11, y = H * (0.35 + K.bruitR(k + 1) * 0.65), c = 2 + K.bruitR(k + 2) * 6; f.lineTo(x, H * 0.16); f.lineTo(x + 1.6, H * 0.24); f.lineTo(x + 2.1, y); f.lineTo(x + 2.1 + l, y); f.lineTo(x + 2.6 + l, H * 0.24); x += 4.2 + l; f.lineTo(x, H * 0.16); x += c; k += 3; }
+    f.lineTo(90, -2); const m = new THREE.Mesh(new THREE.ShapeGeometry(f), new THREE.MeshBasicMaterial({ fog: false, toneMapped: false })); m.position.z = z; m.renderOrder = -9; S.add(m); return m; });
+  const lucioles = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), K.lueur('#ffffff', 0.9), 46), pose_ = new THREE.Object3D(); lucioles.frustumCulled = false; S.add(lucioles);
+  /* l'ambiance glisse vers celle du jeu visé en une demi-seconde */
+  const vers = {}, ici = { haut: uCiel.haut.value, bas: uCiel.bas.value, astre: uCiel.astre.value, soleil: w.soleil.color, ciel: w.ciel.color, sol: w.ciel.groundColor, loin0: silhouettes[0].material.color, loin1: silhouettes[1].material.color, lucioles: lucioles.material.color, brume: S.fog.color }, nombres = {}; let lieu = null;
+  function veiller(id, dt) {
+    const V = VEILLEES[id] || VEILLEES.kayou, premier = lieu === null;
+    if (id !== lieu) { lieu = id; Object.entries({ haut: V.haut, bas: V.bas, astre: V.astre[3], soleil: V.soleil[0], ciel: V.ciel[0], sol: V.ciel[1], loin0: V.loin[0], loin1: V.loin[1], lucioles: V.lucioles, brume: V.loin[1] }).forEach(([n, c]) => { vers[n] = new THREE.Color(c); }); vers.n = [V.soleil[1], V.ciel[2], V.etoiles, ...V.astre.slice(0, 3), ...V.soleil[2]]; }
+    const k = premier ? 1 : 1 - Math.exp(-dt * 7); for (const n in ici) ici[n].lerp(vers[n], k); vers.n.forEach((v, i) => { nombres[i] = premier ? v : nombres[i] + (v - nombres[i]) * k; });
+    w.soleil.intensity = nombres[0]; w.ciel.intensity = nombres[1]; uCiel.etoiles.value = nombres[2]; uCiel.place.value.set(nombres[3] * 1.62, nombres[4] * 1.3, nombres[5] * 1.5); w.ambiance({ direction: [nombres[6], nombres[7], nombres[8]] }); uCiel.t.value = t;
+    for (let i = 0; i < 46; i++) { const a = K.bruitR(i + 1), b = K.bruitR(i + 50), c = K.bruitR(i + 99); pose_.position.set((a - 0.5) * 34 + Math.sin(t * (0.3 + b * 0.4) + i) * 1.2, 0.5 + b * 7 + Math.sin(t * (0.5 + a * 0.5) + i * 2) * 0.6, -12 + c * 13); pose_.scale.setScalar((0.025 + c * 0.035) * (0.55 + 0.45 * Math.sin(t * (1.5 + a * 2) + i * 5))); pose_.updateMatrix(); lucioles.setMatrixAt(i, pose_.matrix); } lucioles.instanceMatrix.needsUpdate = true;
+  }
+
   /* ----- le feu ----- */
   const foyer = new THREE.Group(); foyer.position.set(0, 0, -0.5); S.add(foyer);
   const pierres = []; for (let i = 0; i < 11; i++) { const a = (i / 11) * 6.283, r = 0.24 + (i % 3) * 0.05; pierres.push(K.M(K.caillasse(r, i + 3), K.GRES[i % 3], [Math.cos(a) * 1.18, 0.12, Math.sin(a) * 0.95], [i, i * 2, 0])); }
@@ -31,7 +68,7 @@ function creerScene(toile) {
     for (let i = 0; i < q.count; i++) { const y = (q.getY(i) + r) / (2 * r), k = y < 0.35 ? 1 : 1 - ((y - 0.35) / 0.65) ** 0.8; q.setX(i, q.getX(i) * (y < 0.35 ? 1 : 0.35 + k * 0.65) * (y > 0.97 ? 0 : 1)); q.setZ(i, q.getZ(i) * (y < 0.35 ? 1 : 0.35 + k * 0.65)); q.setY(i, y * h); }
     const m = new THREE.Mesh(g, K.lueur(c)); m.position.set(x, 0.18, z); m.userData.p = p; foyer.add(m); flammes.push(m);
   }
-  const lumiere = new THREE.PointLight('#ff9a3c', 26, 9, 1.8); lumiere.position.set(0, 1.5, 1.2); foyer.add(lumiere);
+  const lumiere = new THREE.PointLight('#ff8a34', 150, 30, 1.55); lumiere.position.set(0, 2.1, 3); foyer.add(lumiere);
   const fx = K.effets(S); let braise = 0;
 
   /* ----- les joueurs ----- */
@@ -66,12 +103,12 @@ function creerScene(toile) {
       const k = Math.min(l / 1600, h / 900), [a] = w.ecran(0, 0, 0), [b] = w.ecran(1, 0, 0); parUnite = (b - a) / k;
     },
     /* joueurs : [{ place, x (rang autour du feu), tete, geste, absent }] ; seuls ceux de l'accueil sont montrés. */
-    dessiner(dt, { joueurs = [], feuVisible = true, sombre = 0, ms = 0 } = {}) {
+    dessiner(dt, { joueurs = [], feuVisible = true, sombre = 0, ms = 0, jeu = 'kayou' } = {}) {
       t += dt; if (ms) w.mesure(ms);
       nuit.style.opacity = sombre;
       foyer.visible = feuVisible; const vif = joueurs.length ? 1 : 0.8;
       for (const m of flammes) { const p = m.userData.p; m.scale.set(1 + Math.sin(t * 9 + p) * 0.08, vif * (1 + Math.sin(t * 11 + p * 2) * 0.14), 1); m.rotation.z = Math.sin(t * 6 + p) * 0.12; }
-      lumiere.intensity = 24 + Math.sin(t * 13) * 5;
+      lumiere.intensity = (feuVisible ? 92 : 0) + (Math.sin(t * 13) + Math.sin(t * 7.3) * 0.7) * 8; veiller(jeu, dt);
       if (feuVisible && (braise -= dt) < 0) { braise = 0.35 + Math.random() * 0.5; fx.eclate((Math.random() - 0.5) * 0.6, 1.6, -0.3, ['#ffc93c', '#ff9a2e'], 2, 1.4, 0.07, 1.1); }
       for (const place of [...gens.keys()]) if (!joueurs.some((j) => j.place === place)) { const g = gens.get(place); if (feuVisible) fx.eclate(g.p.racine.position.x, 1, 0.3, [COULEURS[place], '#fff3d6'], 10, 4, 0.14, 0.6); oublier(place); }
       for (const j of joueurs) {

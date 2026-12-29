@@ -1,0 +1,13 @@
+/* Points corrigés après le premier tour d'audit. */
+const {chromium}=require('/opt/node22/lib/node_modules/playwright');
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:640,height:360}});const err=[];p.on('pageerror',e=>err.push(e.stack));p.on('console',m=>m.type()==='error'&&err.push(m.text()));
+await p.addInitScript(()=>{window.__p=[];navigator.getGamepads=()=>window.__p;window.mk=(i,id)=>window.__p[i]={index:i,id,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};window.bt=(i,k,v)=>window.__p[i].buttons[k]={pressed:v,value:+v};window.tap=(i,k,s=.1)=>{bt(i,k,true);esquive.avancer(s);bt(i,k,false);esquive.avancer(.05)}});
+await p.goto('file://'+process.cwd()+'/gare-au-troupeau.html');await p.waitForTimeout(1500);const E=f=>p.evaluate(f),ok=(n,c)=>console.log(c===true?'OK ':'KO ',n,c===true?'':JSON.stringify(c));
+await E(()=>{esquive.regler({fixe:true,combler:4});mk(0,'Xbox 360 Controller');mk(1,'Pro Controller');esquive.avancer(.05);tap(0,0);tap(1,0);bt(0,0,true);esquive.avancer(1);bt(0,0,false);esquive.avancer(5.2)});
+ok('un coeur ramene un coequipier elimine',await E(()=>{const c=esquive.etat.course;c.proch=c.prochCaisse=c.prochTroupeau=999;c.animaux=[];const a=c.js[0],o=c.js.find(j=>j!==a&&j.equipe===a.equipe);o.vivant=false;o.vies=0;o.mort=3;a.x=500;c.caisses=[{type:'coeur',x:510,z:0,h:60,t:0}];esquive.avancer(.1);return o.vivant&&o.vies===1&&o.inv>2}));
+ok('bete annoncee 0,6 s avant son entree',await E(()=>{const c=esquive.etat.course,a=c.creer('compso');const t=c.t;let n=0;while(a.x-a.l/2>1600&&n++<200)esquive.avancer(1/60);return Math.abs(c.t-t-.6)<.05||c.t-t}));
+ok('manette perdue : pause',await E(()=>{__p[1]=null;esquive.avancer(.1);return !!esquive.etat.pause}));await E(()=>{tap(0,13);tap(0,12);tap(0,0);esquive.avancer(.2)});
+ok('un robot joue a sa place',await E(()=>!esquive.etat.pause&&esquive.etat.course.js[1].robot===true));
+ok('retour en pleine course par un appui',await E(()=>{mk(1,'Pro Controller');esquive.avancer(.1);tap(1,0);return !esquive.etat.joueurs[1].perdu&&!esquive.etat.pause&&esquive.etat.course.js[1].robot===false}));
+await p.waitForTimeout(300);const avant=err.length;await E(()=>{const c=esquive.etat.course;window.sauve=c.maj;c.maj=()=>{throw new Error('essai')}});await p.waitForTimeout(400);await E(()=>{const c=esquive.etat.course;c.maj=window.sauve;window.t0=c.t});await p.waitForTimeout(500);ok('une erreur ne fige pas le jeu',await E(()=>esquive.etat.course.t>t0)&&err.length===avant+1);
+console.log('erreurs inattendues',err.filter(e=>!e.includes('essai')));await b.close()})().catch(e=>{console.error(e);process.exit(1)});

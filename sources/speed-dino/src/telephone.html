@@ -1,0 +1,23 @@
+<main id="tel">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div id="course" hidden>
+    <div id="rang"><b></b><span></span></div>
+    <canvas id="carte" width="228" height="136" aria-hidden="true"></canvas>
+    <div id="alerte" role="status"></div>
+    <div id="compte" role="status"></div>
+    <div id="lecon" role="status" hidden></div>
+    <div id="zoneG"></div>
+    <div id="manche"><i></i></div>
+    <div id="boutons">
+      <div class="b" id="deraper" data-b="5"><b>Déraper</b><i></i></div>
+      <div class="b" id="epaule" data-b="1"><b>Épaule</b></div>
+      <div class="b" id="objet" data-b="0"><canvas width="128" height="128"></canvas><b>Objet</b></div>
+    </div>
+    <button id="pause" aria-label="Pause"><i></i><i></i></button>
+  </div>
+  <section id="choix" hidden>
+    <div id="photo"><canvas width="440" height="380"></canvas></div>
+    <div id="fiche"><h1></h1><p></p><dl></dl><div class="ligne"><button id="avant" aria-label="Dino précédent">◄</button><button id="ok" class="fort">C’est prêt !</button><button id="apres" aria-label="Dino suivant">►</button></div><p id="note" role="status"></p></div>
+  </section>
+  <section id="mot" hidden><canvas width="440" height="380" hidden></canvas><h1></h1><p></p><button id="suite" class="fort" hidden>Course suivante</button></section>
+</main>

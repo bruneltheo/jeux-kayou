@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cro-Maçon</title>
+<meta name="claude:search" content="Jeu préhistorique en français pour 2 à 8 joueurs, en équipes, chacun pour soi ou tous ensemble, au clavier ou à la manette. Des hommes des cavernes transportent des matériaux, portent des troncs et scient à deux pour bâtir une cabane avant l'orage, tout en se poussant, se chipant des objets et se lançant les uns les autres. Cartes, décors et cabanes changent à chaque partie. Jeu de fête en 3D.">
+<style>
+@@STYLE@@
+</style>
+<style>
+/* Habillage du jeu, sur la base commune tirée de Kayou. Terrain logique de 1600 x 900, mis à l'échelle par le script. */
+:root{--encre:#2a1710;--os:#fff3d6;--terre:#c4552b;--soleil:#ffc93c;--sable:#efd9a4;--doux:#6b574b}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--encre)}
+body{font:800 22px/1.3 Texte,system-ui,sans-serif;color:var(--encre);user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+#scene{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;overflow:hidden}
+#monde,#jeu{position:absolute;inset:0;width:1600px;height:900px;display:block}
+h1,h2,h3,#annonce strong{font-family:Titre,Impact,sans-serif;font-weight:400;line-height:1}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;outline:0}
+.panneau{position:absolute;left:26px;top:20px;width:640px;height:860px;padding:14px 30px 20px;display:flex;flex-direction:column;background:var(--os);border:6px solid var(--encre);border-radius:26px;box-shadow:0 9px 0 rgba(42,23,16,.55)}
+h1{font-size:88px;color:var(--os);-webkit-text-stroke:15px var(--encre);paint-order:stroke fill;text-shadow:0 8px 0 var(--encre);text-align:center;margin:0 -20px;padding:10px 0 4px;white-space:nowrap;transform:rotate(-2deg)}
+.sous{font-size:21px;color:var(--doux);text-align:center}.alerte{color:#b3240f!important}
+#places{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:7px 10px;margin:6px 0}
+#places li{display:grid;grid-template-columns:38px 1fr;column-gap:10px;align-content:center;padding:0 10px 0 22px;height:53px;cursor:pointer;overflow:hidden;border:4px solid var(--encre);border-radius:14px;background:var(--sable);box-shadow:inset 13px 0 var(--camp,transparent)}
+#places svg{grid-row:1/3;align-self:center;width:36px;height:36px}
+#places b{font:400 21px/1.1 Titre,Impact,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#places span{font-size:15px;line-height:1.1;white-space:nowrap;color:var(--doux)}
+#places .pris{background-color:#fff}#places .robot{background-color:#e6ded0}#places .vide{border-style:dashed;border-color:#a58a68;background:none;color:var(--doux)}#places .perdu{background-color:#ffc4b0}
+#places .vise{background-color:var(--soleil)!important}#places .vise span{color:var(--encre)}
+.option{display:flex;justify-content:space-between;width:100%;padding:4px 16px;text-align:left;border:3px solid transparent;border-radius:12px}
+.option output{color:var(--terre)}.option output::before{content:"◂ "}.option output::after{content:" ▸"}
+.option.vise{background:var(--soleil);border-color:var(--encre)}.option.vise output{color:var(--encre)}
+.gros{font:400 37px/1 Titre,Impact,sans-serif;color:#fff;background:var(--terre);border:5px solid var(--encre);border-radius:18px;box-shadow:0 7px 0 var(--encre);padding:15px 20px 11px;width:100%}
+.gros.vise{background:#e0652f;outline:5px solid var(--soleil);outline-offset:1px}
+.gros:disabled{background:#d9c6a4;color:var(--doux);font-size:27px;cursor:default;outline:0}
+#commencer{margin:8px 0 16px}
+.commandes{border-collapse:collapse;font-size:20px;width:100%}
+.commandes th{text-align:left;color:var(--terre);padding:0}.commandes td{padding:1px 8px 1px 0}
+.petits{display:flex;gap:10px;margin-top:auto}
+.petits button,.secondaire,#liste button{background:#fff;border:4px solid var(--encre);border-radius:14px;padding:6px 14px;font-size:19px}.petits button{flex:auto}
+.petits .vise,.secondaire.vise,#liste .vise{background:var(--soleil)}
+.voile{position:absolute;inset:0;background:rgba(42,23,16,.62);display:grid;place-items:center}
+.boite{background:var(--os);border:6px solid var(--encre);border-radius:26px;padding:28px 48px 34px;width:760px;display:grid;gap:11px}
+.boite h2{font-size:64px;text-align:center}.boite p{color:var(--doux);text-align:center;font-size:21px}#raison:empty{display:none}#raison{color:#b3240f!important}
+.boite .secondaire{font-size:23px;padding:9px}
+.rappel{font-size:22px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 24px}
+kbd{font:inherit;font-size:.86em;background:var(--encre);color:#fff;border-radius:6px;padding:1px 9px;margin-right:5px;white-space:nowrap}
+.glyphe{display:inline-block;width:1.45em;height:1.45em;border-radius:50%;background:var(--encre);vertical-align:-.36em;margin-right:6px}.glyphe svg{display:block}
+#manettes{z-index:3}#manettes .boite{width:1060px}
+#liste{display:grid;gap:10px}#liste div{display:flex;gap:12px;align-items:center;background:#fff;border:4px solid var(--encre);border-radius:14px;padding:9px 16px}
+#liste .temoin{flex:1;color:#4a7a24;font-size:19px}#liste button{padding:5px 12px;font-size:17px}
+#bloque{color:#b3240f!important}#consigne{font-size:27px;color:var(--terre);text-align:center;min-height:36px}
+#annonce{position:absolute;left:50%;top:250px;width:1180px;transform:translateX(-50%);background:var(--os);border:6px solid var(--encre);border-radius:28px;box-shadow:0 10px 0 rgba(42,23,16,.6);padding:24px 30px 26px;text-align:center;pointer-events:none}
+#annonce strong{display:block;font-size:84px;color:var(--soleil);-webkit-text-stroke:13px var(--encre);paint-order:stroke fill;margin-bottom:8px}#annonce>span{display:block;font-size:26px;color:var(--doux)}#annonce .recette{font-size:32px;color:var(--terre);margin:2px 0}
+#annonce .rappel{font-size:27px;margin-top:16px}
+#fin h2{font-size:56px;margin:14px 0 8px;text-align:center}#etoiles{font-size:88px;line-height:1.1;text-align:center}#etoiles i{font-style:normal;color:#dcc79e}#etoiles .plein{color:var(--soleil);-webkit-text-stroke:9px var(--encre);paint-order:stroke fill}
+#bilan{width:100%;border-collapse:collapse;font-size:18px;margin:14px 0 20px;background:#fff;border:4px solid var(--encre)}#bilan th{text-align:left;font-size:16px;color:var(--terre)}
+#bilan th,#bilan td{padding:9px 6px}#bilan tr+tr{border-top:3px solid var(--sable)}#bilan td:first-child{box-shadow:inset 11px 0 var(--c);padding-left:20px}
+#bilan th:first-child{padding-left:20px}#bilan th,#bilan td:first-child{white-space:nowrap}#bilan svg{width:26px;height:26px;vertical-align:-6px;margin-right:8px}
+#bilan.dense th,#bilan.dense td{padding:4px 6px}#bilan.dense{margin:8px 0 12px;font-size:17px}
+.plateforme #etoiles{font-size:62px}
+#fin .gros{margin:auto 0 16px}
+.plateforme #fin button,.plateforme #pause{display:none}.plateforme .panneau{width:840px;height:auto;max-height:640px}.plateforme #fin{padding-top:14px}
+</style>
+</head>
+<body>
+<div id="scene">
+  <canvas id="monde"></canvas>
+  <canvas id="jeu"></canvas>
+  <section id="salon" class="panneau">
+    <h1>Cro-Maçon</h1>
+    <p class="sous">Gâchettes : changer de personnage</p>
+    <ul id="places"><li data-nav data-option="place0"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path/></svg><b></b><span></span></li><li data-nav data-option="place1"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path/></svg><b></b><span></span></li><li data-nav data-option="place2"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path/></svg><b></b><span></span></li><li data-nav data-option="place3"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path/></svg><b></b><span></span></li><li data-nav data-option="place4"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path/></svg><b></b><span></span></li><li data-nav data-option="place5"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path/></svg><b></b><span></span></li><li data-nav data-option="place6"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path/></svg><b></b><span></span></li><li data-nav data-option="place7"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path/></svg><b></b><span></span></li></ul>
+    <button type="button" class="option" data-nav data-option="mode">Mode <output></output></button>
+    <button type="button" class="option" data-nav data-option="decor">Décor <output></output></button>
+    <button type="button" class="option" data-nav data-option="cabane">Cabane <output></output></button>
+    <button type="button" class="option" data-nav data-option="robots">Robots <output></output></button>
+    <button type="button" class="gros" id="commencer" data-nav data-defaut></button>
+    <table class="commandes">
+      <tr><th></th><th>Manette</th><th>ZQSD</th><th>Flèches</th></tr>
+      <tr><td>Prendre, lancer</td><td data-glyphe="action"></td><td>Espace</td><td>Entrée</td></tr>
+      <tr><td>Foncer</td><td data-glyphe="second"></td><td>E</td><td>Maj droite</td></tr>
+      <tr><td>Chiper, porter</td><td data-glyphe="tiers"></td><td>A</td><td>!</td></tr>
+    </table>
+    <div class="petits"><button type="button" class="ouvrirManettes" data-nav>Manettes</button><button type="button" class="son" data-nav></button><button type="button" class="effets" data-nav></button></div>
+  </section>
+  <section id="pause" class="voile" hidden><div class="boite">
+    <h2>Pause</h2><p id="raison"></p><div class="rappel"></div><p>3 farces réussies = 3 plumes : 8 secondes de vitesse. Chacun sa cabane ? Mains vides, reste appuyé près de celle d’un rival pour la démonter. Foncer fait aussi quitter son poste.</p>
+    <button type="button" class="gros" id="reprendre" data-nav data-defaut>Reprendre</button>
+    <button type="button" class="secondaire" id="recommencer" data-nav>Nouvelle partie</button>
+    <button type="button" class="secondaire ouvrirManettes" data-nav>Régler les manettes</button>
+    <button type="button" class="secondaire son" data-nav></button>
+    <button type="button" class="secondaire effets" data-nav></button>
+    <button type="button" class="secondaire" id="quitter" data-nav>Retour à l’accueil</button>
+  </div></section>
+  <section id="fin" class="panneau" hidden>
+    <h2></h2><p class="sous"></p><div id="etoiles" role="img"></div>
+    <table id="bilan"><thead><tr><th></th><th>Pièces</th><th>À deux</th><th>Chipés</th><th>Farces</th><th></th></tr></thead><tbody></tbody></table>
+    <button type="button" class="gros" id="rejouer" data-nav data-defaut>Une autre cabane !</button>
+    <button type="button" class="secondaire" id="salonner" data-nav>Retour à l’accueil</button>
+  </section>
+  <section id="manettes" class="voile" hidden><div class="boite">
+    <h2>Manettes</h2><p>Bouge le stick et appuie sur les boutons pour vérifier que tout répond. Deux Joy-Con font deux joueurs, chacun tenu à l’horizontale. Si la paire apparaît comme une seule manette, choisis « Séparer L et R ». Claviers en plus : IJKL avec U, O, P, et pavé numérique avec 0, point, +.</p><p id="bloque" hidden>Cette page n’a pas le droit de lire les manettes dans ce navigateur. Le clavier fonctionne.</p>
+    <div id="liste"></div><div id="consigne" aria-live="polite"></div>
+    <button type="button" class="secondaire" id="passer" data-nav hidden>Passer cette étape</button>
+    <button type="button" class="gros" id="fermer" data-nav>Fermer</button>
+  </div></section>
+  <div id="annonce" hidden></div>
+</div>
+@@SCRIPTS@@
+</body>
+</html>

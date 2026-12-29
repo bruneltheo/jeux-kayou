@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Jeux Kayou</title>
+<meta name="claude:search" content="Petite console de jeux de fête en français, pour 1 à 8 joueurs sur le même écran, aux manettes ou au clavier. On rejoint un feu de camp préhistorique dans un canyon en 3D, puis on choisit un des six jeux : bagarre d'hommes préhistoriques, cache-cache dans la foule, course d'esquive devant des dinosaures, construction de cabanes, défense d'un château, vol à dos de ptérodactyle. Les places, les manettes et les scores de la soirée restent d'un jeu à l'autre. Party game, couch multiplayer, launcher.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="decor" aria-hidden="true"></canvas>
+<div id="scene">
+  <main id="feu" class="ecran">
+    <h1>Jeux Kayou</h1>
+    <nav id="outils" class="outils">
+      <button type="button" data-nav data-faire="noms" class="pierre petit">Noms</button>
+      <button type="button" data-nav data-faire="manettes" class="pierre petit">Manettes</button>
+      <button type="button" data-nav data-faire="telephone" class="pierre petit" hidden>Téléphone</button>
+      <button type="button" data-nav data-faire="son" class="pierre petit"></button>
+      <button type="button" data-nav data-faire="plein" class="pierre petit">Plein écran</button>
+    </nav>
+    <section id="affiche" aria-live="polite"><canvas width="1076" height="672"></canvas><div><h2></h2><p></p><ul></ul></div></section>
+    <div id="jeux"></div>
+    <div id="places"></div>
+    <p id="aide"></p>
+  </main>
+  <main id="fiche" class="ecran" hidden></main>
+</div>
+<div id="cadre" hidden></div>
+<div id="calque"><div id="voile" hidden></div></div>
+<p id="mot" role="status" aria-live="polite"></p>
+<script src="js/three.js"></script>
+<script src="js/kayou3d.js"></script>
+<script src="js/manettes.js"></script>
+<script src="js/telephone-hote.js"></script>
+<script src="js/peerjs.js"></script>
+<script src="js/telephone-secours.js"></script>
+<script src="js/telephone-liaison.js"></script>
+<script src="js/qrcode.js"></script>
+<script src="js/signes.js"></script>
+<script src="js/catalogue.js"></script>
+<script src="js/dessin.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/son.js"></script>
+<script src="js/principal.js"></script>
+</body>
+</html>
