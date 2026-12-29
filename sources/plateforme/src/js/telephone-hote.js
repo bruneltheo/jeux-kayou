@@ -7,6 +7,8 @@
  *   telephones.etat           // 'attente' | 'pret' | 'impossible'
  *   telephones.versTelephone(index, m), telephones.recevoir = (index, m) => {}   // messages de la page qu'un jeu affiche sur le téléphone
  *   telephones.pret(index)    // change quand cette page est prête, ou rechargée. 0 sinon
+ *   telephones.regard(index)  // { vue, cap, pente, l, h } si ce téléphone attend l'image du jeu, sinon null
+ *   telephones.montrer(index, canevas), telephones.direct(index)   // lui envoyer cette image, si la liaison directe marche
  *   telephones.nombre         // téléphones reliés
  * Options, pour les essais : room (déjà obtenue), maintenant (horloge en ms). */
 function creerTelephones(options = {}) {
@@ -61,13 +63,16 @@ function creerTelephones(options = {}) {
   function envoyer() {
     const places = {}, echo = {};
     for (const [peer, t] of liste) { echo[peer] = t.q; const p = message.places?.[t.index]; if (p) places[peer] = p; }
-    const m = { role: document.visibilityState === 'hidden' ? 'cache' : 'jeux', debut, mode: message.mode || 'simple', titre: message.titre || '', noms: message.noms || {}, consigne: message.consigne || '', ecran: message.ecran || '', regle: message.regle || null, stick2: !!message.stick2, places, echo }, s = JSON.stringify(m);
+    const m = { role: document.visibilityState === 'hidden' ? 'cache' : 'jeux', debut, mode: message.mode || 'simple', titre: message.titre || '', noms: message.noms || {}, consigne: message.consigne || '', ecran: message.ecran || '', regle: message.regle || null, stick2: !!message.stick2, gros: message.gros || 0, places, echo }, s = JSON.stringify(m);
     if (s === dernierEnvoi) return; dernierEnvoi = s; room.presence(m).catch(() => { dernierEnvoi = ''; });
   }
   const api = {
     pads() { maj(); return [...liste.values()].filter((t) => t.pad.connected).map((t) => t.pad); },
     dire(m) { message = m || {}; }, recevoir: null,
     versTelephone(index, m) { for (const [peer, t] of liste) if (t.index === index) room?.vers?.(peer, m); },
+    direct(index) { for (const [peer, t] of liste) if (t.index === index) return !!room?.direct?.(peer); return false; },
+    regard(index) { for (const t of liste.values()) if (t.index === index) { const d = t.objet; return d && t.pad.connected && (d.v === 'fps' || d.v === 'haut') ? { vue: d.v, cap: nombre(d.a / 4) * 4, pente: nombre(d.u), l: Math.max(200, Math.min(3000, +d.s?.[0] || 844)), h: Math.max(150, Math.min(3000, +d.s?.[1] || 390)) } : null; } return null; },
+    montrer(index, canevas) { for (const [peer, t] of liste) if (t.index === index) room?.montrer?.(peer, canevas); },
     pret(index) { for (const t of liste.values()) if (t.index === index && t.pad.connected) return t.pret || 0; return 0; },
     get etat() { return etat; }, get nombre() { return [...liste.values()].filter((t) => t.pad.connected).length; },
   };

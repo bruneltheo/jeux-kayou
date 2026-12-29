@@ -9,6 +9,7 @@
  *   const liaison = await liaisonHote();                  // null dans une page qui l'interdit (page Claude)
  *   liaison.code                                          // à mettre dans l'adresse du téléphone : manette.html#code
  *   const room = liaisonTelephone(code, dire);            // dire(texte) : où en est la connexion
+ * Par le direct seulement, l'image d'un canevas part vers un téléphone : room.montrer(qui, canevas), reçue par room.onVideo(f). room.direct(qui) dit si c'est possible.
  * window.PEER_OPTS et window.RELAIS : d'autres serveurs, pour les essais. */
 const LIAISON = (() => {
   const PREFIXE = 'jeux-kayou-', maintenant = () => performance.now();
@@ -55,13 +56,21 @@ const LIAISON = (() => {
     }
     const c = commun('hote', (m) => envoyer(m));
     c.room.vers = (id, m) => { const t = tels.get(id); if (t) (t.flux ||= flux(() => (t.canal?.open && maintenant() - t.direct < 2500 ? t.canal : null), (o) => relais?.envoie(sujet(code, id), o)))(m); };
+    /* L'image du jeu, vue par ce joueur. Rappelé à chaque image : ne refait l'appel que si le téléphone ou le canevas a changé. */
+    c.room.direct = (id) => { const t = tels.get(id); return !!t?.canal?.open && maintenant() - t.direct < 4000; };
+    c.room.montrer = (id, canevas) => {
+      const t = tels.get(id); if (!t) return; const v = t.video, but = t.canal?.peer; if (v && v.canevas === canevas && v.but === but && (v.appel.open || maintenant() - v.debut < 6000)) return;
+      if (v) { v.appel.close(); t.video = null; } if (!canevas || !c.room.direct(id) || !p?.open) return;
+      const flot = (canevas.flot ||= canevas.captureStream(30)), piste = flot.getVideoTracks()[0]; piste.contentHint = 'motion'; const appel = p.call(but, flot); if (!appel) return; t.video = { canevas, but, appel, debut: maintenant() };
+      const regler = () => { const e = appel.peerConnection?.getSenders().find((x) => x.track); if (!e) return; const q = e.getParameters(); if (!q.encodings?.length) return; q.encodings[0].maxBitrate = 5e6; q.encodings[0].maxFramerate = 30; q.degradationPreference = 'maintain-framerate'; e.setParameters(q).catch(() => {}); }; setTimeout(regler, 600); setTimeout(regler, 3000);
+    };
     function recoit(d, canal) {
       if (!d || typeof d.id !== 'string' || !/^[a-z0-9]{6,20}$/.test(d.id)) return; const id = d.id; let t = tels.get(id);
-      if (d.fin) { if (t) { tels.delete(id); c.oublier(id); } return; }
+      if (d.fin) { if (t) { t.video?.appel.close(); tels.delete(id); c.oublier(id); } return; }
       if (!t) { if (tels.size >= 12) return; tels.set(id, t = { canal: null, direct: -1e9, dit: -1e9, vu: 0, n: 0 }); setTimeout(c.dire, 0); }
       t.vu = maintenant(); if (canal) { t.direct = t.vu; t.canal = canal; } if (d.t === 'flux') { c.recu(id, d); return; } if (!Number.isFinite(d.n) || d.n <= t.n) return; t.n = d.n; c.recu(id, d);
     }
-    setInterval(() => { const n = maintenant(); c.dire(); for (const [id, t] of tels) if (n - t.vu > 15000) { tels.delete(id); c.oublier(id); } }, 1000);
+    setInterval(() => { const n = maintenant(); c.dire(); for (const [id, t] of tels) if (n - t.vu > 15000) { t.video?.appel.close(); tels.delete(id); c.oublier(id); } }, 1000);
     return new Promise((pret) => {
       const api = { room: c.room, get code() { return code; } };
       relais = ouvreRelais(sujet(code, 'ecran'), (d) => recoit(d, null), () => pret(api));
@@ -81,10 +90,11 @@ const LIAISON = (() => {
       const n = maintenant(), o = { ...m, id, n: Date.now() + (n % 1) }; if (x?.open) { dD = n; x.send(o); }
       if (n - direct > 2500 && n - dR > 110) { dR = n; relais.envoie(sujet(code, 'ecran'), o); }
     }
+    let film = null, voir = () => {};
     const c = commun(id, envoyer), relais = ouvreRelais(sujet(code, id), (d) => { secours = maintenant(); if (secours - direct > 2500 || d.t) c.recu('hote', d); }, () => c.dire());
-    const versHote = flux(() => (x?.open && maintenant() - direct < 2500 ? { send: (o) => x.send({ ...o, id }) } : null), (o) => relais.envoie(sujet(code, 'ecran'), { ...o, id })); c.room.vers = (_, m) => versHote(m);
+    const versHote = flux(() => (x?.open && maintenant() - direct < 2500 ? { send: (o) => x.send({ ...o, id }) } : null), (o) => relais.envoie(sujet(code, 'ecran'), { ...o, id })); c.room.vers = (_, m) => versHote(m); c.room.onVideo = (f) => { voir = f; if (film) f(film); };
     function appeler() { essai = maintenant(); x?.close(); const k = x = p.connect(PREFIXE + code, { reliable: false, serialization: 'json' }); k.on('data', (d) => { if (k !== x || !d) return; direct = maintenant(); c.recu('hote', d); }); k.on('open', () => { if (k === x) c.dire(); }); }
-    function brancher() { essai = maintenant(); const q = p = peer(); q.on('open', () => { if (q === p) appeler(); }); q.on('error', () => {}); }
+    function brancher() { essai = maintenant(); const q = p = peer(); q.on('open', () => { if (q === p) appeler(); }); q.on('call', (a) => { a.on('stream', (s) => { film = s; voir(s); }); a.answer(); }); q.on('error', () => {}); }
     brancher();
     let tour = maintenant();
     setInterval(() => {
