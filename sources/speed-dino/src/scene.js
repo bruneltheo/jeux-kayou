@@ -2,7 +2,7 @@
 const Vue = (() => {
   const K = Kayou3D, { T } = K, INCL = 0.33, FOV = 20; // inclinaison de la caméra en radians, points peints par unité
   const COS = Math.cos(INCL), SIN = Math.sin(INCL), HMAX = 28.5;
-  let PX = 36, poursuite = false, large = 62, reg = { x: 0, z: 0, a: 0, h: 0, neuf: true }, w, fx, actif = false, calme = false, decor = null, piste = null, eau = null, t = 0, coureurs = new Map(), objets = null, cam = { x: 0, z: 0, h: HMAX }, fini = false, ombres = null, terreau = null;
+  let PX = 36, poursuite = false, vueTel = 'derriere', large = 62, reg = { x: 0, z: 0, a: 0, h: 0, neuf: true }, w, fx, actif = false, calme = false, decor = null, piste = null, eau = null, t = 0, coureurs = new Map(), objets = null, cam = { x: 0, z: 0, h: HMAX }, fini = false, ombres = null, terreau = null;
   const THEMES = {
     canyon: { fond: '#dfae70', taches: ['#cf9656', '#ecc68e', '#c98d50'], piste: '#efd29a', bord: '#b9804a', grain: ['#ddb878', '#f9e4ba'], mur: [['#b5653a', '#e0a870'], ['#9c4f2d', '#cb8650'], ['#c47a48', '#e6b885']], amb: { fond: '#d8b06a', ciel: '#dfe9ff', sol: '#b9783f', soleil: '#fff1d6', force: 3.6, forceCiel: 1.35 }, trait: '#8a5230' },
     marais: { fond: '#7ea342', taches: ['#6c9236', '#93b852', '#5f8330'], piste: '#e2c990', bord: '#6f7a35', grain: ['#cbae72', '#f2e0b0'], mur: [['#7c4522', '#a5622f'], ['#5f8f2f', '#a4cc4e'], ['#8a6844', '#b98a58']], liquide: ['#2f8f86', '#1f6a6c', '#8fe0c8'], amb: { fond: '#7ea342', ciel: '#e8ffe0', sol: '#6f7a35', soleil: '#fff6d0', force: 3.3, forceCiel: 1.5 }, trait: '#4c5a22' },
@@ -116,17 +116,18 @@ const Vue = (() => {
     const k = dt <= 0 ? 1 : 1 - Math.exp(-dt * 2.6); cam.h += (H - cam.h) * k * 0.7; cam.x += (x - cam.x) * k; cam.z += (z - cam.z) * k; const h = cam.h, lx = Math.max(0, 50.5 - h * 16 / 9), lz = Math.max(0, 28 - h * 0.93); cam.vx = Math.max(-lx, Math.min(lx, cam.x)); cam.vz = Math.max(-lz, Math.min(lz, cam.z)) - h * 0.055;
   }
   function placer() { const d = cam.h / Math.tan(FOV / 2 * Math.PI / 180), s = calme ? 0 : fx.secousse, a = Math.sin(t * 71) * s * 0.7, b = Math.cos(t * 63) * s * 0.7; w.cam.position.set(cam.vx + a, d * COS, cam.vz + d * SIN + b); w.cam.lookAt(cam.vx + a, 0, cam.vz + b); }
-  /* La caméra du téléphone : derrière le dino, un peu au-dessus du cavalier. penche : le pouce, pour répondre tout de suite */
+  /* La caméra du téléphone : derrière le dino, un peu au-dessus du cavalier ; par les yeux du cavalier (fps) ; ou d'en haut. penche : le pouce, pour répondre tout de suite */
   function derriere(j, dt, penche) {
     const k = reg.neuf ? 1 : 1 - Math.exp(-dt * 9), tombe = j.chute > 0, da = ecart(j.a, reg.a); if (reg.neuf) { reg.a = j.a; reg.x = j.x; reg.z = j.z; reg.h = j.h; reg.neuf = false; }
     if (!(j.sonne > 0 && j.tourne)) reg.a += da * (1 - Math.exp(-dt * 6.5)); reg.x += (j.x - reg.x) * (1 - Math.exp(-dt * 22)); reg.z += (j.z - reg.z) * (1 - Math.exp(-dt * 22)); if (!tombe) reg.h += (j.h - reg.h) * k;
     const G = j.geant > 0 ? 1.35 : 1, a = reg.a - penche * 0.05, s = Math.sin(a), c = Math.cos(a), d = 8.8 * G, y = 5.9 * G + Math.max(0, reg.h) * 0.8, q = calme ? 0 : fx.secousse, ex = Math.sin(t * 71) * q * 0.5, ey = Math.cos(t * 63) * q * 0.5;
     large += ((j.boost > 0 ? 72 : 62) - large) * Math.min(1, dt * 5); if (Math.abs(w.cam.fov - large) > 0.05) { w.cam.fov = large; w.cam.updateProjectionMatrix(); }
-    w.cam.position.set(reg.x - s * d + ex, y + ey, reg.z - c * d); w.cam.up.set(calme ? 0 : -c * penche * 0.03, 1, calme ? 0 : s * penche * 0.03); w.cam.lookAt(reg.x + s * 7 + ex, 1.7 + Math.max(0, reg.h) * 0.7, reg.z + c * 7); w.suit(reg.x + s * 9, 0, reg.z + c * 9);
+    const fps = vueTel === 'fps', haut = vueTel === 'haut', dd = fps ? -0.5 : haut ? 9 : d, yy = fps ? 3.1 * G + Math.max(0, reg.h) : haut ? 34 : y;
+    w.cam.position.set(reg.x - s * dd + ex, yy + ey, reg.z - c * dd); w.cam.up.set(calme ? 0 : -c * penche * 0.03, 1, calme ? 0 : s * penche * 0.03); w.cam.lookAt(reg.x + s * (fps ? 12 : 7) + ex, 1.7 + Math.max(0, reg.h) * 0.7, reg.z + c * 7); w.suit(reg.x + s * 9, 0, reg.z + c * 9);
   }
   function dessine({ dt = 0, course, partie, etat, suivis = [], serre = 17, moi, penche = 0 }) {
     if (!actif || !decor) return; t += dt; if (eau) eau.uniforms.t.value = t; ombres?.va(t); if (course) animer(course, partie, dt, etat); const pas = Math.floor(t * 4.4) % 2; for (const g of decor.userData.public) { g[0].visible = !pas; g[1].visible = !!pas; }
-    if (poursuite && moi) { derriere(moi, dt, penche); const m = coureurs.get(`${moi.no}`); if (m) m.anneau.visible = false; } else { cadrer(suivis, dt, serre); placer(); } fx.vit(dt); w.avance(dt); w.dessine();
+    if (poursuite && moi) { derriere(moi, dt, penche); const m = coureurs.get(`${moi.no}`); if (m) { m.anneau.visible = false; if (vueTel === 'fps') m.visible = false; } } else { cadrer(suivis, dt, serre); placer(); } fx.vit(dt); w.avance(dt); w.dessine();
   }
 
   /* ---------- Portraits : montures, têtes et objets pour les menus ---------- */
@@ -142,7 +143,7 @@ const Vue = (() => {
 
   return {
     ouvrir(canvas, immobile, tel = false) { calme = immobile; poursuite = tel; if (tel) PX = 26; try { w = K.monde({ canvas, fov: tel ? 62 : FOV, ombres: tel ? 24 : 58 }); w.cam.near = tel ? 0.4 : 20; w.cam.far = 320; fx = K.effets(w.scene); actif = true; } catch (e) { console.warn('3D indisponible', e); actif = false; } return actif; },
-    get actif() { return actif; }, get monde() { return w; }, get fx() { return fx; }, regle(q) { if (w) w.regle(q); }, taille(l, h) { if (actif) w.taille(l, h); }, mesure(ms) { if (actif) w.mesure(ms); },
+    set vue(v) { vueTel = v; }, get actif() { return actif; }, get monde() { return w; }, get fx() { return fx; }, regle(q) { if (w) w.regle(q); }, taille(l, h) { if (actif) w.taille(l, h); }, mesure(ms) { if (actif) w.mesure(ms); },
     charger, dessine, sansCoureurs() { for (const m of coureurs.values()) Modeles.jette(m); coureurs.clear(); fx?.vide(); reg.neuf = true; }, vider() { if (actif) { vider(); piste = null; } }, portraitMonture, portrait, image, recadrer(x = 0, z = 0, h = HMAX) { cam.x = x; cam.z = z; cam.h = h; },
     devant: (x, z) => (x - w.cam.position.x) * Math.sin(reg.a) + (z - w.cam.position.z) * Math.cos(reg.a), ecran: (x, y, z) => { if (!actif) return [0, 0]; const [a, b] = w.ecran(x, y, z); return [a / w.L * 1600, b / w.H * 900]; }, get zoom() { return HMAX / cam.h; },
   };

@@ -23,6 +23,7 @@ h1,#rang b,#compte,.b b,button{font-family:Titre,Impact,sans-serif;font-weight:4
 #objet{width:104px;height:104px;right:calc(16px + var(--ad,0px));bottom:26px}#objet canvas{width:74px;height:74px;grid-area:1/1}#objet b{grid-area:1/1}#objet.plein{background:var(--ambre)}#objet.plein b{display:none}#objet:not(.plein) canvas{display:none}#objet.plein.on{background:var(--c)}#objet:not(.plein){opacity:.72}
 #deraper{width:112px;height:112px;right:calc(134px + var(--ad,0px));bottom:16px;overflow:hidden}#deraper i{position:absolute;left:0;right:0;bottom:0;height:0;background:var(--ambre)}#deraper.fort i{background:#ff3fa8}
 #epaule{width:84px;height:84px;right:calc(22px + var(--ad,0px));bottom:146px}#epaule.attend{opacity:.5}#epaule b{font-size:17px}
+#vue{position:absolute;right:calc(12px + var(--ad,0px));top:74px;height:38px;min-width:48px;padding:0 9px;font-size:15px;border:3px solid var(--encre);border-radius:12px;background:var(--os);color:var(--encre)}
 #pause{position:absolute;right:calc(12px + var(--ad,0px));top:12px;width:48px;height:48px;padding:0;display:flex;gap:6px;align-items:center;justify-content:center;border:3px solid var(--encre);border-radius:14px;background:var(--os)}#pause i{width:6px;height:20px;border-radius:2px;background:var(--encre)}
 section{position:absolute;inset:0;background:#e0a45c;color:var(--encre)}
 section h1{margin:0;font-size:46px;line-height:1.05}
