@@ -143,5 +143,12 @@ const Scene3 = (() => {
     const k = look + coul + sig; if (portraits.has(k)) return portraits.get(k); const F = Mod.formesDe(look, coul, sig), g = new T.Group(); g.add(Mod.maille(F.tete)); g.rotation.set(0.05, 0.45, 0); const b = new T.Box3().setFromObject(g), c = b.getCenter(new T.Vector3()), s = 9 / Math.max(b.max.y - b.min.y, b.max.x - b.min.x); g.scale.setScalar(s); g.position.copy(c).multiplyScalar(-s); for (const o of calques.values()) o.racine.visible = false; scene2.add(g); w.cam.position.x = w.cam.position.y = 0; w.rendu.render(scene2, w.cam); scene2.remove(g);
     const i = document.createElement('canvas'); i.width = i.height = 160; const e = vue.height / 900, r = 210 * e; i.getContext('2d').drawImage(vue, vue.width / 2 - r, vue.height / 2 - r, 2 * r, 2 * r, 0, 0, 160, 160); portraits.set(k, i); return i;
   }
-  return { creer, taille, dessiner, calque, portrait, chauffer, nettoyer, oublier, preparer, place, get w() { return w; }, get reste() { return files.length; } };
+  /* La vue d'un joueur pour son téléphone : sur le dos de son ptéro, ou de face avec le jeu entier autour de lui (voir KayouJeu.vue, plateforme/src/js/hote.js). */
+  let oeil = null;
+  function vueDe(v, m, j, f) {
+    if (!w || !jeu.visible || !m || !j) return null; oeil = oeil || new T.PerspectiveCamera(60, 2, 0.15, 260); const o = j.oeuf ? oeufs.get(j.no) : montures.get(cle(f, m.ere)); if (!o) return null; const q = o.racine.position, a = m.battle ? j.vise : 0, d = [Math.cos(a), -Math.sin(a), 0], up = haut ? [0, 0, 1] : [0, 1, 0];
+    if (!haut && m.battle) { d[0] = d[0] < 0 ? -1 : 1; d[1] = 0; }
+    const e = v.vue === 'fps' ? [q.x - d[0] * 4.2 + up[0] * 2, q.y - d[1] * 4.2 + up[1] * 2, q.z + up[2] * 2] : [q.x, q.y - 2, q.z]; KayouJeu.suivre(oeil, v, e, d, up, 17); return { rendu: w.rendu, scene: w.scene, camera: oeil };
+  }
+  return { vueDe, creer, taille, dessiner, calque, portrait, chauffer, nettoyer, oublier, preparer, place, get w() { return w; }, get reste() { return files.length; } };
 })();

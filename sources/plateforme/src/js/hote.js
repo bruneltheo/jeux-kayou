@@ -53,7 +53,13 @@
     pannes = rate ? pannes + 1 : 0; if (pannes === 90) parent.postMessage({ type: 'kayou:erreur' }, '*'); // une seconde et demie sans une image : la plateforme propose de recommencer
   })();
   window.KayouJeu = {
-    vue(f) { vueJeu = f; hote.avecVues?.(); },
+    vue(f, o = {}) { vueJeu = f; hote.avecVues?.(o); }, // o.rail : le jeu va tout droit ; tourner la tête ne change pas la direction du stick, et v.cap vaut 0 devant soi
+    /* Pour un jeu en rail : les yeux en (x, y, z), qui regardent vers l'avant (dx, dy, dz) ; sinon la vue de côté, centrée sur le joueur. */
+    suivre(camera, v, [x, y, z], [dx, dy, dz], haut = [0, 1, 0], recul = 20) {
+      camera.up.set(...haut); if (v.vue !== 'fps') { camera.up.set(0, 1, 0); camera.position.set(x + 2, y + 2, z + recul); camera.lookAt(x + 2, y + 1, z); return; }
+      const c = Math.cos(v.cap), s = Math.sin(v.cap), k = Math.cos(v.pente), p = Math.sin(v.pente), g = [dy * haut[2] - dz * haut[1], dz * haut[0] - dx * haut[2], dx * haut[1] - dy * haut[0]]; // g : la droite
+      camera.position.set(x, y, z); camera.lookAt(x + (dx * c + g[0] * s) * k + haut[0] * p, y + (dy * c + g[1] * s) * k + haut[1] * p, z + (dz * c + g[2] * s) * k + haut[2] * p);
+    },
     /* Les yeux en (x, y, z), ou la caméra au-dessus du joueur à cette hauteur. Le haut de la carte est vers z négatif. */
     placer(camera, v, x, y, z, haut = 15) { if (v.vue === 'fps') { const c = Math.cos(v.pente); camera.position.set(x, y, z); camera.up.set(0, 1, 0); camera.lookAt(x + Math.sin(v.cap) * c, y + Math.sin(v.pente), z - Math.cos(v.cap) * c); } else { camera.position.set(x, haut, z + haut * 0.42); camera.up.set(0, 1, 0); camera.lookAt(x, 0, z); } },
     regarder(joueur, cap) { hote.regarder?.(joueur, cap); }, // tourne la tête de ce joueur, par exemple quand il revient en jeu

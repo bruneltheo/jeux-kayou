@@ -116,7 +116,7 @@ function creerManetteTactile(racine, options = {}) {
 
   /* Le regard, en FPS : glisser tourne la tête tout de suite, sans attendre l'ordinateur. 0 regarde vers le haut de la carte, dans le sens des aiguilles d'une montre. */
   const regard = { cap: 0, pente: 0 }, glisse = new Map(), SENS = { doux: 3.2, normal: 5, vif: 7.5 }; let avantTour = 0; // SENS : radians pour toute la largeur de l'écran
-  function tourner(dc, dp) { regard.cap = Math.atan2(Math.sin(regard.cap + dc), Math.cos(regard.cap + dc)); regard.pente = Math.max(-0.7, Math.min(0.7, regard.pente + dp)); sale = true; cadre?.f.caler?.(); versPage({ type: 'kayou:cap', cap: regard.cap, pente: regard.pente }); }
+  function tourner(dc, dp) { regard.cap = Math.atan2(Math.sin(regard.cap + dc), Math.cos(regard.cap + dc)); if (maPlace?.rail) regard.cap = Math.max(-1.5, Math.min(1.5, regard.cap)); regard.pente = Math.max(-0.7, Math.min(0.7, regard.pente + dp)); sale = true; cadre?.f.caler?.(); versPage({ type: 'kayou:cap', cap: regard.cap, pente: regard.pente }); }
   const pousse = (v) => Math.sign(v) * Math.max(0, Math.abs(v) - 0.12) ** 1.5 * 3.4;
   function tour(t) { requestAnimationFrame(tour); const dt = Math.min(0.05, (t - avantTour) / 1000); avantTour = t; if (enFps() && (etat.x2 || etat.y2)) { tourner(pousse(etat.x2) * dt, -pousse(etat.y2) * dt * 0.6); envoyer(); } }
   requestAnimationFrame(tour);
@@ -210,7 +210,7 @@ function creerManetteTactile(racine, options = {}) {
     if (page && page !== 'video' && !/^[\w-]+\.html(\?v=\w+)?$/.test(page)) page = '';
     if ((cadre?.page || '') !== page) {
       if (cadre) { cadre.f.finir?.(); cadre.f.remove(); cadre = null; m.classList.remove('dessus', 'libre-page'); lacherCadre(); envoyer(true); }
-      if (page === 'video') { const f = film(); cadre = { page, f, pret: 0, sous: true, noms: null }; corps.prepend(f); envoyer(true); }
+      if (page === 'video') { const f = film(); cadre = { page, f, pret: 0, sous: true, noms: null }; regard.cap = regard.pente = 0; corps.prepend(f); envoyer(true); }
       else if (page) { const f = document.createElement('iframe'); f.allow = 'fullscreen; autoplay; screen-wake-lock'; f.title = 'Vue du jeu'; f.src = `jeux/${page}`; cadre = { page, f, pret: 0, sous: !!sous, noms: null }; if (sous) corps.prepend(f); else m.append(f); }
     }
     const oui = !!(cadre?.pret && vu && regle.hidden && !echange); if (oui === m.classList.contains('ecran')) return;
@@ -233,7 +233,7 @@ function creerManetteTactile(racine, options = {}) {
     if (!room || !(sale || force)) return; sale = false;
     // Sans vue FPS, le stick droit dirige aussi quand le gauche est libre, sauf dans un jeu qui s'en sert pour viser.
     const fps = enFps(), { x2, y2 } = etat, seul2 = !fps && !hote?.presence.stick2 && !etat.x && !etat.y; let x = seul2 ? x2 : etat.x, y = seul2 ? y2 : etat.y;
-    if (fps) { const c = Math.cos(regard.cap), s = Math.sin(regard.cap), n = (v) => Math.round(v * 100) / 100; [x, y] = [n(x * c - y * s), n(x * s + y * c)]; }
+    if (fps && !maPlace?.rail) { const c = Math.cos(regard.cap), s = Math.sin(regard.cap), n = (v) => Math.round(v * 100) / 100; [x, y] = [n(x * c - y * s), n(x * s + y * c)]; }
     room.presence({ role: document.visibilityState === 'hidden' ? 'cache' : 'manette', x, y, x2: fps ? 0 : x2, y2: fps ? 0 : y2, a: fps ? Math.round(regard.cap * 100) / 100 : null, b: etat.b, r: recents.reduce((v, t, i) => v | (performance.now() - t < 900 ? 1 << i : 0), 0), c: [...etat.c], k: cle, v: cadre?.page === 'video' && maPlace?.vu ? vue : null, u: Math.round(regard.pente * 100) / 100, s: cadre?.page === 'video' ? [Math.round(L), Math.round(H)] : null, e: cadre?.pret || 0, n: ++envois, q, d: delai }).catch(() => { sale = true; });
   }
   // Tant qu'un doigt est posé, l'état est répété : l'ordinateur relâche tout s'il n'entend plus rien.
@@ -257,7 +257,7 @@ function creerManetteTactile(racine, options = {}) {
     const moi = room.peers().find((p) => p.sameTab)?.peer, d = hote.presence, place = d.places?.[moi];
     maPlace = place; const page = String(place?.ecran || (cadre && d.ecran === cadre.page ? d.ecran : '')); // une coupure cache la vue du jeu sans la recharger
     if (vue === 'sans' && !place?.oblige) montrerCadre('', false); else montrerCadre(page, !!place?.vu, place ? !!place.manette : cadre?.sous);
-    $('.changer').hidden = !!echange || !(place?.manette && place.vu); $('.changer span').textContent = { fps: 'FPS', haut: 'Haut', sans: 'Vue' }[vue];
+    $('.changer').hidden = !!echange || !(place?.manette && place.vu); $('.changer span').textContent = { fps: 'FPS', haut: place?.rail ? 'Côté' : 'Haut', sans: 'Vue' }[vue];
     const avant = complet; habiller(); if (avant !== complet && doigts.size) toutLacher(); // les places ont changé sous les doigts
     const couleur = /^#[0-9a-f]{6}$/i.test(place?.couleur) ? place.couleur : '#c4552b'; m.style.setProperty('--c', couleur);
     const qui = $('.qui'); qui.innerHTML = place ? (FORMES[place.symbole] ? `<svg viewBox="0 0 24 24">${FORMES[place.symbole]}</svg>` : '') : ''; if (place) qui.append(String(place.nom || '').slice(0, 10));

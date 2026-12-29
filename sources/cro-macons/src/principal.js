@@ -528,6 +528,7 @@
     const n = e.data.type.slice(6);
     if (Object.prototype.hasOwnProperty.call(API, n)) API[n](e.data);
   });
+  if (window.KayouJeu && KayouJeu.vue) KayouJeu.vue(v => ecran === 'jeu' ? Rendu.vueDe(v, partie) : null);
   if (window.parent !== window) window.parent.postMessage({ type: 'kayou:pret', jeu: 'cro-macons' }, '*');
   // « avancer » et « etat » servent aussi aux essais automatiques.
   window.CroMacons = Object.assign({ avancer, etat: () => ({ ecran, partie, robots, vue, joueurs, choix }), outils: racine }, API);
