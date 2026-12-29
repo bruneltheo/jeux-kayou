@@ -108,13 +108,13 @@ const JEUX = [
   {
     id: 'cro-paumes', fichier: 'jeux/cro-paumes.html', nom: 'Cro-Paumés', accroche: 'Perdus la nuit', centre: 262,
     min: 1, max: 8, duree: '10 à 20 min', tiers: 5,
-    regles: ['Tous dans la même tribu : retrouvez le village avant l’aube. Une seule carte pour tous.', 'Les coffres jaunes cachent des armes. Bois, silex et os allument les feux et réparent les ponts.', 'La lampe éclaire, mais les dinos la voient. Relève tes amis à terre.'],
+    regles: ['Tous dans la même tribu : retrouvez le village avant l’aube. Une seule carte pour tous.', 'Les coffres jaunes cachent des armes. Bois, silex et os allument les feux et réparent les ponts.', 'Au téléphone, tu vois par les yeux de ton personnage. La lampe attire les dinos.'],
     commandes: [['action', 'Taper'], ['second', 'Prendre, ouvrir, rouler'], ['second', 'Garder : relever un ami'], ['tiers', 'Lampe (garder : lire la carte)']],
     robots: () => 0,
     options: [
       modes('ensemble', 'ensemble'),
-      { id: 'taille', nom: 'Forêt', valeurs: [['courte', 'petite, 11 min'], ['normale', 'moyenne, 17 min'], ['longue', 'grande, 20 min']], defaut: 'normale' },
-      { id: 'niveau', nom: 'Difficulté', valeurs: [['tranquille', 'tranquille'], ['normal', 'normale'], ['feroce', 'féroce']], defaut: 'normal' },
+      { id: 'taille', nom: 'Forêt', valeurs: [['courte', 'petite, 11 min'], ['normale', 'moyenne, 15 min'], ['longue', 'grande, 18 min'], ['immense', 'immense, 20 min']], defaut: 'normale' },
+      { id: 'niveau', nom: 'Difficulté', valeurs: [['tranquille', 'tranquille'], ['normal', 'normale'], ['feroce', 'féroce'], ['cauchemar', 'cauchemar']], defaut: 'normal' },
     ],
   },
 ];
