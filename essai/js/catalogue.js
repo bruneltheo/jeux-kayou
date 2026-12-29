@@ -106,18 +106,18 @@ const JEUX = [
     ],
   },
   {
-    id: 'cro-paumes', fichier: 'jeux/cro-paumes.html?v=8c1fafb7', nom: 'Cro-Paumés', accroche: 'Perdus la nuit', centre: 262,
+    id: 'cro-paumes', fichier: 'jeux/cro-paumes.html?v=496d502b', nom: 'Cro-Paumés', accroche: 'Perdus la nuit', centre: 262,
     min: 1, max: 8, duree: '10 à 20 min', tiers: 5,
-    regles: ['Tous dans la même tribu : retrouvez le village avant l’aube. Une seule carte pour tous.', 'Les coffres jaunes cachent des armes. Bois, silex et os allument les feux et réparent les ponts.', 'La lampe éclaire, mais les dinos la voient. Relève tes amis à terre.'],
+    regles: ['Tous dans la même tribu : retrouvez le village avant l’aube. Une seule carte pour tous.', 'Les coffres jaunes cachent des armes. Bois, silex et os allument les feux et réparent les ponts.', 'Au téléphone, tu vois par les yeux de ton personnage. La lampe attire les dinos.'],
     commandes: [['action', 'Taper'], ['second', 'Prendre, ouvrir, rouler'], ['second', 'Garder : relever un ami'], ['tiers', 'Lampe (garder : lire la carte)']],
     robots: () => 0,
     options: [
       modes('ensemble', 'ensemble'),
-      { id: 'taille', nom: 'Forêt', valeurs: [['courte', 'petite, 11 min'], ['normale', 'moyenne, 17 min'], ['longue', 'grande, 20 min']], defaut: 'normale' },
-      { id: 'niveau', nom: 'Difficulté', valeurs: [['tranquille', 'tranquille'], ['normal', 'normale'], ['feroce', 'féroce']], defaut: 'normal' },
+      { id: 'taille', nom: 'Forêt', valeurs: [['courte', 'petite, 11 min'], ['normale', 'moyenne, 15 min'], ['longue', 'grande, 18 min'], ['immense', 'immense, 20 min']], defaut: 'normale' },
+      { id: 'niveau', nom: 'Difficulté', valeurs: [['tranquille', 'tranquille'], ['normal', 'normale'], ['feroce', 'féroce'], ['cauchemar', 'cauchemar']], defaut: 'normal' },
     ],
   },
 ];
 
 const SURNOMS = ['Mamou', 'Silex', 'Grok', 'Ouga', 'Bouga', 'Kayou', 'Fougère', 'Gourdin', 'Griotte', 'Rexou', 'Trico', 'Lianou', 'Tonnerre', 'Plume', 'Granit', 'Mousse', 'Braise', 'Volcan', 'Ptéro', 'Galet', 'Racine', 'Orage', 'Ambre', 'Zouga', 'Bidou', 'Croco', 'Tapir', 'Pépite', 'Gronk', 'Loulou'];
-const PAGES_TELEPHONE = { 'cro-paumes-telephone.html': 'c4d7d3b8', 'speed-dino-telephone.html': 'd080104d' };
+const PAGES_TELEPHONE = { 'cro-paumes-telephone.html': 'c16a7f81', 'speed-dino-telephone.html': 'd080104d' };
