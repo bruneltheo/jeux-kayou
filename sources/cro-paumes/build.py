@@ -17,7 +17,7 @@ html,body{{margin:0;height:100%;overflow:hidden;background:#0b1020}}canvas{{disp
 </script></body></html>'''
 pathlib.Path('cro-paumes.html').write_text(page, 'utf-8'); print(len(page) // 1024, 'Ko')
 
-# La page du téléphone : la manette et la carte de celui qui la porte
+# La page du téléphone : la forêt vue par les yeux de son joueur, et la carte de celui qui la porte. La manette est à la plateforme
 tel = f'''<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><title>Cro-Paumés, téléphone</title><meta name="robots" content="noindex">
 <style>
@@ -26,6 +26,9 @@ tel = f'''<!DOCTYPE html>
 </style></head><body>
 {lire('src/telephone.html')}
 <script>
-{chr(10).join(lire('src/' + f) for f in ['carte.js', 'telephone.js'])}
+{chr(10).join(lire(C / f) for f in ['three.js', 'kayou3d.js'])}
+</script>
+<script>
+{chr(10).join(lire('src/' + f) for f in ['carte.js', 'partie.js', 'dessin.js', 'dinos3d.js', 'modeles.js', 'scene.js', 'telephone.js'])}
 </script></body></html>'''
 pathlib.Path('telephone.html').write_text(tel, 'utf-8'); print(len(tel) // 1024, 'Ko pour le téléphone')

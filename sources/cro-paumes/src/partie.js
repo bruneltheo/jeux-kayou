@@ -28,7 +28,7 @@ const NIVEAUX = {
   tranquille: { mal: 0.55, pv: 0.75, vue: 0.75, braises: 6, huile: 260, rode: 1.8 },
   normal: { mal: 1, pv: 1, vue: 1, braises: 3, huile: 180, rode: 1 },
   feroce: { mal: 1.35, pv: 1.3, vue: 1.2, braises: 2, huile: 140, rode: 0.7 },
-  cauchemar: { mal: 1.8, pv: 1.6, vue: 1.4, braises: 0, huile: 105, rode: 0.45 },
+  cauchemar: { mal: 1.6, pv: 1.45, vue: 1.35, braises: 1, huile: 110, rode: 0.55 },
 };
 const VITESSE = 6.4, DISCRET = 3.7, RAYON_LAMPE = 9, RAYON_NOIR = 2.6, ECART_X = 42, ECART_Z = 23, RELEVER = 1.8;
 const TAMPON = 0.18; // un appui trop tôt est gardé ce temps-là, puis part dès que possible
