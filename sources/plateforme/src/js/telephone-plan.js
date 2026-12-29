@@ -1,10 +1,11 @@
 /* Où va chaque bouton de la manette du téléphone. Aucun affichage ici : des nombres, faciles à vérifier (telephone/essai/plan.js).
  *   planManette({ L, H, marges: { g, d, h, b }, modele, boutons: [numéros montrés], outils: 3, debout: false })
+ * gros : le bouton le plus utile, mis en grand sous le pouce quand la manette est sur la vue (lancer, dans Kayou).
  * dessus : la manette est posée sur la vue du jeu, comme dans les FPS de téléphone. Le gros bouton est sous le pouce droit, les autres en arc autour,
  * les réglages et la pause en haut à droite. Le haut à gauche, le haut au milieu et le centre restent libres pour le jeu.
  * Rend { b: { numéro: { x, y, l, h, rond } }, base, base2, entete, outils, zone } en pixels ; x et y sont des centres, base et base2 ont un rayon r.
  * Tout est calculé depuis la place libre : rien ne se touche, rien ne sort, encoche et barre du téléphone comprises. */
-function planManette({ L, H, marges = {}, modele = 'kayou', boutons, outils = 3, debout = false, dessus = false }) {
+function planManette({ L, H, marges = {}, modele = 'kayou', boutons, outils = 3, debout = false, dessus = false, gros = 0 }) {
   const borne = (v, a, b) => Math.max(a, Math.min(b, v)), a = (i) => boutons.includes(i), b = {}, E = 8;
   const x0 = (marges.g || 0) + 10, x1 = L - (marges.d || 0) - 10, y0 = (marges.h || 0) + 8, y1 = H - (marges.b || 0) - 14, l = x1 - x0;
   const pave = (i, x, y, w, h) => { b[i] = { x: x + w / 2, y: y + h / 2, l: w, h, rond: false }; }, rond = (i, x, y, t) => { b[i] = { x, y, l: t, h: t, rond: true }; };
@@ -16,8 +17,8 @@ function planManette({ L, H, marges = {}, modele = 'kayou', boutons, outils = 3,
 
   if (dessus) {
     const n = outils + 1, w = Math.min(50, l * 0.075), hr = 40, haut = y0 + hr + 10, A = y1 - haut; plan.outils = { x: x1 - n * w, y: y0, l: outils * w - 6, h: hr }; pave(9, x1 - w, y0, w, hr);
-    const beaucoup = boutons.length > 5, emotes = beaucoup ? [10, 11].filter(a) : [], autour = (beaucoup ? [1, 2, 5, 3, 4, 6, 7] : [1, 10, 5, 2, 3]).filter(a), t = borne(Math.min(H * 0.26, l * 0.12, (A - (beaucoup ? 24 : 12)) / (beaucoup ? 2.46 : 1.72)), 52, 104), s = Math.max(40, t * 0.72);
-    const r1 = (t + s) / 2 + 9, r2 = r1 + s + 8, fx = x1 - Math.max(t / 2, r1 * 0.34 + s / 2) - 2, fy = y1 - t / 2; rond(0, fx, fy, t);
+    const beaucoup = boutons.length > 5, emotes = beaucoup ? [10, 11].filter(a) : [], autour = (beaucoup ? [1, 2, 5, 3, 4, 6, 7] : [1, 10, 5, 2, 3]).map((i) => (i === gros ? 0 : i)).filter(a), t = borne(Math.min(H * 0.26, l * 0.12, (A - (beaucoup ? 24 : 12)) / (beaucoup ? 2.46 : 1.72)), 52, 104), s = Math.max(40, t * 0.72);
+    const r1 = (t + s) / 2 + 9, r2 = r1 + s + 8, fx = x1 - Math.max(t / 2, r1 * 0.34 + s / 2) - 2, fy = y1 - t / 2; rond(gros, fx, fy, t);
     const place = (i, r, angle) => rond(i, fx + r * Math.cos(angle * Math.PI / 180), fy - r * Math.sin(angle * Math.PI / 180), s);
     autour.slice(0, 3).forEach((i, k) => place(i, r1, (autour.length === 2 ? [180, 105] : [180, 125, 70])[k])); autour.slice(3).forEach((i, k) => place(i, r2, [180, 150, 120, 90][k]));
     const R = borne(Math.min(H * 0.17, l * 0.1), 42, 76); plan.base = { x: x0 + R + 14, y: y1 - R - 6, r: R }; emotes.forEach((i, k) => pave(i, x0 + 2 * R + 32 + k * 54, y1 - 42, 48, 42));

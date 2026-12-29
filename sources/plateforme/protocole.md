@@ -99,3 +99,22 @@ Le site est https://bruneltheo.github.io/jeux-kayou/, servi par la branche `gh-p
 
 ## Assembler
 `python3 construire.py <dossier des jeux>` écrit `site/`. Un jeu de la liste `PROPRES` (Kayou) garde sa propre lecture des manettes. `FIGES=<dossier>` reprend tels quels les jeux déjà assemblés qui s'y trouvent.
+
+## L'image du jeu envoyée au téléphone
+
+Un jeu dessiné avec Three.js peut montrer à chaque joueur sa propre vue sur son téléphone, sans page à part : l'ordinateur la dessine et l'envoie en vidéo, par la liaison directe. La manette est posée dessus.
+
+```js
+if (window.KayouJeu?.vue) KayouJeu.vue((v) => {   // v : { joueur, vue: 'fps' | 'haut', cap, pente }
+  KayouJeu.placer(camera, v, x, y, z, 17);          // les yeux du joueur, ou la caméra au-dessus de lui à 17
+  return { rendu, scene, camera, apres() { /* remettre ce qui a été caché */ } };   // null : rien à montrer
+});
+```
+
+- `camera` est une caméra du jeu réservée à cet usage. `dessus(g, l, h)` peut ajouter un dessin 2D sur l'image, comme une barre de vie.
+- En FPS, la manette porte `cap` : 0 vers le haut de la carte, dans le sens des aiguilles d'une montre. Le stick est déjà tourné : le jeu le lit comme d'habitude.
+- `KayouJeu.vue(f, { rail: true })` pour un jeu qui va toujours du même côté : le stick n'est pas tourné, et `v.cap` vaut 0 devant soi. La caméra se place avec `KayouJeu.suivre(camera, v, [x, y, z], [dx, dy, dz])`, et l'autre vue est de côté.
+- `KayouJeu.regarder(joueur, cap)` tourne la tête du joueur, par exemple quand il revient en jeu.
+- `gros: 2` dans le catalogue met ce bouton en grand sous le pouce droit.
+- Sans liaison directe (téléphone hors du Wi-Fi), le téléphone garde la manette normale et le dit.
+- L'essai : `node telephone/essai/film.js plateforme/site <jeu>`.

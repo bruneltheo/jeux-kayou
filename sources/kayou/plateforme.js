@@ -82,4 +82,14 @@ const etatRegles=()=>JSON.stringify([cfg.mode,cfg.niveaux,cfg.melange,cfg.sansA]
 bo.onclick=()=>{reglesAvant=etatRegles();ouvreOptions('armes')};
 fermeOptions=function(){capture=null;$('options').hidden=true;document.activeElement?.blur();oublie();bas.clear();if(etat.mode==='essai'&&etatRegles()!==reglesAvant)lanceEssai()};$('ferme-options').onclick=()=>fermeOptions();
 const ecrans_=ecrans;ecrans=function(){ecrans_();bo.hidden=etat.mode!=='essai';if(!bo.hidden){const G=grille(),libre=G.c*G.l>participants.length&&G.c>2;bo.className='doux'+(libre?' libre':'');bo.textContent=G.c>2&&!libre?'Options':'Armes, pouvoirs, dinos…'}};
+/* ---------- la vue de chaque joueur sur son téléphone : par ses yeux, ou au-dessus de lui ---------- */
+const lisse_=lisJoueur;lisJoueur=function(c){const o=lisse_(c),a=c[0]==='m'?pads[+c[1]]?.brut.cap:undefined;if(a!==undefined&&enJeu()){o.vx=Math.sin(a);o.vz=-Math.cos(a)}return o};
+const oeil=new T.PerspectiveCamera(60,2,.12,260);let revenu=[];const cielFps=new T.Color('#a9d8ee');
+window.KayouJeu?.vue?.(v=>{const j=joueurs[v.joueur];const salle=etat.mode==='essai';if(!salle&&etat.mode!=='jeu'||!j||j.etat==='absent')return null;if(salle)montreSalle(SALLES[j.i]);
+  const vit=j.etat==='vivant';if(vit&&!revenu[j.i])KayouJeu.regarder(v.joueur,Math.PI-j.a);revenu[j.i]=vit;
+  if(!vit)v.vue='haut'; // tombé ou dans sa grotte : on voit l'arène d'en haut en attendant
+  const fps=v.vue==='fps',vu=j.m.racine.visible;KayouJeu.placer(oeil,v,j.etat==='elimine'?0:j.x,2.15,j.etat==='elimine'?0:j.z,j.etat==='elimine'?34:17);
+  let range=null;const fond=scene.background;if(fps){scene.background=cielFps;/* l'arme dans la main, au bord de l'image ; elle s'avance quand on frappe */const a=j.m.main,p=a.parent,q=[a.position.clone(),a.rotation.clone(),a.scale.clone()],e=Math.min(1,Math.max(j.attaque||0,j.frappe||0)*4);
+    j.m.racine.visible=false;scene.add(oeil);oeil.add(a);a.position.set(.42-e*.3,-.62+e*.2,-1.5-e*.4);a.rotation.set(-.5-e*.9,-.35,0);range=()=>{p.add(a);a.position.copy(q[0]);a.rotation.copy(q[1]);a.scale.copy(q[2]);scene.remove(oeil)}}
+  return{rendu,scene,camera:oeil,dessus:(g,l,h)=>{if(!vit)return;const w=l*.2,x=(l-w)/2,y=h*.14,e=h*.022;g.fillStyle='#2a1710';g.fillRect(x-3,y-3,w+6,e+6);g.fillStyle=PERSOS[j.i].couleur;g.fillRect(x,y,w*Math.max(0,j.pv/j.pvMax),e)},apres:()=>{scene.background=fond;range?.();j.m.racine.visible=vu}}});
 dire('pret',{jeu:'kayou'})})();

@@ -60,10 +60,11 @@ function beteEssai(s){const m=creeBete('sanglier'),z=s.cz-(ordre.length>12?1.95:
 function vueEssai(s){const G=grille(),w=innerWidth/G.c,h=innerHeight/G.l,a=58*Math.PI/180;if(vueEssai.w!==w||vueEssai.h!==h){vueEssai.w=w;vueEssai.h=h;camEssai.aspect=w/h;camEssai.updateProjectionMatrix();const v=new T.Vector3();for(let d=14;d<90;d+=.4){camEssai.position.set(0,Math.sin(a)*d,Math.cos(a)*d);camEssai.lookAt(0,0,0);camEssai.updateMatrixWorld();if([[SX+.6,0,SZ+.9],[SX+.6,1,-SZ-.6]].every(q=>{v.set(...q).project(camEssai);return Math.abs(v.x)<.985&&Math.abs(v.y)<.95})){vueEssai.d=d;break}}}
   camEssai.position.set(s.cx,Math.sin(a)*vueEssai.d,s.cz+Math.cos(a)*vueEssai.d);camEssai.lookAt(s.cx,0,s.cz);camEssai.updateMatrixWorld();return camEssai}
 const salleDe=(x,z)=>SALLES[(x>0?1:0)+(z>0?2:0)+(Math.abs(x)>24?4:0)];
-function dessineEssai(){const G=grille(),w=innerWidth/G.c,h=innerHeight/G.l;rendu.setScissorTest(true);
-  for(const s of SALLES){const j=joueurs[s.i];if(!s.g||j.etat==='absent')continue;const c=vueEssai(s);for(const q of SALLES)if(q.g)q.g.visible=q===s;
+function montreSalle(s){const j=joueurs[s.i];for(const q of SALLES)if(q.g)q.g.visible=q===s;
     /* le soleil suit les salles du bout, sinon elles n'ont pas d'ombres */const sx=s.i>3?s.cx:0;soleil.position.x=-18+sx;soleil.target.position.x=sx;soleil.target.updateMatrixWorld();
-    for(const q of joueurs){q.m.racine.visible=q===j&&q.etat!=='absent';if(q.pouv){q.pouv.m.visible=q===j;if(q.pouv.t3)q.pouv.t3.visible=q===j}}for(const l of[tirs,objets,betes,pouvoirs,feux])for(const o of l){const v=(o.salle??salleDe(o.x,o.z).i)===s.i;o.m.visible=v;if(o.piste)o.piste.visible=v}
+    for(const q of joueurs){q.m.racine.visible=q===j&&q.etat!=='absent';if(q.pouv){q.pouv.m.visible=q===j;if(q.pouv.t3)q.pouv.t3.visible=q===j}}for(const l of[tirs,objets,betes,pouvoirs,feux])for(const o of l){const v=(o.salle??salleDe(o.x,o.z).i)===s.i;o.m.visible=v;if(o.piste)o.piste.visible=v}}
+function dessineEssai(){const G=grille(),w=innerWidth/G.c,h=innerHeight/G.l;rendu.setScissorTest(true);
+  for(const s of SALLES){const j=joueurs[s.i];if(!s.g||j.etat==='absent')continue;const c=vueEssai(s);montreSalle(s);
     const x=s.i%G.c*w,y=innerHeight-((s.i/G.c|0)+1)*h;rendu.setViewport(x,y,w,h);rendu.setScissor(x,y,w,h);rendu.render(scene,c)}
   soleil.position.x=-18;soleil.target.position.x=0;soleil.target.updateMatrixWorld();rendu.setScissorTest(false);rendu.setViewport(0,0,innerWidth,innerHeight)}
 $('essai').onclick=e=>{const b=e.target.closest('button');if(b)basculePret(joueurs[+b.dataset.i])};

@@ -115,8 +115,18 @@ function creerScene(K, canvas) {
   function photo(cle, l, h, anime, faire) { let P = photos.get(cle); if (P) { P.vu = tours; if (!elus.has(P)) return P.c; elus.delete(P); } else { if (budget <= 0) return null; budget--; if (photos.size > 90) photos.delete(photos.keys().next().value); const c = document.createElement('canvas'); c.width = l; c.height = h; photos.set(cle, P = { c, anime, vu: tours, t: horloge }); } faire(P.c, Math.min(0.2, horloge - P.t)); P.t = horloge; P.fait = tours; return P.c; }
 
   taille(innerWidth, innerHeight); decor.va(0, true);
+  /* La vue d'un joueur pour son téléphone : par ses yeux, vers les dinos, ou de côté (voir KayouJeu.vue, plateforme/src/js/hote.js). */
+  const oeil = new T.PerspectiveCamera(60, 2, 0.15, 170);
+  function vueDe(v, no) {
+    for (const V of camps) for (const [j, H] of V.heros) if (j.no === no) {
+      const r = H.p.racine, q = r.position, c = partieVue.camps.find(k => k.js.includes(j)), s = c && c.no ? -1 : 1, fps = v.vue === 'fps', caches = fps ? [...V.heros].filter(([k, h]) => h.p.racine.visible && (k === j || j.etat === 'tour' && k.etat === 'tour')).map(([, h]) => h.p.racine) : []; for (const h of caches) h.visible = false; // les copains des tours de devant boucheraient la vue
+      KayouJeu.suivre(oeil, v, [q.x + (fps ? s * 0.9 : s > 0 ? 3 : -7), q.y + (fps ? 2.4 * V.k : -1), q.z], [s * 0.99, fps && j.etat === 'tour' ? -0.14 : 0, 0], [0, 1, 0], 24);
+      return { rendu: w.rendu, scene: w.scene, camera: oeil, apres() { for (const h of caches) h.visible = true; } };
+    }
+    return null;
+  }
   return {
-    w, fx, taille, ecran, preparer, nouvelle, vider, image, get reste() { return attente.length; }, get horloge() { return horloge; }, lieu: (i, vite) => decor.va(i, vite), passer: () => decor.passer(), secoue(s) { tremble = Math.max(tremble, s); }, debutPhotos,
+    vueDe, w, fx, taille, ecran, preparer, nouvelle, vider, image, get reste() { return attente.length; }, get horloge() { return horloge; }, lieu: (i, vite) => decor.va(i, vite), passer: () => decor.passer(), secoue(s) { tremble = Math.max(tremble, s); }, debutPhotos,
     corps: (cle, look, coul, symb, geste, o = {}) => photo(`c${cle}_${look}_${coul}_${symb}`, 300, 360, true, (c, dt) => { const p = modele(look, coul, symb); p.joue(geste, dt || 0.01, o); p.racine.rotation.y = 0.35; p.racine.position.set(0, 0, 0); declic(p.racine, 300, 360, { fov: 20, p: [0, 2.3, 11.3], v: [0, 1.52, 0] }, c); }),
     tete: (look, coul, symb) => photo(`t${look}_${coul}`, 160, 160, false, c => { const p = modele(look, coul, symb); p.joue('repos', 0.01); p.pose = undefined; p.racine.rotation.y = 0.5; p.racine.position.set(0, 0, 0); declic(p.racine, 160, 160, { fov: 20, p: [0, 2.4, 5.2], v: [0.06, 2.18, 0] }, c); }),
     objet: nom => photo('o' + nom, 200, 130, false, c => { const m = K.objet(nom), g = new T.Group(); g.add(m); m.rotation.y = Math.PI / 2; m.updateMatrixWorld(true); const b = new T.Box3().setFromObject(m), o = b.getCenter(new T.Vector3()), s = b.getSize(new T.Vector3()); m.position.sub(o); g.rotation.set(0.25, -0.3, 0.32); const e = 3 / Math.max(s.x, s.y * 1.6, 1); g.scale.setScalar(e); declic(g, 200, 130, { fov: 20, p: [0, 0, 6.6], v: [0, 0, 0] }, c); }),

@@ -50,6 +50,7 @@ function creerManetteTactile(racine, options = {}) {
   .mt .regle .rang{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}.mt .regle h2{margin:0;font:400 24px/1 Titre,Impact,sans-serif}.mt .regle button{min-height:38px}
   .mt .cartes{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:8px;width:min(100%,680px)}.mt .cartes button{padding:6px 4px;font-size:13px}.mt .cartes svg{display:block;width:100%;height:clamp(34px,16cqh,64px);margin:0 auto 4px;fill:#fff3d6;stroke:#2a1710;stroke-width:3}.mt .cartes .j{fill:#ffc93c}.mt .cartes .g{fill:#3bb3d4}.mt .cartes .d{fill:#ef6a4c}.mt .cartes .n{fill:#2f3b4a}
   .mt button[aria-pressed=true]{background:#ffc93c;box-shadow:0 0 0 2px #2a1710}
+  .film{position:absolute;inset:0;overflow:hidden;background:#d8b06a;visibility:hidden;pointer-events:none}.film video{position:absolute;width:2px;height:2px;opacity:.01}.film canvas{position:absolute;left:-12.5%;top:-12.5%;width:125%;height:125%}.film i{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-6px;border:2px solid #fff3d6;border-radius:50%;box-shadow:0 0 0 1.5px #2a1710}.mt.ecran .film{visibility:visible}
   .mt iframe{position:absolute;inset:0;width:100%;height:100%;border:0;visibility:hidden;background:#d8b06a}.mt.ecran iframe{visibility:visible}.mt.dessus:not(.libre-page) iframe{pointer-events:none}
   .mt .seul{position:absolute;inset:0;display:grid;place-content:center;gap:12px;justify-items:center;padding:24px;text-align:center;background:#d8b06a;font-size:18px}.mt .seul[hidden]{display:none}
   .mt .seul b{font:400 38px/1.05 Titre,Impact,sans-serif}.mt .seul p{margin:0;max-width:34ch}`;
@@ -85,9 +86,9 @@ function creerManetteTactile(racine, options = {}) {
   function placer() {
     const l = innerWidth, h = innerHeight, haut = h > l, debout = haut && choix.tenue === 'debout' && !dessus(), s = getComputedStyle($('.sonde')), [mh, md, mb, mg] = ['Top', 'Right', 'Bottom', 'Left'].map((k) => parseFloat(s[`padding${k}`]) || 0);
     tourne = haut && !debout; L = tourne ? h : l; H = tourne ? l : h; const marges = tourne ? { g: mh, d: mb, h: md, b: mg } : { g: mg, d: md, h: mh, b: mb };
-    const outils = [...$('.outils').children].filter((e) => !e.hidden).length, cle2 = JSON.stringify([L, H, tourne, debout, marges, choix.modele, montres(), outils, dessus()]); if (cle2 === cleplan) return; cleplan = cle2;
+    const outils = [...$('.outils').children].filter((e) => !e.hidden).length, gros = montres().find((i) => envoi(i) === (hote?.presence.gros || 0)) ?? 0, cle2 = JSON.stringify([L, H, tourne, debout, marges, choix.modele, montres(), outils, dessus(), gros]); if (cle2 === cleplan) return; cleplan = cle2;
     Object.assign(corps.style, { width: `${L}px`, height: `${H}px`, transform: tourne ? `translate(${l}px,0) rotate(90deg)` : 'none' }); m.style.setProperty('--n', debout ? 2 : 4);
-    plan = planManette({ L, H, marges, modele: choix.modele, boutons: montres(), outils: Math.max(2, outils), debout, dessus: dessus() });
+    plan = planManette({ L, H, marges, modele: choix.modele, boutons: montres(), outils: Math.max(2, outils), debout, dessus: dessus(), gros });
     for (const t of touches) { const p = t.r = plan.b[t.i]; if (!p) continue; Object.assign(t.e.style, { left: `${p.x - p.l / 2}px`, top: `${p.y - p.h / 2}px`, width: `${p.l}px`, height: `${p.h}px` }); t.e.classList.toggle('rond', p.rond); }
     for (const [e, k] of [['.entete', 'entete'], ['.outils', 'outils']]) { const p = plan[k]; if (p) Object.assign($(e).style, { left: `${p.x}px`, top: `${p.y}px`, width: `${p.l}px`, height: `${p.h}px` }); }
     for (const s of Object.values(sticks)) { const p = plan[s.place]; s.r = p?.r || 0; s.base.hidden = s.pouce.hidden = !p; if (p) { s.x = p.x; s.y = p.y; s.base.style.width = s.base.style.height = `${2 * p.r}px`; s.pouce.style.width = s.pouce.style.height = `${p.r}px`; } dessinerStick(s); }
@@ -115,7 +116,7 @@ function creerManetteTactile(racine, options = {}) {
 
   /* Le regard, en FPS : glisser tourne la tête tout de suite, sans attendre l'ordinateur. 0 regarde vers le haut de la carte, dans le sens des aiguilles d'une montre. */
   const regard = { cap: 0, pente: 0 }, glisse = new Map(), SENS = { doux: 3.2, normal: 5, vif: 7.5 }; let avantTour = 0; // SENS : radians pour toute la largeur de l'écran
-  function tourner(dc, dp) { regard.cap = Math.atan2(Math.sin(regard.cap + dc), Math.cos(regard.cap + dc)); regard.pente = Math.max(-0.7, Math.min(0.7, regard.pente + dp)); sale = true; versPage({ type: 'kayou:cap', cap: regard.cap, pente: regard.pente }); }
+  function tourner(dc, dp) { regard.cap = Math.atan2(Math.sin(regard.cap + dc), Math.cos(regard.cap + dc)); if (maPlace?.rail) regard.cap = Math.max(-1.5, Math.min(1.5, regard.cap)); regard.pente = Math.max(-0.7, Math.min(0.7, regard.pente + dp)); sale = true; cadre?.f.caler?.(); versPage({ type: 'kayou:cap', cap: regard.cap, pente: regard.pente }); }
   const pousse = (v) => Math.sign(v) * Math.max(0, Math.abs(v) - 0.12) ** 1.5 * 3.4;
   function tour(t) { requestAnimationFrame(tour); const dt = Math.min(0.05, (t - avantTour) / 1000); avantTour = t; if (enFps() && (etat.x2 || etat.y2)) { tourner(pousse(etat.x2) * dt, -pousse(etat.y2) * dt * 0.6); envoyer(); } }
   requestAnimationFrame(tour);
@@ -185,11 +186,32 @@ function creerManetteTactile(racine, options = {}) {
   let cadre = null, maPlace = null; // cadre : { page, f, pret, sous, noms }
   const dessus = () => !!cadre?.sous && m.classList.contains('ecran'), enFps = () => dessus() && vue === 'fps' && !m.classList.contains('libre-page'), versPage = (d) => { if (cadre?.sous && cadre.pret) cadre.f.contentWindow?.postMessage(d, '*'); };
   function lacherCadre() { etat.f = 0; appliquer(); }
+  /* L'image du jeu, envoyée par l'ordinateur. Elle déborde de l'écran : quand la tête tourne, elle glisse tout de suite, avant que l'image suivante arrive. En bas, vingt cases noires ou blanches donnent l'angle de la caméra. */
+  function film() {
+    const f = document.createElement('div'), v = document.createElement('video'), c = document.createElement('canvas'), viseur = document.createElement('i'), g = c.getContext('2d', { alpha: false }), petit = document.createElement('canvas'), pg = petit.getContext('2d', { willReadFrequently: true }); f.className = 'film'; f.append(v, c, viseur); petit.width = 20; petit.height = 1;
+    v.muted = v.playsInline = v.autoplay = true; v.setAttribute('playsinline', ''); let vuA = null, vie = true;
+    const jouer = () => v.play().catch(() => {}); m.addEventListener('pointerdown', () => { if (v.paused && v.srcObject) jouer(); });
+    function image() {
+      if (!vie) return; suite(); const w = v.videoWidth, h = v.videoHeight; if (!w || v.readyState < 2) return; const utile = Math.floor(h * 24 / 25);
+      if (c.width !== w || c.height !== utile) { c.width = w; c.height = utile; } g.drawImage(v, 0, 0, w, utile, 0, 0, w, utile);
+      pg.drawImage(v, 0, h * 0.975, w, h * 0.01, 0, 0, 20, 1); const d = pg.getImageData(0, 0, 20, 1).data, b = Array.from({ length: 20 }, (_, i) => (d[i * 4] > 127 ? 1 : 0)), lire = (a, n) => b.slice(a, a + n).reduce((s, x) => s * 2 + x, 0);
+      vuA = b[0] && !b[1] ? { cap: lire(2, 10) / 1023 * 2 * Math.PI, pente: lire(12, 8) / 255 * 2 - 1 } : null; caler();
+      if (cadre?.f === f && !cadre.pret) { cadre.pret = Date.now(); suivre(); }
+    }
+    const suite = () => (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(image) : requestAnimationFrame(image));
+    function caler() {
+      const fps = enFps() && vuA; viseur.hidden = !fps; let x = 0, y = 0;
+      if (fps) { const foyer = L / 2 / Math.tan(0.75), borne = (n, k) => Math.max(-k, Math.min(k, n)), dc = Math.atan2(Math.sin(regard.cap - vuA.cap), Math.cos(regard.cap - vuA.cap)); x = borne(-Math.tan(borne(dc, 1)) * foyer, L * 0.125); y = borne(Math.tan(borne(regard.pente - vuA.pente, 1)) * foyer, H * 0.125); }
+      c.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+    }
+    room.onVideo?.((s) => { if (!vie) return; v.srcObject = s; jouer(); }); suite(); f.caler = caler; f.finir = () => { vie = false; v.srcObject = null; }; return f;
+  }
   function montrerCadre(page, vu, sous) {
-    if (page && !/^[\w-]+\.html(\?v=\w+)?$/.test(page)) page = '';
+    if (page && page !== 'video' && !/^[\w-]+\.html(\?v=\w+)?$/.test(page)) page = '';
     if ((cadre?.page || '') !== page) {
-      if (cadre) { cadre.f.remove(); cadre = null; m.classList.remove('dessus', 'libre-page'); lacherCadre(); envoyer(true); }
-      if (page) { const f = document.createElement('iframe'); f.allow = 'fullscreen; autoplay; screen-wake-lock'; f.title = 'Vue du jeu'; f.src = `jeux/${page}`; cadre = { page, f, pret: 0, sous: !!sous, noms: null }; if (sous) corps.prepend(f); else m.append(f); }
+      if (cadre) { cadre.f.finir?.(); cadre.f.remove(); cadre = null; m.classList.remove('dessus', 'libre-page'); lacherCadre(); envoyer(true); }
+      if (page === 'video') { const f = film(); cadre = { page, f, pret: 0, sous: true, noms: null }; regard.cap = regard.pente = 0; corps.prepend(f); envoyer(true); }
+      else if (page) { const f = document.createElement('iframe'); f.allow = 'fullscreen; autoplay; screen-wake-lock'; f.title = 'Vue du jeu'; f.src = `jeux/${page}`; cadre = { page, f, pret: 0, sous: !!sous, noms: null }; if (sous) corps.prepend(f); else m.append(f); }
     }
     const oui = !!(cadre?.pret && vu && regle.hidden && !echange); if (oui === m.classList.contains('ecran')) return;
     m.classList.toggle('ecran', oui); m.classList.toggle('dessus', oui && cadre.sous); if (!oui) m.classList.remove('libre-page'); toutLacher(); cadre?.f.contentWindow?.postMessage({ type: 'kayou:vu', vu: oui }, '*');
@@ -211,8 +233,8 @@ function creerManetteTactile(racine, options = {}) {
     if (!room || !(sale || force)) return; sale = false;
     // Sans vue FPS, le stick droit dirige aussi quand le gauche est libre, sauf dans un jeu qui s'en sert pour viser.
     const fps = enFps(), { x2, y2 } = etat, seul2 = !fps && !hote?.presence.stick2 && !etat.x && !etat.y; let x = seul2 ? x2 : etat.x, y = seul2 ? y2 : etat.y;
-    if (fps) { const c = Math.cos(regard.cap), s = Math.sin(regard.cap), n = (v) => Math.round(v * 100) / 100; [x, y] = [n(x * c - y * s), n(x * s + y * c)]; }
-    room.presence({ role: document.visibilityState === 'hidden' ? 'cache' : 'manette', x, y, x2: fps ? 0 : x2, y2: fps ? 0 : y2, a: fps ? Math.round(regard.cap * 100) / 100 : null, b: etat.b, r: recents.reduce((v, t, i) => v | (performance.now() - t < 900 ? 1 << i : 0), 0), c: [...etat.c], k: cle, e: cadre?.pret || 0, n: ++envois, q, d: delai }).catch(() => { sale = true; });
+    if (fps && !maPlace?.rail) { const c = Math.cos(regard.cap), s = Math.sin(regard.cap), n = (v) => Math.round(v * 100) / 100; [x, y] = [n(x * c - y * s), n(x * s + y * c)]; }
+    room.presence({ role: document.visibilityState === 'hidden' ? 'cache' : 'manette', x, y, x2: fps ? 0 : x2, y2: fps ? 0 : y2, a: fps ? Math.round(regard.cap * 100) / 100 : null, b: etat.b, r: recents.reduce((v, t, i) => v | (performance.now() - t < 900 ? 1 << i : 0), 0), c: [...etat.c], k: cle, v: cadre?.page === 'video' && maPlace?.vu ? vue : null, u: Math.round(regard.pente * 100) / 100, s: cadre?.page === 'video' ? [Math.round(L), Math.round(H)] : null, e: cadre?.pret || 0, n: ++envois, q, d: delai }).catch(() => { sale = true; });
   }
   // Tant qu'un doigt est posé, l'état est répété : l'ordinateur relâche tout s'il n'entend plus rien.
   setInterval(() => { if (etat.b || etat.x || etat.y || etat.x2 || etat.y2) envoyer(true); }, 200);
@@ -235,17 +257,17 @@ function creerManetteTactile(racine, options = {}) {
     const moi = room.peers().find((p) => p.sameTab)?.peer, d = hote.presence, place = d.places?.[moi];
     maPlace = place; const page = String(place?.ecran || (cadre && d.ecran === cadre.page ? d.ecran : '')); // une coupure cache la vue du jeu sans la recharger
     if (vue === 'sans' && !place?.oblige) montrerCadre('', false); else montrerCadre(page, !!place?.vu, place ? !!place.manette : cadre?.sous);
-    $('.changer').hidden = !!echange || !(place?.manette && place.vu); $('.changer span').textContent = { fps: 'FPS', haut: 'Haut', sans: 'Vue' }[vue];
+    $('.changer').hidden = !!echange || !(place?.manette && place.vu); $('.changer span').textContent = { fps: 'FPS', haut: place?.rail ? 'Côté' : 'Haut', sans: 'Vue' }[vue];
     const avant = complet; habiller(); if (avant !== complet && doigts.size) toutLacher(); // les places ont changé sous les doigts
     const couleur = /^#[0-9a-f]{6}$/i.test(place?.couleur) ? place.couleur : '#c4552b'; m.style.setProperty('--c', couleur);
     const qui = $('.qui'); qui.innerHTML = place ? (FORMES[place.symbole] ? `<svg viewBox="0 0 24 24">${FORMES[place.symbole]}</svg>` : '') : ''; if (place) qui.append(String(place.nom || '').slice(0, 10));
-    if (!echange) { const mot = place ? String(d.titre || '').slice(0, 40) : String(d.consigne || 'Appuie sur A pour rejoindre').slice(0, 60), [av, ap] = mot.split(/sur A\b/), a = touches.find((x) => envoi(x.i) === 0); $('.mot').textContent = av; if (ap !== undefined) { const s = document.createElement('span'); s.className = 'touche'; s.innerHTML = a.n; $('.mot').append('sur ', s, ap); } }
+    if (!echange) { const mot = place ? (place.sansImage && vue !== 'sans' ? 'Mets le téléphone sur le Wi-Fi de l’ordinateur pour voir le jeu ici' : String(d.titre || '').slice(0, 40)) : String(d.consigne || 'Appuie sur A pour rejoindre').slice(0, 60), [av, ap] = mot.split(/sur A\b/), a = touches.find((x) => envoi(x.i) === 0); $('.mot').textContent = av; if (ap !== undefined) { const s = document.createElement('span'); s.className = 'touche'; s.innerHTML = a.n; $('.mot').append('sur ', s, ap); } }
     const t = d.echo?.[moi]; if (t && t !== dernierEcho) { dernierEcho = t; temps.push(performance.now() - t); if (temps.length > 20) temps.shift(); }
     if (temps.length > 4) { const s = [...temps].sort((a, b) => a - b); delai = Math.round(s[s.length >> 1] / 2); $('.delai').textContent = `délai ${delai} ms`; }
   }
   Promise.resolve(typeof options.room === 'function' ? options.room(dire) : options.room).then((r) => {
     if (!r) { dire('Scanne le QR code affiché sur l’ordinateur.'); return; }
-    room = r; r.on('flux', (v) => cadre?.f.contentWindow?.postMessage({ type: 'kayou:message', m: v.data }, '*')); r.on('vibre', (v) => { const moi = r.peers().find((p) => p.sameTab)?.peer; if (v.data?.a === moi) { try { navigator.vibrate?.(Math.min(400, +v.data.ms || 0)); } catch { /* sans */ } } });
+    room = r; r.on('flux', (v) => cadre?.page === 'video' ? Number.isFinite(v.data?.regarde) && (regard.cap = v.data.regarde, regard.pente = 0, tourner(0, 0), envoyer()) : cadre?.f.contentWindow?.postMessage({ type: 'kayou:message', m: v.data }, '*')); r.on('vibre', (v) => { const moi = r.peers().find((p) => p.sameTab)?.peer; if (v.data?.a === moi) { try { navigator.vibrate?.(Math.min(400, +v.data.ms || 0)); } catch { /* sans */ } } });
     r.onPeers(suivre, () => { room = null; seul.hidden = false; dire('La liaison est coupée. Recharge la page.'); }); envoyer(true); suivre();
   });
   return { etat };

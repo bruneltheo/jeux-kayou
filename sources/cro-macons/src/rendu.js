@@ -441,5 +441,12 @@
     return { fait: f, total: t, grilles: { mur: [5, 2], toit: [4, 2] }, etape: 5, hisse: 1 };
   }
 
-  racine.Rendu = { tetes, TETES, couleurs, dessiner, fond, vitrine, cabaneFinie, etatCabane, Effets, COULEURS, SYMBOLES, MAT, taille, mesure: ms => { if (w) w.mesure(ms); }, monde: () => w, panne: () => panne };
+  /* La vue d'un joueur pour son téléphone : par ses yeux, ou au-dessus de lui (voir KayouJeu.vue, plateforme/src/js/hote.js). */
+  const oeil = new T.PerspectiveCamera(60, 2, 0.15, 220), cielOeil = new T.Color();
+  function vueDe(v, p) {
+    const j = p && p.joueurs[v.joueur], q = troupe[v.joueur]; if (!w || !j || !q || !gJeu.visible) return null; const o = q.o.position, r = q.p.racine, vu = r.visible, fond = w.scene.background;
+    KayouJeu.placer(oeil, v, o.x, 2.6 + r.position.y, o.z, 19); const pal = PALETTES[p.carte.decor] || PALETTES.foret; w.scene.background = cielOeil.set(v.vue === 'fps' ? pal.ciel[0] : pal.eau); if (v.vue === 'fps') q.o.visible = false;
+    return { rendu: w.rendu, scene: w.scene, camera: oeil, apres() { q.o.visible = true; r.visible = vu; w.scene.background = fond; } };
+  }
+  racine.Rendu = { vueDe, tetes, TETES, couleurs, dessiner, fond, vitrine, cabaneFinie, etatCabane, Effets, COULEURS, SYMBOLES, MAT, taille, mesure: ms => { if (w) w.mesure(ms); }, monde: () => w, panne: () => panne };
 })(typeof JEU !== 'undefined' ? JEU : window);
