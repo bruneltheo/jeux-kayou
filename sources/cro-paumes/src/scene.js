@@ -8,7 +8,7 @@ const Vue = (() => {
   /* ---------- Le sol, peint en une fois ---------- */
   const teinteSol = (C, x, z, m) => { const b = C.biome(x, z), d = C.dense(x, z), A = m === 2 ? [108, 97, 86] : m === 1 ? [52, 78, 42] : m === 3 ? [42, 64, 38] : b < 0.42 ? [74, 104, 56] : b < 0.62 ? [102, 128, 62] : [116, 104, 66], k = m ? 1 : 1.12 - d * 0.3; return A.map(v => v * k); };
   function peindre(C) {
-    const c = document.createElement('canvas'), L = c.width = Math.min(4096, C.L * PX), e = L / C.L, H = c.height = Math.round(C.H * e), g = c.getContext('2d'), X = x => (x - C.minX) * e, Y = z => (z - C.minZ) * e, F = C.L * C.H / 25000; let n = 1; const R = (a, b) => a + alea(n++) * (b - a);
+    const c = document.createElement('canvas'), L = c.width = Math.min(4096, C.L * PX), e = L / C.L, H = c.height = Math.round(C.H * e), g = c.getContext('2d', { willReadFrequently: true }), X = x => (x - C.minX) * e, Y = z => (z - C.minZ) * e, F = Math.min(5, C.L * C.H / 25000); let n = 1; const R = (a, b) => a + alea(n++) * (b - a);
     const tache = (x, y, r, col, a) => { g.globalAlpha = a; g.fillStyle = col; g.beginPath(); for (let k = 0; k < 8; k++) { const q = k / 8 * 6.283, d = r * R(0.7, 1.15); g.lineTo(x + Math.cos(q) * d, y + Math.sin(q) * d * 0.8); } g.fill(); g.globalAlpha = 1; };
     const trace = (p, l, col) => { g.beginPath(); p.forEach((q, i) => i ? g.lineTo(X(q.x), Y(q.z)) : g.moveTo(X(q.x), Y(q.z))); g.strokeStyle = col; g.lineWidth = l * e; g.lineCap = g.lineJoin = 'round'; g.stroke(); }, tas = (no, d, col) => { g.fillStyle = col; g.beginPath(); for (let k = 0; k <= 40; k++) { const a = k / 40 * 6.283, r = no.rayon * (1 + Math.sin(a * 3 + no.f1) * 0.09 + Math.sin(a * 5 + no.f2) * 0.05) + d; g.lineTo(X(no.x + Math.cos(a) * r), Y(no.z + Math.sin(a) * r)); } g.fill(); };
     /* la couleur de chaque coin de forêt, puis l'herbe, la mousse et les cailloux */
@@ -77,8 +77,9 @@ const Vue = (() => {
   function dresserPlan() {
     const e = Math.min(4, 3000 / C.L), c = document.createElement('canvas'), L = c.width = Math.round(C.L * e), H = c.height = Math.round(C.H * e), g = c.getContext('2d'), img = g.createImageData(C.L, C.H), q = document.createElement('canvas'); q.width = C.L; q.height = C.H;
     for (let k = 0; k < C.H; k++) for (let i = 0; i < C.L; i++) { const o = (k * C.L + i) * 4, z = k + C.minZ, x = i + C.minX, d = C.masse(x, z); img.data[o + 1] = 255 * Math.max(0, Math.min(1, 0.35 - d * 0.22)); let b = Math.max(0, Math.min(1, 0.5 - C.eau(x, z))); for (const p of C.ponts) if (Math.hypot(p.x - x, p.z - z) < 4.6) b = 0; img.data[o + 2] = 255 * b; img.data[o + 3] = 255; }
-    q.getContext('2d').putImageData(img, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(q, 0, 0, L, H); g.globalCompositeOperation = 'lighter'; g.fillStyle = '#f00'; g.filter = 'blur(1px)';
-    for (const [k, r] of [['sapin0', 0.6], ['sapin1', 0.6], ['sapin2', 0.6], ['feuillu0', 0.75], ['feuillu1', 0.75], ['mort', 0.55], ['roc0', 1.2], ['roc1', 1.2], ['pin', 0.42]]) for (const [x, z, , s] of monde.semis[k]) { g.beginPath(); g.arc((x - C.minX) * e, (z - C.minZ) * e, r * s * e, 0, 7); g.fill(); }
+    q.getContext('2d').putImageData(img, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(q, 0, 0, L, H); g.globalCompositeOperation = 'lighter'; const troncs = toileNeuve(L, H), h = troncs.getContext('2d'); h.fillStyle = '#f00';
+    for (const [k, r] of [['sapin0', 0.6], ['sapin1', 0.6], ['sapin2', 0.6], ['feuillu0', 0.75], ['feuillu1', 0.75], ['mort', 0.55], ['roc0', 1.2], ['roc1', 1.2], ['pin', 0.42]]) for (const [x, z, , s] of monde.semis[k]) { h.beginPath(); h.arc((x - C.minX) * e, (z - C.minZ) * e, r * s * e, 0, 7); h.fill(); }
+    g.filter = 'blur(1px)'; g.drawImage(troncs, 0, 0); /* flouter une seule fois : à chaque tronc, la carte graphique s'étouffe */
     const x = new T.CanvasTexture(c); x.flipY = false; x.generateMipmaps = false; x.minFilter = T.LinearFilter; U.plan.value = x; U.cadre.value.set(C.minX, C.minZ, C.L, C.H); return x;
   }
   /* feuilles mortes, brindilles et cailloux : une tuile de 9 unités qui assombrit le sol peint */
