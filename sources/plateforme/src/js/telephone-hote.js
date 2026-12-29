@@ -25,7 +25,7 @@ function creerTelephones(options = {}) {
   }
   function neuf(peer, cle) {
     const index = numero(cle);
-    const pad = { index, id: 'Téléphone', mapping: 'standard', connected: true, timestamp: 0, axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+    const pad = { index, id: 'Téléphone', mapping: 'standard', connected: true, timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
     pad.vibrationActuator = { playEffect: (_, o = {}) => { room.emit('vibre', { a: peer, ms: Math.min(400, o.duration || 100) }).catch(() => {}); return Promise.resolve('complete'); } };
     return { index, pad, compte: null, reste: Array(NB).fill(0), on: Array(NB).fill(false), depuis: Array(NB).fill(-1e9), recu: 0, objet: null, q: 0 };
   }
@@ -51,7 +51,7 @@ function creerTelephones(options = {}) {
         t.compte = c;
       }
       const muet = n - t.recu > SILENCE; // réseau coupé en plein geste : tout relâcher
-      t.pad.axes[0] = muet ? 0 : nombre(d.x); t.pad.axes[1] = muet ? 0 : nombre(d.y);
+      t.pad.axes[0] = muet ? 0 : nombre(d.x); t.pad.axes[1] = muet ? 0 : nombre(d.y); t.pad.axes[2] = muet ? 0 : nombre(d.x2); t.pad.axes[3] = muet ? 0 : nombre(d.y2); t.pad.cap = Number.isFinite(d.a) ? d.a : undefined; // le regard, seulement en vue FPS
       for (let i = 0; i < NB; i++) bouton(t, i, !muet && !!((d.b >> i) & 1), n);
     }
     // Le téléphone écrit chaque seconde : un long silence vaut un départ, sans attendre que la liaison s'en aperçoive.
@@ -61,7 +61,7 @@ function creerTelephones(options = {}) {
   function envoyer() {
     const places = {}, echo = {};
     for (const [peer, t] of liste) { echo[peer] = t.q; const p = message.places?.[t.index]; if (p) places[peer] = p; }
-    const m = { role: document.visibilityState === 'hidden' ? 'cache' : 'jeux', debut, mode: message.mode || 'simple', titre: message.titre || '', noms: message.noms || {}, consigne: message.consigne || '', ecran: message.ecran || '', regle: message.regle || null, places, echo }, s = JSON.stringify(m);
+    const m = { role: document.visibilityState === 'hidden' ? 'cache' : 'jeux', debut, mode: message.mode || 'simple', titre: message.titre || '', noms: message.noms || {}, consigne: message.consigne || '', ecran: message.ecran || '', regle: message.regle || null, stick2: !!message.stick2, places, echo }, s = JSON.stringify(m);
     if (s === dernierEnvoi) return; dernierEnvoi = s; room.presence(m).catch(() => { dernierEnvoi = ''; });
   }
   const api = {

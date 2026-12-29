@@ -86,6 +86,14 @@ Un jeu peut remplacer la manette tactile par une page à lui, déposée en `<jeu
 - Moins de 1 Ko par message, 20 par seconde au plus. Un message peut se perdre, jamais arriver dans le désordre : envoyer l'état complet. Par le relais de secours, seul le dernier message passe, 8 fois par seconde.
 - `joueur` est le numéro dans la liste reçue par `kayou:demarrer`.
 
+### La vue sous la manette (FPS ou d'en haut)
+`kayou:ecran` `{ page, manette: true }` : la page ne dessine que la vue, et la manette du joueur est posée par-dessus, transparente. La page remplit son cadre, toujours couché, sans se tourner elle-même, et ne reçoit pas les doigts.
+- Reçus par la page, une première fois dès `kayou:ecranPret` : `kayou:vue` `{ vue: 'fps' | 'haut' }` et `kayou:cap` `{ cap, pente }` en radians. `cap` 0 regarde vers le haut de la carte (y négatif) et augmente dans le sens des aiguilles d'une montre.
+- En FPS, glisser à droite (même en gardant le gros bouton) ou le stick droit tourne la tête. Le stick part déjà tourné selon `cap` : le jeu reçoit un stick normal. La manette porte `cap` (`navigator.getGamepads()[n].cap`), absent hors FPS.
+- `kayou:regarde` `{ cap }` : la page fixe le regard. `kayou:noms` `{ noms: { 0: 'Taper', 10: 'Carte' } }` : les boutons montrés et leur nom ; sans ce message, ceux du catalogue. Pour un bouton en plus dans un jeu à trois boutons, prendre 10 ou 11 : 2 à 7 valent aussi action, second ou tiers. `kayou:doigts` `{ page: true }` cache la manette et donne l'écran à la page ; `false` le reprend.
+- Laissés libres : le quart haut gauche, le haut au milieu et le centre.
+- Places calculées par `telephone-plan.js`. Essais : `node telephone/essai/plan.js`, puis `node telephone/essai/modeles.js plateforme/src [dossier de captures]`.
+
 ## Mettre en ligne
 Le site est https://bruneltheo.github.io/jeux-kayou/, servi par la branche `gh-pages` du dépôt `bruneltheo/jeux-kayou`. `python3 telephone/publier.py plateforme/site <copie du dépôt>`, puis enregistrer et pousser sur `main` et `gh-pages`.
 
