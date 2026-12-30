@@ -2,6 +2,115 @@
 <html lang="fr">
 <head>
 <script>
+/* La copie d'une partie, de l'ordinateur vers les téléphones qui la dessinent. Aucun affichage ici (essai : telephone/essai/copie.js).
+ *   const e = Copie.emetteur({ sans: ['evts'], fige: ['decor'] });   e.prendre([partie, vue]) -> ce qui a changé, en texte ; e.complet() -> tout, pour un téléphone qui arrive
+ *   const r = Copie.recepteur({ classes: { Partie } });              r.recevoir(texte) ; r.lisser(maintenant) à chaque image ; r.racines -> [partie, vue]
+ * Les objets gardent leur identité et leur classe : le dessin du jeu lit la copie comme l'original. sans : champs jamais envoyés ; fige : champs lus une seule fois. */
+const Copie = (() => {
+  const etranger = (v) => v.isObject3D || v.isMaterial || v.isBufferGeometry || v.isTexture || v.nodeType || v === window || v instanceof Promise || ArrayBuffer.isView(v) && v.length > 4096;
+  const nomClasse = (o) => (Array.isArray(o) ? '[]' : o instanceof Map ? '{M}' : o instanceof Set ? '{S}' : ArrayBuffer.isView(o) ? '[]' : o.constructor && o.constructor !== Object ? o.constructor.name : '');
+  function emetteur({ sans = [], fige = [] } = {}) {
+    const nos = new WeakMap(), memo = new Map(), figes = new Map(); let suivant = 1, racines = [], temps = 0; sans = new Set(sans); fige = new Set(fige);
+    function prendre(l, t = performance.now()) {
+      const vus = new Set(), neufs = [], change = [], pile = []; temps = Math.round(t);
+      const no = (o) => { let n = nos.get(o); if (!n) nos.set(o, n = suivant++); if (!vus.has(n)) { vus.add(n); pile.push([o, n]); } return [n]; };
+      const val = (v) => { if (typeof v === 'number') return Number.isFinite(v) ? Math.round(v * 1000) / 1000 : ['n', String(v)]; if (v === undefined) return []; if (v === null || typeof v === 'string' || typeof v === 'boolean') return v; return no(v); };
+      const garder = (v) => typeof v !== 'function' && typeof v !== 'symbol' && typeof v !== 'bigint' && !(v && typeof v === 'object' && etranger(v));
+      racines = l.map(val);
+      while (pile.length) {
+        const [o, n] = pile.pop(); let m = memo.get(n); if (!m) { memo.set(n, m = { c: nomClasse(o), f: {} }); neufs.push([n, m.c]); }
+        const f = {}, d = [], actuels = new Set(); let des = false;
+        const poser = (k, v) => { actuels.add(k); const a = m.f[k]; if (a === v && a !== undefined || a && v && typeof v === 'object' && JSON.stringify(a) === JSON.stringify(v)) return; m.f[k] = f[k] = v; des = true; };
+        if (m.c === '{M}' || m.c === '{S}') { const e = []; o.forEach((v, k) => { if (!garder(v) || !garder(k)) return; if (m.c === '{M}') e.push(val(k)); e.push(val(v)); }); poser('e', e); }
+        else {
+          for (const k in o) { if (sans.has(k)) continue; let v; try { v = o[k]; } catch { continue; } if (!garder(v)) continue;
+            if (fige.has(k) && v && typeof v === 'object') { let q = figes.get(v); if (!q) { const avant = new Set(vus), attente = pile.splice(0), r = no(v); vider(); q = { r, l: [...vus].filter((x) => !avant.has(x)) }; figes.set(v, q); pile.push(...attente); } else for (const x of q.l) vus.add(x); poser(k, q.r); }
+            else poser(k, val(v)); }
+          if (m.c === '[]') poser('length', o.length);
+        }
+        for (const k in m.f) if (!actuels.has(k)) { delete m.f[k]; if (m.c !== '[]') { d.push(k); des = true; } }
+        if (des) change.push(d.length ? [n, f, d] : [n, f]);
+        if (prendre.fin) return null;
+      }
+      function vider() { while (pile.length) { const [o, n] = pile.pop(); if (memo.has(n)) continue; const m = { c: nomClasse(o), f: {} }; memo.set(n, m); neufs.push([n, m.c]); if (m.c === '{M}' || m.c === '{S}') { const e = []; o.forEach((v, k) => { if (!garder(v) || !garder(k)) return; if (m.c === '{M}') e.push(val(k)); e.push(val(v)); }); m.f.e = e; } else { for (const k in o) { if (sans.has(k)) continue; const v = o[k]; if (garder(v)) m.f[k] = val(v); } if (m.c === '[]') m.f.length = o.length; } change.push([n, m.f]); } }
+      const partis = []; for (const n of memo.keys()) if (!vus.has(n)) { memo.delete(n); partis.push(n); }
+      return JSON.stringify({ t: temps, r: racines, c: neufs, f: change, p: partis });
+    }
+    return { prendre, complet: () => JSON.stringify({ t: temps, r: racines, c: [...memo].map(([n, m]) => [n, m.c]), f: [...memo].map(([n, m]) => [n, m.f]), tout: 1 }) };
+  }
+  const LISSE = ['x', 'y', 'z', 'h', 'px', 't', 'a', 'angle', 'cap', 'vise', 'rot', 'pas'], TOURNE = new Set(['a', 'angle', 'cap', 'vise']);
+  function recepteur({ classes = {}, lisse = LISSE, saut = 150 } = {}) {
+    let objets = new Map(), racines = [], glisse = [], pas = 50, recu = 0, heure = 0; const doux = new Set(lisse);
+    const lire = (v) => (Array.isArray(v) ? (v.length ? v[0] === 'n' ? Number(v[1]) : objets.get(v[0]) : undefined) : v);
+    const mettre = (o, k, v) => { try { o[k] = v; if (o[k] === v || v !== v) return; } catch { /* lecture seule dans la classe */ } Object.defineProperty(o, k, { value: v, writable: true, configurable: true, enumerable: true }); };
+    function recevoir(texte, ici = performance.now()) {
+      const m = typeof texte === 'string' ? JSON.parse(texte) : texte, neufs = new Set(); for (const [o, k, , b] of glisse) o[k] = b; glisse = []; if (m.tout) objets = new Map();
+      if (heure && m.t > heure && m.t - heure < 500) pas += (Math.min(200, m.t - heure) - pas) * 0.1; heure = m.t; recu = ici;
+      for (const [n, c] of m.c) { objets.set(n, c === '[]' ? [] : c === '{M}' ? new Map() : c === '{S}' ? new Set() : classes[c] ? Object.create(classes[c].prototype) : {}); neufs.add(n); }
+      for (const [n, f, d] of m.f) {
+        const o = objets.get(n); if (!o) continue;
+        if (o instanceof Map) { o.clear(); for (let i = 0; i < f.e.length; i += 2) o.set(lire(f.e[i]), lire(f.e[i + 1])); continue; } if (o instanceof Set) { o.clear(); for (const v of f.e) o.add(lire(v)); continue; }
+        for (const k in f) { let v = lire(f[k]); const a = o[k];
+          if (doux.has(k) && !neufs.has(n) && typeof v === 'number' && typeof a === 'number') { if (TOURNE.has(k)) while (Math.abs(v - a) > Math.PI) v -= Math.sign(v - a) * 2 * Math.PI; if (Math.abs(v - a) < saut) { glisse.push([o, k, a, v]); continue; } }
+          mettre(o, k, v); }
+        if (d) for (const k of d) delete o[k];
+      }
+      for (const n of m.p || []) objets.delete(n); racines = m.r.map(lire);
+    }
+    /* Entre deux messages, les nombres qui bougent glissent vers leur nouvelle valeur. */
+    function lisser(ici = performance.now()) { const u = Math.min(1.25, (ici - recu) / Math.max(20, pas)); for (const [o, k, a, b] of glisse) o[k] = a + (b - a) * u; }
+    return { recevoir, lisser, get racines() { return racines; }, get age() { return performance.now() - recu; } };
+  }
+  return { emetteur, recepteur };
+})();
+/* Les caméras de la vue d'un joueur, pour vue-telephone.js et les jeux. */
+const CamerasKayou = {
+  /* Pour un jeu en rail : les yeux en (x, y, z), qui regardent vers l'avant (dx, dy, dz) ; sinon la vue de côté, centrée sur le joueur. */
+  suivre(camera, v, [x, y, z], [dx, dy, dz], haut = [0, 1, 0], recul = 20) {
+    camera.up.set(...haut); if (v.vue !== 'fps') { camera.up.set(0, 1, 0); camera.position.set(x + 2, y + 2, z + recul); camera.lookAt(x + 2, y + 1, z); return; }
+    const c = Math.cos(v.cap), s = Math.sin(v.cap), k = Math.cos(v.pente), p = Math.sin(v.pente), g = [dy * haut[2] - dz * haut[1], dz * haut[0] - dx * haut[2], dx * haut[1] - dy * haut[0]]; // g : la droite
+    camera.position.set(x, y, z); camera.lookAt(x + (dx * c + g[0] * s) * k + haut[0] * p, y + (dy * c + g[1] * s) * k + haut[1] * p, z + (dz * c + g[2] * s) * k + haut[2] * p);
+  },
+  /* Les yeux en (x, y, z), ou la caméra au-dessus du joueur à cette hauteur. Le haut de la carte est vers z négatif. */
+  placer(camera, v, x, y, z, haut = 15) { if (v.vue === 'fps') { const c = Math.cos(v.pente); camera.position.set(x, y, z); camera.up.set(0, 1, 0); camera.lookAt(x + Math.sin(v.cap) * c, y + Math.sin(v.pente), z - Math.cos(v.cap) * c); } else { camera.position.set(x, haut, z + haut * 0.42); camera.up.set(0, 1, 0); camera.lookAt(x, 0, z); } },
+};
+if (typeof module !== 'undefined') module.exports = Copie;
+
+/* La page d'un jeu, ouverte sur le téléphone pour y montrer la vue du joueur. Placé en tête de chaque jeu, avant hote.js, avec copie.js.
+ * Le jeu ne tourne pas ici : ni règles, ni sons, ni commandes. Le téléphone reçoit une copie de la partie et la dessine avec le code du jeu, depuis les yeux du joueur.
+ * Côté jeu : KayouJeu.miroir({...}), voir protocole.md. */
+(() => {
+  let ici = null; try { ici = window.parent !== window ? window.parent.KayouVueTel : null; } catch { /* page parente d'un autre site */ } if (!ici) return;
+  const vraiRaf = window.requestAnimationFrame.bind(window), dire = (d) => window.parent.postMessage(d, '*');
+  window.requestAnimationFrame = () => 0; Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [] }); // la boucle du jeu ne démarre pas
+  const muet = window.AudioContext || window.webkitAudioContext; if (muet) window.AudioContext = window.webkitAudioContext = class extends muet { constructor(...a) { super(...a); super.suspend().catch(() => {}); } resume() { return Promise.resolve(); } };
+  document.head.append(Object.assign(document.createElement('style'), { textContent: 'html,body{background:#d8b06a!important;overflow:hidden!important}body *{visibility:hidden!important;pointer-events:none!important}body canvas.kv-scene{visibility:visible!important;position:fixed!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;transform:none!important;opacity:1!important;z-index:9}body .kv-viseur{visibility:visible!important;position:fixed;left:50%;top:50%;width:8px;height:8px;margin:-6px;border:2px solid #fff3d6;border-radius:50%;box-shadow:0 0 0 1.5px #2a1710;z-index:10}' }));
+  let o = null, copie = null, w = null, vu = false, vue = 'fps', cap = 0, pente = 0, moi = -1, L = 0, H = 0, avant = 0, viseur, taille = null, images = 0, lent = 0, nettete = Math.min(devicePixelRatio || 1, 1.5), prevu = false, attente = null;
+  function mesurer() { L = innerWidth; H = innerHeight; if (!w) return; w.L = L; w.H = H; w.rendu.setPixelRatio(nettete); w.rendu.setSize(L, H, false); }
+  function dessiner() { // appelé par le jeu quand sa scène est prête, à la place de son image
+    const v = { joueur: moi, vue, cap, pente }, q = o.vueDe(v, ...copie.racines); if (!q) return; const { rendu, scene, camera } = q; camera.aspect = L / Math.max(1, H); camera.fov = 2 * Math.atan(Math.tan(0.72) * H / L) * 180 / Math.PI; camera.updateProjectionMatrix(); viseur.hidden = v.vue !== 'fps' || !!o.sansViseur;
+    try { rendu.render(scene, camera); images += 1; } finally { q.apres?.(); }
+  }
+  function brancher() {
+    w = o.monde(); if (!w) return false; w.dessine = dessiner; w.taille = mesurer; w.mesure = () => {}; const c = w.rendu.domElement; c.classList.add('kv-scene'); document.body.append(c); w.regle(1); w.soleil.shadow.mapSize.set(1024, 1024); mesurer(); return true;
+  }
+  /* Un téléphone lent : l'image devient moins nette, puis perd son grain, ses contours et ses ombres. */
+  let palier = 0; function alleger(ms) { if (ms > 400) return; lent = ms > 30 ? lent + ms : Math.max(0, lent - ms * 0.5); if (lent < 1500 || palier > 3) return; lent = 0; palier += 1; if (palier === 1) nettete = Math.min(nettete, 1.1); if (palier === 2) w.regle(2); if (palier === 3) { w.soleil.castShadow = false; w.rendu.shadowMap.enabled = false; } if (palier === 4) nettete = 0.75; mesurer(); }
+  let panne = 0; function image(t) {
+    vraiRaf(image); if (!vu || !copie || !copie.racines.length || !copie.racines[0]) { avant = t; return; } const dt = Math.min(0.1, (t - avant) / 1000 || 0); if (avant) alleger(t - avant); avant = t;
+    if (!w && !brancher()) return; if (innerWidth !== L || innerHeight !== H) mesurer(); copie.lisser(t);
+    try { o.dessiner(copie.racines, dt); panne = 0; if (!prevu) { prevu = true; dire({ type: 'kayou:image' }); } } catch (e) { if (!panne++) { console.error(e); setTimeout(() => { throw e; }); } }
+  }
+  function recu(d) { if (!copie) { attente = d; return; } moi = d.joueur; copie.recevoir(d.m); }
+  window.KayouJeu = {
+    ...CamerasKayou, telephone: true, regarder() {}, allure() {}, silence() {},
+    miroir(options) { o = options; copie = Copie.recepteur({ classes: o.classes, lisse: o.lisse, saut: o.saut }); viseur = document.createElement('i'); viseur.className = 'kv-viseur'; viseur.hidden = true; document.body.append(viseur); if (attente) recu(attente); vraiRaf(image); dire({ type: 'kayou:ecranPret' }); },
+    get etat() { return { images, palier, nettete, vu, moi, copie }; },
+  };
+  addEventListener('message', (e) => { if (e.source !== window.parent || !e.data) return; e.stopImmediatePropagation(); const d = e.data; // le jeu ne doit rien entendre de la plateforme
+    if (d.type === 'kayou:copie') recu(d); else if (d.type === 'kayou:vu') { vu = d.vu !== false; avant = 0; } else if (d.type === 'kayou:vue') vue = d.vue; else if (d.type === 'kayou:cap') { cap = d.cap; pente = d.pente; } else if (d.type === 'kayou:message' && Number.isFinite(d.m?.regarde)) dire({ type: 'kayou:regarde', cap: d.m.regarde }); });
+})();
+
 /* Placé en tête de chaque jeu par construire.py. Sans plateforme autour, il ne fait rien.
  * Il remplace, dans la page du jeu seulement, ce que la plateforme gère : manettes, plein écran, son, touche Échap. */
 (() => {
@@ -28,40 +137,14 @@
   }
   // Un jeu caché ou en pause ne calcule plus rien. Pendant la fiche, il tourne au ralenti pour finir de se préparer.
   const vraiRaf = window.requestAnimationFrame.bind(window), file = new Map();
-  /* La vue de chaque joueur, pour son téléphone. Le jeu donne une fonction : KayouJeu.vue((v) => ({ rendu, scene, camera, apres })), avec v = { joueur, vue: 'fps' ou 'haut', cap, pente }.
-   * Elle place la caméra (voir KayouJeu.placer), cache ce qui gêne, et apres() remet tout. L'image est dessinée dans un coin du canevas du jeu, copiée, puis recouverte par l'image normale.
-   * Elle est plus large que l'écran du téléphone (MARGE) et porte en bas, sur un vingt-cinquième, l'angle de la caméra en noir et blanc : le téléphone la décale tout de suite quand la tête tourne. */
-  const MARGE = 1.25, CHAMP = 1.5, toiles = new Map(); let vueJeu = null;
-  function coder(g, l, y, haut, fps, cap, pente) { const a = Math.round((cap / (2 * Math.PI) + 1) % 1 * 1023), b = Math.round((pente + 1) / 2 * 255), n = 20; let v = (fps ? '10' : '01') + a.toString(2).padStart(10, '0') + b.toString(2).padStart(8, '0'); for (let i = 0; i < n; i++) { g.fillStyle = v[i] === '1' ? '#fff' : '#000'; g.fillRect(Math.round(i * l / n), y, Math.ceil(l / n), haut); } }
-  /* Dessiner une vue coûte presque autant que l'image du jeu. Pour rester fluide à plusieurs : une seule vue par image, sans contours ni calculs refaits,
-   * plus petite quand il y a plus de téléphones, et encore plus petite tant que le jeu ralentit. */
-  const TAILLES = [800, 640, 512, 416], ATTENTES = [30, 34, 40, 50]; let niveau = 0, rythme = 16.7, lent = 0, calme = 0, avantVue = 0, combien = 0, mesure = { vues: 0, ms: 0 };
-  function regler(t, n) {
-    const dt = t - avantVue; avantVue = t; if (n !== combien) { combien = n; niveau = Math.min(2, n - 1); lent = calme = 0; } if (dt <= 0 || dt > 400) return;
-    rythme += (dt - rythme) * 0.05; lent = rythme > 21 ? lent + dt : 0; calme = rythme < 18 ? calme + dt : 0;
-    if (lent > 1200 && niveau < 3) { niveau += 1; lent = calme = 0; } else if (calme > 15000 && niveau > Math.min(1, n - 1)) { niveau -= 1; calme = 0; }
+  /* La partie, copiée vers les téléphones qui la dessinent eux-mêmes (vue-telephone.js). Vingt fois par seconde, seulement ce qui a changé. */
+  const page = location.pathname.split('/').pop(), arrives = new Map(); let miroir = null, emetteur = null, dernier = 0;
+  function copier(t) {
+    if (!miroir || t - dernier < 48) return; const l = hote.miroirs?.() || []; if (!l.length) { emetteur = null; arrives.clear(); return; }
+    const r = miroir.prendre(); if (!r) { emetteur = null; arrives.clear(); return; } dernier = t; if (!emetteur) { emetteur = Copie.emetteur(miroir); arrives.clear(); }
+    const suite = emetteur.prendre(r, t); let tout = null;
+    for (const { joueur, cle } of l) { const neuf = arrives.get(joueur) !== cle; if (neuf) tout ||= emetteur.complet(); if (hote.copier(joueur, neuf ? tout : suite)) arrives.set(joueur, cle); else arrives.delete(joueur); } // un téléphone en retard reçoit tout la fois suivante
   }
-  /* Les contours noirs, dessinés deux fois chacun, ne se voient presque pas sur un petit écran. */
-  const contours = new WeakMap();
-  function sansContours(scene, t) {
-    let k = contours.get(scene); if (!k || t - k.t > 1000) { const l = new Set(); scene.traverse((o) => { if (o.isMesh && !Array.isArray(o.material) && o.material.side === 1 && o.material.isMeshBasicMaterial) l.add(o.material); }); contours.set(scene, k = { t, l }); }
-    const vus = [...k.l].filter((m) => m.visible); for (const m of vus) m.visible = false; return () => { for (const m of vus) m.visible = true; };
-  }
-  function peindreVues(t) {
-    if (!vueJeu || allure !== 1) return; const l = hote.vues?.() || []; if (!l.length) { avantVue = t; return; } regler(t, l.length);
-    const v = l.sort((a, b) => (toiles.get(a.joueur)?.t || 0) - (toiles.get(b.joueur)?.t || 0))[0]; let o = toiles.get(v.joueur); // celle qui attend depuis le plus longtemps
-    if (!o) { const c = document.createElement('canvas'); toiles.set(v.joueur, o = { c, g: c.getContext('2d', { alpha: false }), t: 0 }); }
-    if (t - o.t < ATTENTES[niveau] - 4 || t - derniere < rythme * (niveau === 3 && rythme > 24 ? 1.5 : 0.5)) return;
-    const debut = performance.now(), q = vueJeu(v); if (!q) { o.t = t; return; } derniere = t;
-    const { rendu, scene, camera } = q, d = rendu.domElement, L = Math.min(TAILLES[niveau], d.width) & ~3, H = Math.min(d.height, Math.round(L * v.h / v.l)) & ~3, x = 1 / rendu.getPixelRatio(), ombres = rendu.shadowMap.autoUpdate, bande = Math.round(H / 48) * 2, places = scene.matrixWorldAutoUpdate;
-    camera.aspect = L / H; camera.fov = 2 * Math.atan(Math.tan((q.champ || CHAMP) / 2) * MARGE * H / L) * 180 / Math.PI; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
-    const remettre = sansContours(scene, t); rendu.shadowMap.autoUpdate = false; scene.matrixWorldAutoUpdate = false; rendu.setScissorTest(true); rendu.setViewport(0, 0, L * x, H * x); rendu.setScissor(0, 0, L * x, H * x);
-    try { rendu.render(scene, camera); if (o.c.width !== L || o.c.height !== H + bande) { o.c.width = L; o.c.height = H + bande; } o.g.drawImage(d, 0, d.height - H, L, H, 0, 0, L, H); q.dessus?.(o.g, L, H); coder(o.g, L, H, bande, v.vue === 'fps', v.cap, v.pente); }
-    finally { remettre(); q.apres?.(); scene.matrixWorldAutoUpdate = places; rendu.setScissorTest(false); rendu.setViewport(0, 0, d.width * x, d.height * x); rendu.setScissor(0, 0, d.width * x, d.height * x); rendu.shadowMap.autoUpdate = ombres; }
-    o.t = t; hote.montrer(v.joueur, o.c, l.length); mesure.vues += 1; mesure.ms += performance.now() - debut;
-  }
-  let derniere = 0;
-  const VIDEO = false; // coupé : à trois téléphones, l'ordinateur de Théo ne suivait pas et la page se fermait
   let allure = 6, image = 0, numero = 0, pannes = 0; // 1 : toutes les images, 6 : une sur six, 0 : aucune
   window.requestAnimationFrame = (f) => { file.set(++numero, f); return numero; };
   window.cancelAnimationFrame = (n) => { file.delete(n); };
@@ -69,21 +152,12 @@
     vraiRaf(battre); image += 1;
     if (!allure || image % allure) return;
     const l = [...file.values()], t = performance.now(); file.clear();
-    try { peindreVues(t); } catch (e) { vueJeu = null; hote.sansVues?.(); setTimeout(() => { throw e; }); } // une vue en panne ne doit jamais arrêter le jeu
     let rate = false; for (const f of l) { try { f(t); } catch (e) { rate = true; if (!pannes) setTimeout(() => { throw e; }); } }
+    if (allure === 1) try { copier(t); } catch (e) { miroir = null; setTimeout(() => { throw e; }); } // une copie en panne ne doit jamais arrêter le jeu
     pannes = rate ? pannes + 1 : 0; if (pannes === 90) parent.postMessage({ type: 'kayou:erreur' }, '*'); // une seconde et demie sans une image : la plateforme propose de recommencer
   })();
   window.KayouJeu = {
-    vue(f, o = {}) { if (!VIDEO) return; vueJeu = f; hote.avecVues?.(o); }, // o.rail : le jeu va tout droit ; tourner la tête ne change pas la direction du stick, et v.cap vaut 0 devant soi
-    /* Pour un jeu en rail : les yeux en (x, y, z), qui regardent vers l'avant (dx, dy, dz) ; sinon la vue de côté, centrée sur le joueur. */
-    suivre(camera, v, [x, y, z], [dx, dy, dz], haut = [0, 1, 0], recul = 20) {
-      camera.up.set(...haut); if (v.vue !== 'fps') { camera.up.set(0, 1, 0); camera.position.set(x + 2, y + 2, z + recul); camera.lookAt(x + 2, y + 1, z); return; }
-      const c = Math.cos(v.cap), s = Math.sin(v.cap), k = Math.cos(v.pente), p = Math.sin(v.pente), g = [dy * haut[2] - dz * haut[1], dz * haut[0] - dx * haut[2], dx * haut[1] - dy * haut[0]]; // g : la droite
-      camera.position.set(x, y, z); camera.lookAt(x + (dx * c + g[0] * s) * k + haut[0] * p, y + (dy * c + g[1] * s) * k + haut[1] * p, z + (dz * c + g[2] * s) * k + haut[2] * p);
-    },
-    /* Les yeux en (x, y, z), ou la caméra au-dessus du joueur à cette hauteur. Le haut de la carte est vers z négatif. */
-    placer(camera, v, x, y, z, haut = 15) { if (v.vue === 'fps') { const c = Math.cos(v.pente); camera.position.set(x, y, z); camera.up.set(0, 1, 0); camera.lookAt(x + Math.sin(v.cap) * c, y + Math.sin(v.pente), z - Math.cos(v.cap) * c); } else { camera.position.set(x, haut, z + haut * 0.42); camera.up.set(0, 1, 0); camera.lookAt(x, 0, z); } },
-    get mesureVues() { return { niveau, rythme, ...mesure }; }, // pour les essais
+    miroir(o) { miroir = o; window.parent.postMessage({ type: 'kayou:ecran', page, manette: true, rail: !!o.rail, copie: true }, '*'); },
     regarder(joueur, cap) { hote.regarder?.(joueur, cap); }, // tourne la tête de ce joueur, par exemple quand il revient en jeu
     allure(n) { allure = n; },
     silence(oui) { muet = oui; for (const c of contextes) (oui ? c.suspend() : c.resume()).catch(() => {}); },
@@ -7819,7 +7893,13 @@ if (typeof module !== 'undefined') module.exports = { creerEntrees };
     KayouJeu.placer(oeil, v, o.x, 2.6 + r.position.y, o.z, 19); const pal = PALETTES[p.carte.decor] || PALETTES.foret; w.scene.background = cielOeil.set(v.vue === 'fps' ? pal.ciel[0] : pal.eau); if (v.vue === 'fps') q.o.visible = false;
     return { rendu: w.rendu, scene: w.scene, camera: oeil, apres() { q.o.visible = true; r.visible = vu; w.scene.background = fond; } };
   }
-  racine.Rendu = { vueDe, tetes, TETES, couleurs, dessiner, fond, vitrine, cabaneFinie, etatCabane, Effets, COULEURS, SYMBOLES, MAT, taille, mesure: ms => { if (w) w.mesure(ms); }, monde: () => w, panne: () => panne };
+  /* Sur le téléphone : la partie copiée depuis l'ordinateur, sans les dessins à plat. */
+  let carteTel = null, apparence = ''; const effetsTel = () => ({ tremble: 0, mots: [], jet() {}, poussiere() {}, choc() {} });
+  function copie(p, v, q) {
+    const cle = JSON.stringify(q); if (cle !== apparence) { apparence = cle; COULEURS.splice(0, 8, ...q.couleurs); SYMBOLES.splice(0, 8, ...q.symboles); TETES.splice(0, 8, ...q.tetes); }
+    if (carteTel !== p.carte) { carteTel = p.carte; dernier = v.t; fond(p.carte, v.equipes); } v.effets ||= effetsTel(); monde(p, v);
+  }
+  racine.Rendu = { vueDe, copie, tetes, TETES, couleurs, dessiner, fond, vitrine, cabaneFinie, etatCabane, Effets, COULEURS, SYMBOLES, MAT, taille, mesure: ms => { if (w) w.mesure(ms); }, monde: () => w, panne: () => panne };
 })(typeof JEU !== 'undefined' ? JEU : window);
 
 /* Bruitages et musique fabriqués par le navigateur : aucun fichier audio. */
@@ -8439,7 +8519,9 @@ if (typeof module !== 'undefined') module.exports = { creerEntrees };
     const n = e.data.type.slice(6);
     if (Object.prototype.hasOwnProperty.call(API, n)) API[n](e.data);
   });
-  if (window.KayouJeu && KayouJeu.vue) KayouJeu.vue(v => ecran === 'jeu' ? Rendu.vueDe(v, partie) : null);
+  // La vue de chacun, dessinée par son téléphone à partir d'une copie de la partie
+  if (window.KayouJeu && KayouJeu.miroir) KayouJeu.miroir({ classes: { Partie, Camp: Partie.Camp, Carte }, sans: ['evts', 'effets', 'rnd'], monde: Rendu.monde, vueDe: (v, p) => Rendu.vueDe(v, p),
+    prendre: () => ecran === 'jeu' && partie ? [partie, vue, { couleurs: Rendu.COULEURS, symboles: Rendu.SYMBOLES, tetes: Rendu.TETES }] : null, dessiner: ([p, v, q]) => Rendu.copie(p, v, q) });
   if (window.parent !== window) window.parent.postMessage({ type: 'kayou:pret', jeu: 'cro-macons' }, '*');
   // « avancer » et « etat » servent aussi aux essais automatiques.
   window.CroMacons = Object.assign({ avancer, etat: () => ({ ecran, partie, robots, vue, joueurs, choix }), outils: racine }, API);
