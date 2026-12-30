@@ -72,7 +72,7 @@ function creerTelephones(options = {}) {
     versTelephone(index, m) { for (const [peer, t] of liste) if (t.index === index) room?.vers?.(peer, m); },
     direct(index) { for (const [peer, t] of liste) if (t.index === index) return !!room?.direct?.(peer); return false; },
     regard(index) { for (const t of liste.values()) if (t.index === index) { const d = t.objet; return d && t.pad.connected && (d.v === 'fps' || d.v === 'haut') ? { vue: d.v, cap: nombre(d.a / 4) * 4, pente: nombre(d.u), l: Math.max(200, Math.min(3000, +d.s?.[0] || 844)), h: Math.max(150, Math.min(3000, +d.s?.[1] || 390)) } : null; } return null; },
-    montrer(index, canevas) { for (const [peer, t] of liste) if (t.index === index) room?.montrer?.(peer, canevas); },
+    montrer(index, canevas, nombre) { for (const [peer, t] of liste) if (t.index === index) room?.montrer?.(peer, canevas, nombre); },
     pret(index) { for (const t of liste.values()) if (t.index === index && t.pad.connected) return t.pret || 0; return 0; },
     get etat() { return etat; }, get nombre() { return [...liste.values()].filter((t) => t.pad.connected).length; },
   };

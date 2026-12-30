@@ -115,10 +115,10 @@ function creerManetteTactile(racine, options = {}) {
   function lacherStick(k) { for (const n of k ? [k] : Object.keys(sticks)) { const s = sticks[n]; s.o = null; if (etat[s.ax[0]] || etat[s.ax[1]]) { etat[s.ax[0]] = etat[s.ax[1]] = 0; sale = true; } if (plan) dessinerStick(s); } }
 
   /* Le regard, en FPS : glisser tourne la tête tout de suite, sans attendre l'ordinateur. 0 regarde vers le haut de la carte, dans le sens des aiguilles d'une montre. */
-  const regard = { cap: 0, pente: 0 }, glisse = new Map(), SENS = { doux: 3.2, normal: 5, vif: 7.5 }; let avantTour = 0; // SENS : radians pour toute la largeur de l'écran
+  const regard = { cap: 0, pente: 0 }, glisse = new Map(), SENS = { doux: 3.2, normal: 5, vif: 7.5 }; let avantTour = 0, dernierRegard = 0; // SENS : radians pour toute la largeur de l'écran
   function tourner(dc, dp) { regard.cap = Math.atan2(Math.sin(regard.cap + dc), Math.cos(regard.cap + dc)); if (maPlace?.rail) regard.cap = Math.max(-1.5, Math.min(1.5, regard.cap)); regard.pente = Math.max(-0.7, Math.min(0.7, regard.pente + dp)); sale = true; cadre?.f.caler?.(); versPage({ type: 'kayou:cap', cap: regard.cap, pente: regard.pente }); }
   const pousse = (v) => Math.sign(v) * Math.max(0, Math.abs(v) - 0.12) ** 1.5 * 3.4;
-  function tour(t) { requestAnimationFrame(tour); const dt = Math.min(0.05, (t - avantTour) / 1000); avantTour = t; if (enFps() && (etat.x2 || etat.y2)) { tourner(pousse(etat.x2) * dt, -pousse(etat.y2) * dt * 0.6); envoyer(); } }
+  function tour(t) { requestAnimationFrame(tour); const dt = Math.min(0.05, (t - avantTour) / 1000); avantTour = t; if (sale && enFps() && t - dernierRegard > 30) { dernierRegard = t; envoyer(); } if (enFps() && (etat.x2 || etat.y2)) { tourner(pousse(etat.x2) * dt, -pousse(etat.y2) * dt * 0.6); } }
   requestAnimationFrame(tour);
 
   m.addEventListener('pointerdown', (e) => {
@@ -135,7 +135,7 @@ function creerManetteTactile(racine, options = {}) {
   });
   m.addEventListener('pointermove', (e) => {
     if (!doigts.has(e.pointerId)) return; const v = doigts.get(e.pointerId), [x, y] = point(e);
-    const de = glisse.get(e.pointerId); if (enFps() && de) { const k = SENS[choix.sens] || SENS.normal, u = k / Math.max(500, L); tourner((x - de[0]) * u, (de[1] - y) * u); glisse.set(e.pointerId, [x, y]); envoyer(); return; } // aussi en gardant le gros bouton : tirer et viser du même pouce
+    const de = glisse.get(e.pointerId); if (enFps() && de) { const k = SENS[choix.sens] || SENS.normal, u = k / Math.max(500, L); tourner((x - de[0]) * u, (de[1] - y) * u); glisse.set(e.pointerId, [x, y]); return; } // aussi en gardant le gros bouton : tirer et viser du même pouce
     else if (sticks[v]) { pousser(sticks[v], x, y); envoyer(); } else if ((!v || v.face) && !dessus()) { doigts.set(e.pointerId, proche(x, y, 60, true)); appliquer(); }
   });
   const fin = (e) => { if (!doigts.has(e.pointerId)) return; const v = doigts.get(e.pointerId); if (sticks[v]) lacherStick(v); doigts.delete(e.pointerId); glisse.delete(e.pointerId); appliquer(); };
@@ -189,11 +189,11 @@ function creerManetteTactile(racine, options = {}) {
   /* L'image du jeu, envoyée par l'ordinateur. Elle déborde de l'écran : quand la tête tourne, elle glisse tout de suite, avant que l'image suivante arrive. En bas, vingt cases noires ou blanches donnent l'angle de la caméra. */
   function film() {
     const f = document.createElement('div'), v = document.createElement('video'), c = document.createElement('canvas'), viseur = document.createElement('i'), g = c.getContext('2d', { alpha: false }), petit = document.createElement('canvas'), pg = petit.getContext('2d', { willReadFrequently: true }); f.className = 'film'; f.append(v, c, viseur); petit.width = 20; petit.height = 1;
-    v.muted = v.playsInline = v.autoplay = true; v.setAttribute('playsinline', ''); let vuA = null, vie = true;
+    const recues = []; f.cadence = () => { const n = performance.now(), l = recues.filter((x) => n - x < 2000); return Math.round(l.length / 2); }; v.muted = v.playsInline = v.autoplay = true; v.setAttribute('playsinline', ''); let vuA = null, vie = true;
     const jouer = () => v.play().catch(() => {}); m.addEventListener('pointerdown', () => { if (v.paused && v.srcObject) jouer(); });
     function image() {
       if (!vie) return; suite(); const w = v.videoWidth, h = v.videoHeight; if (!w || v.readyState < 2) return; const utile = Math.floor(h * 24 / 25);
-      if (c.width !== w || c.height !== utile) { c.width = w; c.height = utile; } g.drawImage(v, 0, 0, w, utile, 0, 0, w, utile);
+      if (c.width !== w || c.height !== utile) { c.width = w; c.height = utile; } g.drawImage(v, 0, 0, w, utile, 0, 0, w, utile); recues.push(performance.now()); while (recues.length > 60) recues.shift();
       pg.drawImage(v, 0, h * 0.975, w, h * 0.01, 0, 0, 20, 1); const d = pg.getImageData(0, 0, 20, 1).data, b = Array.from({ length: 20 }, (_, i) => (d[i * 4] > 127 ? 1 : 0)), lire = (a, n) => b.slice(a, a + n).reduce((s, x) => s * 2 + x, 0);
       vuA = b[0] && !b[1] ? { cap: lire(2, 10) / 1023 * 2 * Math.PI, pente: lire(12, 8) / 255 * 2 - 1 } : null; caler();
       if (cadre?.f === f && !cadre.pret) { cadre.pret = Date.now(); suivre(); }
