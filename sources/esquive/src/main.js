@@ -65,7 +65,7 @@
     for (const j of r) if (j.equipe === undefined) { j.equipe = eqs.slice().sort((a, b) => nb[a] - nb[b])[0]; nb[j.equipe]++; }
     return r;
   }
-  function lancer() { if (!joueurs.length) { dire('Il faut au moins un joueur : appuie sur le bouton du bas ou Espace'); return; } partie = new Partie(participants().map(j => Object.create(j, { equipe: { value: equipeDe(j) } })), courses, (plateforme ? vueRecue : vue) === 'haut'); partie.solo = mode === 'solo'; repartition = null; nouveauRecord = false; options = null; Vue.prevoir(partie.joueurs); nouvelleCourse(); }
+  function lancer() { if (!joueurs.length) { dire('Il faut au moins un joueur : appuie sur le bouton du bas ou Espace'); return; } partie = new Partie(participants().map(j => Object.create(j, { equipe: { value: equipeDe(j), enumerable: true } })), courses, (plateforme ? vueRecue : vue) === 'haut'); partie.solo = mode === 'solo'; repartition = null; nouveauRecord = false; options = null; Vue.prevoir(partie.joueurs); nouvelleCourse(); }
   function nouvelleCourse() { for (const j of joueurs) j.garde = {}; course = partie.suivante(); etat = 'course'; compte = partie.no === 1 ? 5 : 3; px = 0; Vue.vider(); poses = {}; textes = []; traces = []; banniere = null; pause = null; ralenti = 0; toutBloquer(); Son.jouer('bip'); }
   function versSalon() { const lie = plateforme; if (lie) { prevenir('quitte'); mode = 'equipes'; } plateforme = false; robotsFixes = null; etat = 'salon'; partie = course = null; pause = options = null; toutBloquer(); }
   const fiche = no => partie.joueurs.find(j => j.no === no);
@@ -310,6 +310,12 @@
   }
   const regler = s => { const c = s && typeof s === 'object' ? s.coupe : typeof s === 'boolean' ? !s : undefined; if (c !== undefined) Son.couper(c); };
   function versSalonMuet() { reprendre(true); plateforme = false; if (etat !== 'salon') versSalon(); }
+  // La vue de chacun, dessinée par son téléphone à partir d'une copie de la partie
+  let vuePartie = null, vueCourse = null, vueScene = {};
+  if (window.KayouJeu && KayouJeu.miroir) KayouJeu.miroir({ rail: true, classes: { Partie, Course, CourseHaut, Animal, AnimalHaut }, sans: ['evts', 'cerveau', 'garde', 'app', 'stats', 'memoire'], monde: () => Vue.actif && Vue.monde,
+    prendre: () => course && etat === 'course' ? [partie, course, Object.assign(vueScene, { px, T, vite: ralenti > 0 ? 0.35 : 1, fige: !!(pause || gele), poses, eruption: course.troupeau > 0, nos: joueurs.map(j => j.no) })] : null,
+    dessiner([p, c, q], dt) { if (p !== vuePartie) { vuePartie = p; Vue.prevoir(p.joueurs); } if (c !== vueCourse) { vueCourse = c; Vue.vider(); } Vue.preparer(); Vue.dessine({ px: q.px, T: q.T, dt: q.fige ? 0 : dt * q.vite, t: c.t, course: c, partie: p, etat: 'course', poses: q.poses, eruption: q.eruption, secousse: 0, rang: null, solY: SOL_Y }); },
+    vueDe: (v, p, c, q) => (f => f && Vue.vueDe(v, f, f.equipe))(p.joueurs.find(f => f.no === q.nos[v.joueur])) });
   const API = { demarrer, pause() { mettrePause('Pause', null, true); if (plateforme) { gele = true; Son.geler(true); } }, reprendre: () => reprendre(true), arreter: versSalonMuet, son: regler, remplacer({ joueur, robot }) { if (plateforme && joueurs[joueur]) joueurs[joueur].remplace = !!robot; } };
   addEventListener('message', e => { if (window.parent === window || e.source !== window.parent || typeof e.data?.type !== 'string' || !e.data.type.startsWith('kayou:')) return; const n = e.data.type.slice(6); if (Object.hasOwn(API, n)) API[n](e.data); });
   window.esquive = { ...API, entrees, get participants() { return participants(); }, get etat() { return { etat, joueurs, partie, course, pause, options, repartition, reglage, combler, courses, mode, vue }; }, regler(o) { if (o.vue) vue = o.vue; if (o.combler !== undefined) combler = o.combler; if (o.courses) courses = o.courses; if (o.fixe) fixe = true; if (o.mode) mode = o.mode; if (o.sans3d !== undefined) sans3d = o.sans3d; }, get qualite() { return Vue.qualite; }, avancer(s) { for (let i = 0; i < s * 60; i++) etape(1 / 60); } };

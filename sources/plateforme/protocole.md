@@ -86,8 +86,38 @@ Un jeu peut remplacer la manette tactile par une page à lui, déposée en `<jeu
 - Moins de 1 Ko par message, 20 par seconde au plus. Un message peut se perdre, jamais arriver dans le désordre : envoyer l'état complet. Par le relais de secours, seul le dernier message passe, 8 fois par seconde.
 - `joueur` est le numéro dans la liste reçue par `kayou:demarrer`.
 
+### La vue sous la manette (FPS ou d'en haut)
+`kayou:ecran` `{ page, manette: true }` : la page ne dessine que la vue, et la manette du joueur est posée par-dessus, transparente. La page remplit son cadre, toujours couché, sans se tourner elle-même, et ne reçoit pas les doigts.
+- Reçus par la page, une première fois dès `kayou:ecranPret` : `kayou:vue` `{ vue: 'fps' | 'haut' }` et `kayou:cap` `{ cap, pente }` en radians. `cap` 0 regarde vers le haut de la carte (y négatif) et augmente dans le sens des aiguilles d'une montre.
+- En FPS, glisser à droite (même en gardant le gros bouton) ou le stick droit tourne la tête. Le stick part déjà tourné selon `cap` : le jeu reçoit un stick normal. La manette porte `cap` (`navigator.getGamepads()[n].cap`), absent hors FPS.
+- `kayou:regarde` `{ cap }` : la page fixe le regard. `kayou:noms` `{ noms: { 0: 'Taper', 10: 'Carte' } }` : les boutons montrés et leur nom ; sans ce message, ceux du catalogue. Pour un bouton en plus dans un jeu à trois boutons, prendre 10 ou 11 : 2 à 7 valent aussi action, second ou tiers. `kayou:doigts` `{ page: true }` cache la manette et donne l'écran à la page ; `false` le reprend.
+- Laissés libres : le quart haut gauche, le haut au milieu et le centre.
+- Places calculées par `telephone-plan.js`. Essais : `node telephone/essai/plan.js`, puis `node telephone/essai/modeles.js plateforme/src [dossier de captures]`.
+
 ## Mettre en ligne
 Le site est https://bruneltheo.github.io/jeux-kayou/, servi par la branche `gh-pages` du dépôt `bruneltheo/jeux-kayou`. `python3 telephone/publier.py plateforme/site <copie du dépôt>`, puis enregistrer et pousser sur `main` et `gh-pages`.
 
 ## Assembler
 `python3 construire.py <dossier des jeux>` écrit `site/`. Un jeu de la liste `PROPRES` (Kayou) garde sa propre lecture des manettes. `FIGES=<dossier>` reprend tels quels les jeux déjà assemblés qui s'y trouvent.
+
+## La vue du jeu dessinée par le téléphone
+
+L'ordinateur n'envoie aucune image : à trois téléphones, une vidéo par joueur le faisait planter. Chaque téléphone ouvre la page du jeu elle-même (`jeux/<jeu>.html`), sans la faire tourner, reçoit une copie de la partie vingt fois par seconde (seulement ce qui a changé) et dessine la vue de son joueur, sous la manette.
+
+```js
+if (window.KayouJeu && KayouJeu.miroir) KayouJeu.miroir({
+  classes: { Partie },          // classes à redonner aux objets copiés
+  sans: ['evts'],               // champs jamais envoyés ; fige: ['carte'] : champs lus une seule fois ; lisse: ['x', 't'] : nombres qui glissent entre deux messages
+  rail: true,                   // jeu qui avance tout seul : le stick ne tourne pas avec le regard, et la seconde vue est « Côté »
+  prendre: () => partie ? [partie, extra] : null,   // sur l'ordinateur : ce qu'on copie ; null hors partie (le téléphone redevient une simple manette)
+  monde: () => w,               // sur le téléphone : la scène ({ rendu, scene, soleil, regle }) ; son w.dessine() est remplacé
+  dessiner([p, extra], dt) {},  // sur le téléphone : met la scène à jour, puis appelle w.dessine()
+  vueDe: (v, p, extra) => ({ rendu, scene, camera, apres, vie, couleur }),   // v : { joueur, vue: 'fps' ou 'haut', cap, pente } ; vie (0 à 1) et couleur : jauge facultative
+});
+```
+
+- `KayouJeu.placer` et `KayouJeu.suivre` posent la caméra ; `KayouJeu.regarder(joueur, cap)`, sur l'ordinateur, tourne le regard d'un joueur ; `KayouJeu.telephone` est vrai sur le téléphone.
+- Fichiers : `copie.js` (la copie), `vue-telephone.js` (la page sur le téléphone), `hote.js` (l'envoi). Kayou a le sien : `kayou/telephone.js`.
+- Il faut la liaison directe : par le relais de secours, le téléphone reste une manette et le dit.
+- Un téléphone lent rend l'image moins nette, puis enlève contours et ombres.
+- Essais : `telephone/essai/copie.js`, et `telephone/essai/vue-jeu.js <site> <jeu> <téléphones>`.

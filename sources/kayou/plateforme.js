@@ -82,4 +82,6 @@ const etatRegles=()=>JSON.stringify([cfg.mode,cfg.niveaux,cfg.melange,cfg.sansA]
 bo.onclick=()=>{reglesAvant=etatRegles();ouvreOptions('armes')};
 fermeOptions=function(){capture=null;$('options').hidden=true;document.activeElement?.blur();oublie();bas.clear();if(etat.mode==='essai'&&etatRegles()!==reglesAvant)lanceEssai()};$('ferme-options').onclick=()=>fermeOptions();
 const ecrans_=ecrans;ecrans=function(){ecrans_();bo.hidden=etat.mode!=='essai';if(!bo.hidden){const G=grille(),libre=G.c*G.l>participants.length&&G.c>2;bo.className='doux'+(libre?' libre':'');bo.textContent=G.c>2&&!libre?'Options':'Armes, pouvoirs, dinos…'}};
+/* ---------- le regard de chaque joueur, donné par son téléphone (sa vue : telephone.js) ---------- */
+const lisse_=lisJoueur;lisJoueur=function(c){const o=lisse_(c),a=c[0]==='m'?pads[+c[1]]?.brut.cap:undefined;if(a!==undefined&&enJeu()){o.vx=Math.sin(a);o.vz=-Math.cos(a)}return o};
 dire('pret',{jeu:'kayou'})})();

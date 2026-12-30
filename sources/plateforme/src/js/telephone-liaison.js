@@ -9,6 +9,7 @@
  *   const liaison = await liaisonHote();                  // null dans une page qui l'interdit (page Claude)
  *   liaison.code                                          // à mettre dans l'adresse du téléphone : manette.html#code
  *   const room = liaisonTelephone(code, dire);            // dire(texte) : où en est la connexion
+ * Par le direct seulement, une grosse donnée part sans perte vers un téléphone : room.copier(qui, objet) rend faux si elle n'est pas partie, reçue par room.onCopie(f). room.direct(qui) dit si c'est possible.
  * window.PEER_OPTS et window.RELAIS : d'autres serveurs, pour les essais. */
 const LIAISON = (() => {
   const PREFIXE = 'jeux-kayou-', maintenant = () => performance.now();
@@ -55,18 +56,22 @@ const LIAISON = (() => {
     }
     const c = commun('hote', (m) => envoyer(m));
     c.room.vers = (id, m) => { const t = tels.get(id); if (t) (t.flux ||= flux(() => (t.canal?.open && maintenant() - t.direct < 2500 ? t.canal : null), (o) => relais?.envoie(sujet(code, id), o)))(m); };
+    c.room.direct = (id) => { const t = tels.get(id); return !!t?.canal?.open && maintenant() - t.direct < 4000; };
+    /* La copie de la partie passe par une seconde liaison, dans l'ordre et sans perte, en morceaux. Si le téléphone ne suit pas, elle attend. */
+    c.room.cleCopie = (id) => { const k = tels.get(id)?.copie; return k?.open ? k.connectionId : ''; };
+    c.room.copier = (id, m) => { const k = tels.get(id)?.copie; if (!k?.open || k.dataChannel.bufferedAmount > 150000) return false; const s = JSON.stringify(m); for (let i = 0; i < s.length; i += 12000) k.send((i + 12000 < s.length ? '+' : '.') + s.slice(i, i + 12000)); return true; };
     function recoit(d, canal) {
       if (!d || typeof d.id !== 'string' || !/^[a-z0-9]{6,20}$/.test(d.id)) return; const id = d.id; let t = tels.get(id);
       if (d.fin) { if (t) { tels.delete(id); c.oublier(id); } return; }
       if (!t) { if (tels.size >= 12) return; tels.set(id, t = { canal: null, direct: -1e9, dit: -1e9, vu: 0, n: 0 }); setTimeout(c.dire, 0); }
       t.vu = maintenant(); if (canal) { t.direct = t.vu; t.canal = canal; } if (d.t === 'flux') { c.recu(id, d); return; } if (!Number.isFinite(d.n) || d.n <= t.n) return; t.n = d.n; c.recu(id, d);
     }
-    setInterval(() => { const n = maintenant(); c.dire(); for (const [id, t] of tels) if (n - t.vu > 15000) { tels.delete(id); c.oublier(id); } }, 1000);
+    setInterval(() => { const n = maintenant(); c.dire(); for (const [id, t] of tels) if (n - t.vu > 26000) { tels.delete(id); c.oublier(id); } }, 1000);
     return new Promise((pret) => {
       const api = { room: c.room, get code() { return code; } };
       relais = ouvreRelais(sujet(code, 'ecran'), (d) => recoit(d, null), () => pret(api));
       (function brancher() {
-        const q = p = peer(PREFIXE + code); q.on('open', () => { refus = 0; pret(api); }); q.on('connection', (x) => x.on('data', (d) => recoit(d, x)));
+        const q = p = peer(PREFIXE + code); q.on('open', () => { refus = 0; pret(api); }); q.on('connection', (x) => { if (x.label === 'copie') { const id = x.metadata?.id; x.on('open', () => { const t = tels.get(id); if (t) t.copie = x; }); return; } x.on('data', (d) => recoit(d, x)); });
         q.on('disconnected', () => setTimeout(() => { if (!q.destroyed && q.disconnected) q.reconnect(); }, 1500));
         // Juste après un rechargement, l'ancien nom met quelques secondes à se libérer. En attendant, le secours répond.
         q.on('error', (e) => { const pris = e.type === 'unavailable-id'; if ((q.destroyed || pris) && q === p) { q.destroy(); p = null; refus += 1; setTimeout(brancher, Math.min(2500 * refus, 15000)); } });
@@ -81,9 +86,11 @@ const LIAISON = (() => {
       const n = maintenant(), o = { ...m, id, n: Date.now() + (n % 1) }; if (x?.open) { dD = n; x.send(o); }
       if (n - direct > 2500 && n - dR > 110) { dR = n; relais.envoie(sujet(code, 'ecran'), o); }
     }
+    let copie = null, voirCopie = () => {};
     const c = commun(id, envoyer), relais = ouvreRelais(sujet(code, id), (d) => { secours = maintenant(); if (secours - direct > 2500 || d.t) c.recu('hote', d); }, () => c.dire());
-    const versHote = flux(() => (x?.open && maintenant() - direct < 2500 ? { send: (o) => x.send({ ...o, id }) } : null), (o) => relais.envoie(sujet(code, 'ecran'), { ...o, id })); c.room.vers = (_, m) => versHote(m);
-    function appeler() { essai = maintenant(); x?.close(); const k = x = p.connect(PREFIXE + code, { reliable: false, serialization: 'json' }); k.on('data', (d) => { if (k !== x || !d) return; direct = maintenant(); c.recu('hote', d); }); k.on('open', () => { if (k === x) c.dire(); }); }
+    const versHote = flux(() => (x?.open && maintenant() - direct < 2500 ? { send: (o) => x.send({ ...o, id }) } : null), (o) => relais.envoie(sujet(code, 'ecran'), { ...o, id })); c.room.vers = (_, m) => versHote(m); c.room.onCopie = (f) => { voirCopie = f; };
+    function ouvrirCopie() { copie?.close(); let tas = ''; const k = copie = p.connect(PREFIXE + code, { reliable: true, label: 'copie', serialization: 'raw', metadata: { id } }); k.on('data', (s) => { if (k !== copie || typeof s !== 'string') return; tas += s.slice(1); if (s[0] === '.') { const m = tas; tas = ''; try { voirCopie(JSON.parse(m)); } catch { /* morceau perdu : tout revient à la prochaine liaison */ } } }); }
+    function appeler() { essai = maintenant(); x?.close(); const k = x = p.connect(PREFIXE + code, { reliable: false, serialization: 'json' }); k.on('data', (d) => { if (k !== x || !d) return; direct = maintenant(); c.recu('hote', d); }); k.on('open', () => { if (k !== x) return; c.dire(); setTimeout(ouvrirCopie, 150); }); }
     function brancher() { essai = maintenant(); const q = p = peer(); q.on('open', () => { if (q === p) appeler(); }); q.on('error', () => {}); }
     brancher();
     let tour = maintenant();

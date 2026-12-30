@@ -441,5 +441,18 @@
     return { fait: f, total: t, grilles: { mur: [5, 2], toit: [4, 2] }, etape: 5, hisse: 1 };
   }
 
-  racine.Rendu = { tetes, TETES, couleurs, dessiner, fond, vitrine, cabaneFinie, etatCabane, Effets, COULEURS, SYMBOLES, MAT, taille, mesure: ms => { if (w) w.mesure(ms); }, monde: () => w, panne: () => panne };
+  /* La vue d'un joueur pour son téléphone : par ses yeux, ou au-dessus de lui (voir KayouJeu.vue, plateforme/src/js/hote.js). */
+  const oeil = new T.PerspectiveCamera(60, 2, 0.15, 220), cielOeil = new T.Color();
+  function vueDe(v, p) {
+    const j = p && p.joueurs[v.joueur], q = troupe[v.joueur]; if (!w || !j || !q || !gJeu.visible) return null; const o = q.o.position, r = q.p.racine, vu = r.visible, fond = w.scene.background;
+    KayouJeu.placer(oeil, v, o.x, 2.6 + r.position.y, o.z, 19); const pal = PALETTES[p.carte.decor] || PALETTES.foret; w.scene.background = cielOeil.set(v.vue === 'fps' ? pal.ciel[0] : pal.eau); if (v.vue === 'fps') q.o.visible = false;
+    return { rendu: w.rendu, scene: w.scene, camera: oeil, apres() { q.o.visible = true; r.visible = vu; w.scene.background = fond; } };
+  }
+  /* Sur le téléphone : la partie copiée depuis l'ordinateur, sans les dessins à plat. */
+  let carteTel = null, apparence = ''; const effetsTel = () => ({ tremble: 0, mots: [], jet() {}, poussiere() {}, choc() {} });
+  function copie(p, v, q) {
+    const cle = JSON.stringify(q); if (cle !== apparence) { apparence = cle; COULEURS.splice(0, 8, ...q.couleurs); SYMBOLES.splice(0, 8, ...q.symboles); TETES.splice(0, 8, ...q.tetes); }
+    if (carteTel !== p.carte) { carteTel = p.carte; dernier = v.t; fond(p.carte, v.equipes); } v.effets ||= effetsTel(); monde(p, v);
+  }
+  racine.Rendu = { vueDe, copie, tetes, TETES, couleurs, dessiner, fond, vitrine, cabaneFinie, etatCabane, Effets, COULEURS, SYMBOLES, MAT, taille, mesure: ms => { if (w) w.mesure(ms); }, monde: () => w, panne: () => panne };
 })(typeof JEU !== 'undefined' ? JEU : window);

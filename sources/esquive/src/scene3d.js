@@ -195,6 +195,15 @@ const Vue = (() => {
     return { x: 800 + X0 / d * LOIN * U, y: 450 - v / d * LOIN * U };
   }
 
+  /* La vue d'un joueur pour son téléphone : par ses yeux, vers les dinos qui arrivent, ou de côté (voir KayouJeu.vue, plateforme/src/js/hote.js). */
+  const oeil = new T.PerspectiveCamera(60, 2, 0.15, 200);
+  function vueDe(v, j, equipe) {
+    const p = actif && j && persos.get(`${j.look}|${EQUIPES[equipe].c}|${j.signe ?? j.no}`); if (!p || p.vu !== image) return null; const r = p.racine, q = r.position, brume = w.scene.fog && [w.scene.fog.near, w.scene.fog.far], bulle = p.bulle.visible, ghost = p.ghost.visible;
+    if (v.vue === 'fps') { r.visible = p.bulle.visible = p.ghost.visible = p.anneau.visible = false; if (brume) { w.scene.fog.near = 40; w.scene.fog.far = 150; } }
+    KayouJeu.suivre(oeil, v, [q.x + (v.vue === 'fps' ? 0.3 : 0), q.y + (v.vue === 'fps' ? (p.pose === 'accroupi' ? 1.1 : 2.1) : 0), q.z], [1, 0, 0]);
+    return { rendu: w.rendu, scene: w.scene, camera: oeil, apres() { r.visible = p.anneau.visible = true; p.bulle.visible = bulle; p.ghost.visible = ghost; if (brume) [w.scene.fog.near, w.scene.fog.far] = brume; } };
+  }
+
   /* ---------- Une image ----------
      o : { px, T, dt, t (temps de course), course, partie, etat, poses, eruption, secousse, rang: [{ j, c, x, e, pose, n }], solY } */
   function dessine(o) {
@@ -219,7 +228,7 @@ const Vue = (() => {
   return {
     ouvrir(canvas, immobile) { calme = immobile; try { construire(canvas); } catch (e) { console.warn('3D indisponible', e); actif = false; } return actif; },
     get actif() { return actif; }, get monde() { return w; }, get qualite() { return w ? w.qualite : 0; }, regle(q) { if (w) w.regle(q); }, taille(l, H) { if (actif) w.taille(l, H); }, mesure(ms) { if (actif) w.mesure(ms); },
-    dessine, ecran, eclat, etoile, onde, set profondeur(z) { profondeur = z || 0; }, vider() { if (actif) vider(); }, portrait,
+    dessine, vueDe, ecran, eclat, etoile, onde, set profondeur(z) { profondeur = z || 0; }, vider() { if (actif) vider(); }, portrait,
     /* tout ce qui sert en course est fabriqué avant le départ, un élément par appel ; renvoie faux quand c'est fini */
     file: [], preparer() { const f = this.file.shift(); if (!f) return false; try { f(); } catch (e) { console.error(e); } return true; },
     prevoir(js) { if (!actif) return; for (const j of js) this.file.push(() => perso(j, EQUIPES[j.equipe].c), () => portrait(j, EQUIPES[j.equipe].c)); if (this.pretes) return; this.pretes = true; for (const t of ['compso', 'ankylo', 'ptero', 'pachy', 'tricera', 'fouisseur', 'raptor', 'micro', 'compso', 'ankylo', 'tricera', 'rex']) this.file.push(() => { if (t === 'rex') { rex = rex || creerBete('rex'); return; } const b = creerBete(t); b.visible = false; if (b.motte) b.motte.visible = false; (libres[t] = libres[t] || []).push(b); }); BIOMES.forEach((B, b) => { for (const R of RANGEES) for (const n of new Set(B[R.nom])) for (let v = 0; v < VARIANTES; v++) this.file.push(() => modele(n, b, v)); }); }

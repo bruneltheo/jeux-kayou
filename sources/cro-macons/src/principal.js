@@ -528,6 +528,9 @@
     const n = e.data.type.slice(6);
     if (Object.prototype.hasOwnProperty.call(API, n)) API[n](e.data);
   });
+  // La vue de chacun, dessinée par son téléphone à partir d'une copie de la partie
+  if (window.KayouJeu && KayouJeu.miroir) KayouJeu.miroir({ classes: { Partie, Camp: Partie.Camp, Carte }, sans: ['evts', 'effets', 'rnd'], monde: Rendu.monde, vueDe: (v, p) => Rendu.vueDe(v, p),
+    prendre: () => ecran === 'jeu' && partie ? [partie, vue, { couleurs: Rendu.COULEURS, symboles: Rendu.SYMBOLES, tetes: Rendu.TETES }] : null, dessiner: ([p, v, q]) => Rendu.copie(p, v, q) });
   if (window.parent !== window) window.parent.postMessage({ type: 'kayou:pret', jeu: 'cro-macons' }, '*');
   // « avancer » et « etat » servent aussi aux essais automatiques.
   window.CroMacons = Object.assign({ avancer, etat: () => ({ ecran, partie, robots, vue, joueurs, choix }), outils: racine }, API);
