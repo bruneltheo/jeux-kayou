@@ -235,7 +235,7 @@
     if (!page?.video || ecran !== 'jeu' || panneau || !partie?.lancee || partie.finie) return [];
     return partie.liste.map((j, i) => { const k = telephoneDe(j), r = k && telephones.direct(k) ? telephones.regard(k) : null; return r && { joueur: i, ...r }; }).filter(Boolean);
   }
-  const montrerVue = (i, c) => { const k = telephoneDe(partie?.liste[i]); if (k) telephones.montrer(k, c); }, regarderVers = (i, cap) => { const k = telephoneDe(partie?.liste[i]); if (k) telephones.versTelephone(k, { regarde: cap }); };
+  const montrerVue = (i, c, n) => { const k = telephoneDe(partie?.liste[i]); if (k) telephones.montrer(k, c, n); }, regarderVers = (i, cap) => { const k = telephoneDe(partie?.liste[i]); if (k) telephones.versTelephone(k, { regarde: cap }); };
   window.KayouHote = { manettes, pleinEcran, enPleinEcran, touche, vues, montrer: montrerVue, regarder: regarderVers, avecVues(o = {}) { if (page) { page.video = true; page.rail = !!o.rail; } }, sansVues() { if (page) page.video = false; } };
   for (const type of ['keydown', 'keyup']) addEventListener(type, (e) => { // le focus est resté sur la plateforme pendant une partie
     if (!e.isTrusted || ecran !== 'jeu' || panneau || !partie?.lancee || e.ctrlKey || e.metaKey) return;
