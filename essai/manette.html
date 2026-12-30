@@ -12,9 +12,9 @@
 <body>
 <script src="js/peerjs.js?v=cc9dc6f3"></script>
 <script src="js/telephone-secours.js?v=1bddf305"></script>
-<script src="js/telephone-liaison.js?v=47978081"></script>
+<script src="js/telephone-liaison.js?v=435827a2"></script>
 <script src="js/telephone-plan.js?v=92821042"></script>
-<script src="js/telephone-manette.js?v=32aeb159"></script>
+<script src="js/telephone-manette.js?v=5d438088"></script>
 <script>
 const vu = location.hash.slice(1).toLowerCase(), code = LIAISON.bonCode(vu) ? vu : LIAISON.dernier(); // ouverte sans code : le dernier ordinateur
 creerManetteTactile(document.body, { room: (dire) => (LIAISON.bonCode(code) ? liaisonTelephone(code, dire) : null) });

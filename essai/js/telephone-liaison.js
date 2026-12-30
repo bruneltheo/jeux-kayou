@@ -58,11 +58,11 @@ const LIAISON = (() => {
     c.room.vers = (id, m) => { const t = tels.get(id); if (t) (t.flux ||= flux(() => (t.canal?.open && maintenant() - t.direct < 2500 ? t.canal : null), (o) => relais?.envoie(sujet(code, id), o)))(m); };
     /* L'image du jeu, vue par ce joueur. Rappelé à chaque image : ne refait l'appel que si le téléphone ou le canevas a changé. */
     c.room.direct = (id) => { const t = tels.get(id); return !!t?.canal?.open && maintenant() - t.direct < 4000; };
-    c.room.montrer = (id, canevas) => {
-      const t = tels.get(id); if (!t) return; const v = t.video, but = t.canal?.peer; if (v && v.canevas === canevas && v.but === but && (v.appel.open || maintenant() - v.debut < 6000)) return;
+    c.room.montrer = (id, canevas, nombre = 1) => {
+      const t = tels.get(id); if (!t) return; const v = t.video, but = t.canal?.peer; if (v && canevas && v.nombre !== nombre) { v.nombre = nombre; v.regler?.(); } if (v && v.canevas === canevas && v.but === but && (v.appel.open || maintenant() - v.debut < 6000)) { canevas.flot.getVideoTracks()[0].requestFrame?.(); return; }
       if (v) { v.appel.close(); t.video = null; } if (!canevas || !c.room.direct(id) || !p?.open) return;
-      const flot = (canevas.flot ||= canevas.captureStream(30)), piste = flot.getVideoTracks()[0]; piste.contentHint = 'motion'; const appel = p.call(but, flot); if (!appel) return; t.video = { canevas, but, appel, debut: maintenant() };
-      const regler = () => { const e = appel.peerConnection?.getSenders().find((x) => x.track); if (!e) return; const q = e.getParameters(); if (!q.encodings?.length) return; q.encodings[0].maxBitrate = 5e6; q.encodings[0].maxFramerate = 30; q.degradationPreference = 'maintain-framerate'; e.setParameters(q).catch(() => {}); }; setTimeout(regler, 600); setTimeout(regler, 3000);
+      const flot = (canevas.flot ||= canevas.captureStream(0)), piste = flot.getVideoTracks()[0]; piste.contentHint = 'motion'; const appel = p.call(but, flot); if (!appel) return; const w = t.video = { canevas, but, appel, nombre, debut: maintenant() }; piste.requestFrame?.();
+      const regler = w.regler = () => { const e = appel.peerConnection?.getSenders().find((x) => x.track); if (!e) return; const q = e.getParameters(); if (!q.encodings?.length) return; q.encodings[0].maxBitrate = Math.max(1.4e6, 5e6 / (w.nombre + 0.5)); q.encodings[0].maxFramerate = 30; q.degradationPreference = 'maintain-framerate'; e.setParameters(q).catch(() => {}); }; setTimeout(regler, 600); setTimeout(regler, 3000);
     };
     function recoit(d, canal) {
       if (!d || typeof d.id !== 'string' || !/^[a-z0-9]{6,20}$/.test(d.id)) return; const id = d.id; let t = tels.get(id);
@@ -94,7 +94,7 @@ const LIAISON = (() => {
     const c = commun(id, envoyer), relais = ouvreRelais(sujet(code, id), (d) => { secours = maintenant(); if (secours - direct > 2500 || d.t) c.recu('hote', d); }, () => c.dire());
     const versHote = flux(() => (x?.open && maintenant() - direct < 2500 ? { send: (o) => x.send({ ...o, id }) } : null), (o) => relais.envoie(sujet(code, 'ecran'), { ...o, id })); c.room.vers = (_, m) => versHote(m); c.room.onVideo = (f) => { voir = f; if (film) f(film); };
     function appeler() { essai = maintenant(); x?.close(); const k = x = p.connect(PREFIXE + code, { reliable: false, serialization: 'json' }); k.on('data', (d) => { if (k !== x || !d) return; direct = maintenant(); c.recu('hote', d); }); k.on('open', () => { if (k === x) c.dire(); }); }
-    function brancher() { essai = maintenant(); const q = p = peer(); q.on('open', () => { if (q === p) appeler(); }); q.on('call', (a) => { a.on('stream', (s) => { film = s; voir(s); }); a.answer(); }); q.on('error', () => {}); }
+    function brancher() { essai = maintenant(); const q = p = peer(); q.on('open', () => { if (q === p) appeler(); }); q.on('call', (a) => { a.on('stream', (s) => { try { for (const r of a.peerConnection.getReceivers()) { if ('jitterBufferTarget' in r) r.jitterBufferTarget = 0; else if ('playoutDelayHint' in r) r.playoutDelayHint = 0; } } catch { /* sans : l'image prend un peu de réserve */ } film = s; voir(s); }); a.answer(); }); q.on('error', () => {}); }
     brancher();
     let tour = maintenant();
     setInterval(() => {
