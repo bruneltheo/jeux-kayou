@@ -30,7 +30,7 @@ const NIVEAUX = {
   feroce: { mal: 1.35, pv: 1.3, vue: 1.2, braises: 2, huile: 140, rode: 0.7 },
   cauchemar: { mal: 1.6, pv: 1.45, vue: 1.35, braises: 1, huile: 110, rode: 0.55 },
 };
-const VITESSE = 6.4, DISCRET = 3.7, RAYON_LAMPE = 9, RAYON_NOIR = 2.6, ECART_X = 42, ECART_Z = 23, RELEVER = 1.8;
+const VITESSE = 6.4, DISCRET = 3.7, RAYON_LAMPE = 10.5, RAYON_NOIR = 2.6, ECART_X = 42, ECART_Z = 23, RELEVER = 1.8;
 const TAMPON = 0.18; // un appui trop tôt est gardé ce temps-là, puis part dès que possible
 
 /* de quel côté contourner un tronc ou un rocher : celui où il y a de la place */
