@@ -34,7 +34,7 @@ const Copie = (() => {
     }
     return { prendre, complet: () => JSON.stringify({ t: temps, r: racines, c: [...memo].map(([n, m]) => [n, m.c]), f: [...memo].map(([n, m]) => [n, m.f]), tout: 1 }) };
   }
-  const LISSE = ['x', 'y', 'z', 'h', 'px', 't', 'a', 'angle', 'cap', 'vise', 'rot', 'pas'], TOURNE = new Set(['a', 'angle', 'cap', 'vise']);
+  const LISSE = ['x', 'y', 'z', 'h', 'px', 't', 'a', 'angle', 'cap', 'vise', 'rot', 'pas'], TOURNE = new Set(['a', 'ang', 'angle', 'cap', 'vise']);
   function recepteur({ classes = {}, lisse = LISSE, saut = 150 } = {}) {
     let objets = new Map(), racines = [], glisse = [], pas = 50, recu = 0, heure = 0; const doux = new Set(lisse);
     const lire = (v) => (Array.isArray(v) ? (v.length ? v[0] === 'n' ? Number(v[1]) : objets.get(v[0]) : undefined) : v);
@@ -54,7 +54,7 @@ const Copie = (() => {
       for (const n of m.p || []) objets.delete(n); racines = m.r.map(lire);
     }
     /* Entre deux messages, les nombres qui bougent glissent vers leur nouvelle valeur. */
-    function lisser(ici = performance.now()) { const u = Math.min(1.25, (ici - recu) / Math.max(20, pas)); for (const [o, k, a, b] of glisse) o[k] = a + (b - a) * u; }
+    function lisser(ici = performance.now()) { const u = Math.max(0, Math.min(1.25, (ici - recu) / Math.max(20, pas))); for (const [o, k, a, b] of glisse) o[k] = a + (b - a) * u; }
     return { recevoir, lisser, get racines() { return racines; }, get age() { return performance.now() - recu; } };
   }
   return { emetteur, recepteur };

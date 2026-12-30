@@ -100,21 +100,24 @@ Le site est https://bruneltheo.github.io/jeux-kayou/, servi par la branche `gh-p
 ## Assembler
 `python3 construire.py <dossier des jeux>` écrit `site/`. Un jeu de la liste `PROPRES` (Kayou) garde sa propre lecture des manettes. `FIGES=<dossier>` reprend tels quels les jeux déjà assemblés qui s'y trouvent.
 
-## L'image du jeu envoyée au téléphone
+## La vue du jeu dessinée par le téléphone
 
-Un jeu dessiné avec Three.js peut montrer à chaque joueur sa propre vue sur son téléphone, sans page à part : l'ordinateur la dessine et l'envoie en vidéo, par la liaison directe. La manette est posée dessus.
+L'ordinateur n'envoie aucune image : à trois téléphones, une vidéo par joueur le faisait planter. Chaque téléphone ouvre la page du jeu elle-même (`jeux/<jeu>.html`), sans la faire tourner, reçoit une copie de la partie vingt fois par seconde (seulement ce qui a changé) et dessine la vue de son joueur, sous la manette.
 
 ```js
-if (window.KayouJeu?.vue) KayouJeu.vue((v) => {   // v : { joueur, vue: 'fps' | 'haut', cap, pente }
-  KayouJeu.placer(camera, v, x, y, z, 17);          // les yeux du joueur, ou la caméra au-dessus de lui à 17
-  return { rendu, scene, camera, apres() { /* remettre ce qui a été caché */ } };   // null : rien à montrer
+if (window.KayouJeu && KayouJeu.miroir) KayouJeu.miroir({
+  classes: { Partie },          // classes à redonner aux objets copiés
+  sans: ['evts'],               // champs jamais envoyés ; fige: ['carte'] : champs lus une seule fois ; lisse: ['x', 't'] : nombres qui glissent entre deux messages
+  rail: true,                   // jeu qui avance tout seul : le stick ne tourne pas avec le regard, et la seconde vue est « Côté »
+  prendre: () => partie ? [partie, extra] : null,   // sur l'ordinateur : ce qu'on copie ; null hors partie (le téléphone redevient une simple manette)
+  monde: () => w,               // sur le téléphone : la scène ({ rendu, scene, soleil, regle }) ; son w.dessine() est remplacé
+  dessiner([p, extra], dt) {},  // sur le téléphone : met la scène à jour, puis appelle w.dessine()
+  vueDe: (v, p, extra) => ({ rendu, scene, camera, apres, vie, couleur }),   // v : { joueur, vue: 'fps' ou 'haut', cap, pente } ; vie (0 à 1) et couleur : jauge facultative
 });
 ```
 
-- `camera` est une caméra du jeu réservée à cet usage. `dessus(g, l, h)` peut ajouter un dessin 2D sur l'image, comme une barre de vie.
-- En FPS, la manette porte `cap` : 0 vers le haut de la carte, dans le sens des aiguilles d'une montre. Le stick est déjà tourné : le jeu le lit comme d'habitude.
-- `KayouJeu.vue(f, { rail: true })` pour un jeu qui va toujours du même côté : le stick n'est pas tourné, et `v.cap` vaut 0 devant soi. La caméra se place avec `KayouJeu.suivre(camera, v, [x, y, z], [dx, dy, dz])`, et l'autre vue est de côté.
-- `KayouJeu.regarder(joueur, cap)` tourne la tête du joueur, par exemple quand il revient en jeu.
-- `gros: 2` dans le catalogue met ce bouton en grand sous le pouce droit.
-- Sans liaison directe (téléphone hors du Wi-Fi), le téléphone garde la manette normale et le dit.
-- L'essai : `node telephone/essai/film.js plateforme/site <jeu>`.
+- `KayouJeu.placer` et `KayouJeu.suivre` posent la caméra ; `KayouJeu.regarder(joueur, cap)`, sur l'ordinateur, tourne le regard d'un joueur ; `KayouJeu.telephone` est vrai sur le téléphone.
+- Fichiers : `copie.js` (la copie), `vue-telephone.js` (la page sur le téléphone), `hote.js` (l'envoi). Kayou a le sien : `kayou/telephone.js`.
+- Il faut la liaison directe : par le relais de secours, le téléphone reste une manette et le dit.
+- Un téléphone lent rend l'image moins nette, puis enlève contours et ombres.
+- Essais : `telephone/essai/copie.js`, et `telephone/essai/vue-jeu.js <site> <jeu> <téléphones>`.

@@ -26,9 +26,9 @@
   const vraiRaf = window.requestAnimationFrame.bind(window), file = new Map();
   /* La partie, copiée vers les téléphones qui la dessinent eux-mêmes (vue-telephone.js). Vingt fois par seconde, seulement ce qui a changé. */
   const page = location.pathname.split('/').pop(), arrives = new Map(); let miroir = null, emetteur = null, dernier = 0;
+  let ouvert = null; const ouvrir = (o) => { if (o !== ouvert) { ouvert = o; window.parent.postMessage({ type: 'kayou:copie', ouvert: o }, '*'); } };
   function copier(t) {
-    if (!miroir || t - dernier < 48) return; const l = hote.miroirs?.() || []; if (!l.length) { emetteur = null; arrives.clear(); return; }
-    const r = miroir.prendre(); if (!r) { emetteur = null; arrives.clear(); return; } dernier = t; if (!emetteur) { emetteur = Copie.emetteur(miroir); arrives.clear(); }
+    if (!miroir || t - dernier < 48) return; dernier = t; const r = miroir.prendre(), l = hote.miroirs?.() || []; ouvrir(!!r); if (!r || !l.length) { emetteur = null; arrives.clear(); return; } if (!emetteur) { emetteur = Copie.emetteur(miroir); arrives.clear(); }
     const suite = emetteur.prendre(r, t); let tout = null;
     for (const { joueur, cle } of l) { const neuf = arrives.get(joueur) !== cle; if (neuf) tout ||= emetteur.complet(); if (hote.copier(joueur, neuf ? tout : suite)) arrives.set(joueur, cle); else arrives.delete(joueur); } // un téléphone en retard reçoit tout la fois suivante
   }

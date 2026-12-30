@@ -305,7 +305,12 @@
   }
   const regler = s => { const c = s && typeof s === 'object' ? s.coupe : typeof s === 'boolean' ? !s : undefined; if (c !== undefined) Son.couper(c); };
   function versSalonMuet() { reprendre(true); plateforme = false; if (etat !== 'salon') versSalon(); }
-  if (window.KayouJeu && KayouJeu.vue) KayouJeu.vue(v => S && etat === 'jeu' && joueurs[v.joueur] ? S.vueDe(v, joueurs[v.joueur].no) : null, { rail: true }); // la vue de chacun sur son téléphone
+  // La vue de chacun, dessinée par son téléphone à partir d'une copie de la partie
+  let vuePartie = null, vueLieu = -1; const vueScene = {};
+  if (window.KayouJeu && KayouJeu.miroir) KayouJeu.miroir({ rail: true, classes: { Partie, Camp }, sans: ['evts', 'garde', 'source', 'entree'], fige: ['liste', 'D'], monde: () => S && S.w,
+    prendre: () => partie && etat === 'jeu' ? [partie, Object.assign(vueScene, { vite: pause || gele ? 0 : ralenti > 0 ? 0.35 : 1, fiches: partie.fiches, nos: joueurs.map(j => j.no) })] : null,
+    dessiner([p, q], dt) { if (p !== vuePartie) { vuePartie = p; vueLieu = -1; S.nouvelle(p, p.fiches, couleurFiche); } const l = Math.min(4, Math.floor(p.vague / p.N * 5)); if (l !== vueLieu) { S.lieu(l, vueLieu < 0); vueLieu = l; } S.preparer(); S.image(p, dt * q.vite, true); },
+    vueDe: (v, p, q) => S.vueDe(v, q.nos[v.joueur]) });
   const API = { demarrer, pause() { mettrePause('Pause', null, true); if (plateforme) { gele = true; Son.geler(true); } }, reprendre: () => reprendre(true), arreter: versSalonMuet, son: regler, remplacer({ joueur, robot }) { if (plateforme && joueurs[joueur]) joueurs[joueur].remplace = !!robot; } };
   addEventListener('message', e => { if (window.parent === window || e.source !== window.parent || typeof e.data?.type !== 'string' || !e.data.type.startsWith('kayou:')) return; const n = e.data.type.slice(6); if (Object.hasOwn(API, n)) API[n](e.data); });
   window.ChateauMagnon = { ...API, entrees, get participants() { return participants(); }, get etat() { return { etat, joueurs, partie, pause, options, repartition, reglage, combler, vagues, difficulte, mode, carte }; }, regler(o) { if (o.combler !== undefined) combler = o.combler; if (o.vagues) vagues = o.vagues; if (o.fixe) fixe = true; if (o.mode) mode = o.mode; if (o.carte) { carte = o.carte; demo = null; } }, get qualite() { return S.w.qualite; }, rendu: () => S.w.rendu, avancer(s) { for (let i = 0; i < s * 60; i++) { T += PAS; etape(PAS); } dtVue = 0.016; S.passer(); } };
