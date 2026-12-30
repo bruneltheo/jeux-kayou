@@ -242,7 +242,7 @@
   addEventListener('message', (e) => {
     if (!page || e.source !== page.f.contentWindow || typeof e.data?.type !== 'string' || !e.data.type.startsWith('kayou:')) return;
     const n = e.data.type.slice(6);
-    if (n === 'ecran') ecranJeu(e.data); else if (n === 'versTelephone') versTelephone(e.data);
+    if (n === 'ecran') ecranJeu(e.data); else if (n === 'copie') page.copieOuverte = e.data.ouvert === true; else if (n === 'versTelephone') versTelephone(e.data);
     else if (n === 'pret') { page.pret = true; majSon(); if (partie && !partie.lancee && ecran === 'jeu') demarrer(); } else if (!partie?.lancee) return;
     else if (n === 'pause') { if (!panneau && !partie.finie) pauser(); } else if (n === 'erreur') { if (!panneau && !partie.finie) { souci = true; pauser(); } } else if (n === 'quitte') versFeu(); else if (n === 'fin' && !partie.finie) finir(e.data);
   });
@@ -307,7 +307,7 @@
   function versTelephone(d) { if (!partie?.lancee) return; const l = d.joueur === null || d.joueur === undefined ? partie.liste : [partie.liste[d.joueur]]; for (const j of l) { const k = telephoneDe(j); if (k) telephones.versTelephone(k, d.m); } }
   function parlerTelephones() {
     if (!liaison) return; if (!telephones.nombre && panneau !== 'telephone') return;
-    const jouant = ecran === 'jeu' && !panneau, places = {}; for (const j of joueurs) { const m = /^pad:(1\d\d)$/.exec(j.source); if (m) places[m[1]] = { nom: nomDe(j), couleur: COULEURS[j.place], symbole: SYMBOLES[j.place], ...(page?.copie && partie?.liste.includes(j) && !telephones.direct(+m[1]) ? { sansImage: true } : page?.ecran && partie?.liste.includes(j) ? { ecran: page.ecran, vu: jouant && !!partie.lancee, oblige: !!page.ecranOblige, manette: !!page.ecranManette, rail: !!page.rail } : {}) }; }
+    const jouant = ecran === 'jeu' && !panneau, places = {}; for (const j of joueurs) { const m = /^pad:(1\d\d)$/.exec(j.source); if (m) places[m[1]] = { nom: nomDe(j), couleur: COULEURS[j.place], symbole: SYMBOLES[j.place], ...(page?.copie && partie?.liste.includes(j) && !telephones.direct(+m[1]) ? { sansImage: true } : page?.ecran && partie?.liste.includes(j) ? { ecran: page.ecran, vu: jouant && !!partie.lancee && !(page.copie && !page.copieOuverte), oblige: !!page.ecranOblige, manette: !!page.ecranManette, rail: !!page.rail } : {}) }; }
     telephones.dire({ mode: jouant && jeu.signes ? 'complet' : 'simple', titre: panneau === 'pause' ? 'Pause' : ecran === 'feu' ? 'Choisis un jeu' : jeu.nom, consigne: ecran === 'jeu' && panneau !== 'fin' && joueurs.every((j) => j.source) ? 'Partie en cours : tu joueras la prochaine' : 'Appuie sur A pour rejoindre', noms: nomsBoutons(), places, stick2: jouant && !!jeu.stick2, gros: jouant && jeu.gros || 0, ecran: page?.ecran || '', regle: ecran === 'jeu' && panneau ? { mode: jeu.signes ? 'complet' : 'simple', noms: nomsBoutons(true) } : null });
     if (page?.ecran && partie?.lancee) partie.liste.forEach((j, i) => { const k = telephoneDe(j), v = k && telephones.pret(k); if (v && partie.prets.get(i) !== `${k}:${v}`) { partie.prets.set(i, `${k}:${v}`); envoyer('duTelephone', { joueur: i, m: { pret: 1 } }); } });
     const r = $('.relies'), n = telephones.nombre, t = n ? `${n} téléphone${n > 1 ? 's' : ''} relié${n > 1 ? 's' : ''}. Suis ce que dit ton téléphone pour rejoindre.` : ''; if (r && r.textContent !== t) r.textContent = t;

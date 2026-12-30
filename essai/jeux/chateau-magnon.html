@@ -37,7 +37,7 @@ const Copie = (() => {
     }
     return { prendre, complet: () => JSON.stringify({ t: temps, r: racines, c: [...memo].map(([n, m]) => [n, m.c]), f: [...memo].map(([n, m]) => [n, m.f]), tout: 1 }) };
   }
-  const LISSE = ['x', 'y', 'z', 'h', 'px', 't', 'a', 'angle', 'cap', 'vise', 'rot', 'pas'], TOURNE = new Set(['a', 'angle', 'cap', 'vise']);
+  const LISSE = ['x', 'y', 'z', 'h', 'px', 't', 'a', 'angle', 'cap', 'vise', 'rot', 'pas'], TOURNE = new Set(['a', 'ang', 'angle', 'cap', 'vise']);
   function recepteur({ classes = {}, lisse = LISSE, saut = 150 } = {}) {
     let objets = new Map(), racines = [], glisse = [], pas = 50, recu = 0, heure = 0; const doux = new Set(lisse);
     const lire = (v) => (Array.isArray(v) ? (v.length ? v[0] === 'n' ? Number(v[1]) : objets.get(v[0]) : undefined) : v);
@@ -57,7 +57,7 @@ const Copie = (() => {
       for (const n of m.p || []) objets.delete(n); racines = m.r.map(lire);
     }
     /* Entre deux messages, les nombres qui bougent glissent vers leur nouvelle valeur. */
-    function lisser(ici = performance.now()) { const u = Math.min(1.25, (ici - recu) / Math.max(20, pas)); for (const [o, k, a, b] of glisse) o[k] = a + (b - a) * u; }
+    function lisser(ici = performance.now()) { const u = Math.max(0, Math.min(1.25, (ici - recu) / Math.max(20, pas))); for (const [o, k, a, b] of glisse) o[k] = a + (b - a) * u; }
     return { recevoir, lisser, get racines() { return racines; }, get age() { return performance.now() - recu; } };
   }
   return { emetteur, recepteur };
@@ -83,11 +83,11 @@ if (typeof module !== 'undefined') module.exports = Copie;
   const vraiRaf = window.requestAnimationFrame.bind(window), dire = (d) => window.parent.postMessage(d, '*');
   window.requestAnimationFrame = () => 0; Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [] }); // la boucle du jeu ne démarre pas
   const muet = window.AudioContext || window.webkitAudioContext; if (muet) window.AudioContext = window.webkitAudioContext = class extends muet { constructor(...a) { super(...a); super.suspend().catch(() => {}); } resume() { return Promise.resolve(); } };
-  document.head.append(Object.assign(document.createElement('style'), { textContent: 'html,body{background:#d8b06a!important;overflow:hidden!important}body *{visibility:hidden!important;pointer-events:none!important}body canvas.kv-scene{visibility:visible!important;position:fixed!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;transform:none!important;opacity:1!important;z-index:9}body .kv-viseur{visibility:visible!important;position:fixed;left:50%;top:50%;width:8px;height:8px;margin:-6px;border:2px solid #fff3d6;border-radius:50%;box-shadow:0 0 0 1.5px #2a1710;z-index:10}' }));
-  let o = null, copie = null, w = null, vu = false, vue = 'fps', cap = 0, pente = 0, moi = -1, L = 0, H = 0, avant = 0, viseur, taille = null, images = 0, lent = 0, nettete = Math.min(devicePixelRatio || 1, 1.5), prevu = false, attente = null;
+  document.head.append(Object.assign(document.createElement('style'), { textContent: 'html,body{background:#d8b06a!important;overflow:hidden!important}body *{visibility:hidden!important;pointer-events:none!important}body canvas.kv-scene{visibility:visible!important;position:fixed!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;transform:none!important;opacity:1!important;z-index:9}body .kv-viseur{visibility:visible!important;position:fixed;left:50%;top:50%;width:8px;height:8px;margin:-6px;border:2px solid #fff3d6;border-radius:50%;box-shadow:0 0 0 1.5px #2a1710;z-index:10}body .kv-vie{visibility:visible!important;position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));width:22vw;height:9px;margin-left:-11vw;border:3px solid #2a1710;border-radius:9px;background:#2a1710;overflow:hidden;z-index:10}body .kv-vie i{visibility:visible!important;display:block;height:100%}body [hidden]{display:none!important}' }));
+  let o = null, copie = null, w = null, vu = false, vue = 'fps', cap = 0, pente = 0, moi = -1, L = 0, H = 0, avant = 0, viseur, vie, taille = null, images = 0, lent = 0, nettete = Math.min(devicePixelRatio || 1, 1.5), prevu = false, attente = null;
   function mesurer() { L = innerWidth; H = innerHeight; if (!w) return; w.L = L; w.H = H; w.rendu.setPixelRatio(nettete); w.rendu.setSize(L, H, false); }
   function dessiner() { // appelé par le jeu quand sa scène est prête, à la place de son image
-    const v = { joueur: moi, vue, cap, pente }, q = o.vueDe(v, ...copie.racines); if (!q) return; const { rendu, scene, camera } = q; camera.aspect = L / Math.max(1, H); camera.fov = 2 * Math.atan(Math.tan(0.72) * H / L) * 180 / Math.PI; camera.updateProjectionMatrix(); viseur.hidden = v.vue !== 'fps' || !!o.sansViseur;
+    const v = { joueur: moi, vue, cap, pente }, q = o.vueDe(v, ...copie.racines); if (!q) return; const { rendu, scene, camera } = q; camera.aspect = L / Math.max(1, H); camera.fov = 2 * Math.atan(Math.tan(0.72) * H / L) * 180 / Math.PI; camera.updateProjectionMatrix(); viseur.hidden = v.vue !== 'fps' || !!o.sansViseur; vie.hidden = !q.vie; if (q.vie) { vie.firstChild.style.width = `${Math.round(q.vie * 100)}%`; vie.firstChild.style.background = q.couleur; }
     try { rendu.render(scene, camera); images += 1; } finally { q.apres?.(); }
   }
   function brancher() {
@@ -103,7 +103,7 @@ if (typeof module !== 'undefined') module.exports = Copie;
   function recu(d) { if (!copie) { attente = d; return; } moi = d.joueur; copie.recevoir(d.m); }
   window.KayouJeu = {
     ...CamerasKayou, telephone: true, regarder() {}, allure() {}, silence() {},
-    miroir(options) { o = options; copie = Copie.recepteur({ classes: o.classes, lisse: o.lisse, saut: o.saut }); viseur = document.createElement('i'); viseur.className = 'kv-viseur'; viseur.hidden = true; document.body.append(viseur); if (attente) recu(attente); vraiRaf(image); dire({ type: 'kayou:ecranPret' }); },
+    miroir(options) { o = options; copie = Copie.recepteur({ classes: o.classes, lisse: o.lisse, saut: o.saut }); viseur = document.createElement('i'); viseur.className = 'kv-viseur'; viseur.hidden = true; vie = document.createElement('div'); vie.className = 'kv-vie'; vie.hidden = true; vie.append(document.createElement('i')); document.body.append(viseur, vie); if (attente) recu(attente); vraiRaf(image); dire({ type: 'kayou:ecranPret' }); },
     get etat() { return { images, palier, nettete, vu, moi, copie }; },
   };
   addEventListener('message', (e) => { if (e.source !== window.parent || !e.data) return; e.stopImmediatePropagation(); const d = e.data; // le jeu ne doit rien entendre de la plateforme
@@ -138,9 +138,9 @@ if (typeof module !== 'undefined') module.exports = Copie;
   const vraiRaf = window.requestAnimationFrame.bind(window), file = new Map();
   /* La partie, copiée vers les téléphones qui la dessinent eux-mêmes (vue-telephone.js). Vingt fois par seconde, seulement ce qui a changé. */
   const page = location.pathname.split('/').pop(), arrives = new Map(); let miroir = null, emetteur = null, dernier = 0;
+  let ouvert = null; const ouvrir = (o) => { if (o !== ouvert) { ouvert = o; window.parent.postMessage({ type: 'kayou:copie', ouvert: o }, '*'); } };
   function copier(t) {
-    if (!miroir || t - dernier < 48) return; const l = hote.miroirs?.() || []; if (!l.length) { emetteur = null; arrives.clear(); return; }
-    const r = miroir.prendre(); if (!r) { emetteur = null; arrives.clear(); return; } dernier = t; if (!emetteur) { emetteur = Copie.emetteur(miroir); arrives.clear(); }
+    if (!miroir || t - dernier < 48) return; dernier = t; const r = miroir.prendre(), l = hote.miroirs?.() || []; ouvrir(!!r); if (!r || !l.length) { emetteur = null; arrives.clear(); return; } if (!emetteur) { emetteur = Copie.emetteur(miroir); arrives.clear(); }
     const suite = emetteur.prendre(r, t); let tout = null;
     for (const { joueur, cle } of l) { const neuf = arrives.get(joueur) !== cle; if (neuf) tout ||= emetteur.complet(); if (hote.copier(joueur, neuf ? tout : suite)) arrives.set(joueur, cle); else arrives.delete(joueur); } // un téléphone en retard reçoit tout la fois suivante
   }
@@ -6788,7 +6788,12 @@ const Son = (() => {
   }
   const regler = s => { const c = s && typeof s === 'object' ? s.coupe : typeof s === 'boolean' ? !s : undefined; if (c !== undefined) Son.couper(c); };
   function versSalonMuet() { reprendre(true); plateforme = false; if (etat !== 'salon') versSalon(); }
-  if (window.KayouJeu && KayouJeu.vue) KayouJeu.vue(v => S && etat === 'jeu' && joueurs[v.joueur] ? S.vueDe(v, joueurs[v.joueur].no) : null, { rail: true }); // la vue de chacun sur son téléphone
+  // La vue de chacun, dessinée par son téléphone à partir d'une copie de la partie
+  let vuePartie = null, vueLieu = -1; const vueScene = {};
+  if (window.KayouJeu && KayouJeu.miroir) KayouJeu.miroir({ rail: true, classes: { Partie, Camp }, sans: ['evts', 'garde', 'source', 'entree'], fige: ['liste', 'D'], monde: () => S && S.w,
+    prendre: () => partie && etat === 'jeu' ? [partie, Object.assign(vueScene, { vite: pause || gele ? 0 : ralenti > 0 ? 0.35 : 1, fiches: partie.fiches, nos: joueurs.map(j => j.no) })] : null,
+    dessiner([p, q], dt) { if (p !== vuePartie) { vuePartie = p; vueLieu = -1; S.nouvelle(p, p.fiches, couleurFiche); } const l = Math.min(4, Math.floor(p.vague / p.N * 5)); if (l !== vueLieu) { S.lieu(l, vueLieu < 0); vueLieu = l; } S.preparer(); S.image(p, dt * q.vite, true); },
+    vueDe: (v, p, q) => S.vueDe(v, q.nos[v.joueur]) });
   const API = { demarrer, pause() { mettrePause('Pause', null, true); if (plateforme) { gele = true; Son.geler(true); } }, reprendre: () => reprendre(true), arreter: versSalonMuet, son: regler, remplacer({ joueur, robot }) { if (plateforme && joueurs[joueur]) joueurs[joueur].remplace = !!robot; } };
   addEventListener('message', e => { if (window.parent === window || e.source !== window.parent || typeof e.data?.type !== 'string' || !e.data.type.startsWith('kayou:')) return; const n = e.data.type.slice(6); if (Object.hasOwn(API, n)) API[n](e.data); });
   window.ChateauMagnon = { ...API, entrees, get participants() { return participants(); }, get etat() { return { etat, joueurs, partie, pause, options, repartition, reglage, combler, vagues, difficulte, mode, carte }; }, regler(o) { if (o.combler !== undefined) combler = o.combler; if (o.vagues) vagues = o.vagues; if (o.fixe) fixe = true; if (o.mode) mode = o.mode; if (o.carte) { carte = o.carte; demo = null; } }, get qualite() { return S.w.qualite; }, rendu: () => S.w.rendu, avancer(s) { for (let i = 0; i < s * 60; i++) { T += PAS; etape(PAS); } dtVue = 0.016; S.passer(); } };
