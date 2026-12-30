@@ -230,13 +230,10 @@
     if (e.code === 'F11' || e.ctrlKey || e.metaKey) return true;
     dispatchEvent(new KeyboardEvent(e.type, { code: e.code, key: e.key, repeat: e.repeat })); return false;
   }
-  /* La vue de chaque joueur, dessinée par le jeu (KayouJeu.vue dans hote.js) et envoyée en vidéo à son téléphone. */
-  function vues() {
-    if (!page?.video || ecran !== 'jeu' || panneau || !partie?.lancee || partie.finie) return [];
-    return partie.liste.map((j, i) => { const k = telephoneDe(j), r = k && telephones.direct(k) ? telephones.regard(k) : null; return r && { joueur: i, ...r }; }).filter(Boolean);
-  }
-  const montrerVue = (i, c, n) => { const k = telephoneDe(partie?.liste[i]); if (k) telephones.montrer(k, c, n); }, regarderVers = (i, cap) => { const k = telephoneDe(partie?.liste[i]); if (k) telephones.versTelephone(k, { regarde: cap }); };
-  window.KayouHote = { manettes, pleinEcran, enPleinEcran, touche, vues, montrer: montrerVue, regarder: regarderVers, avecVues(o = {}) { if (page) { page.video = true; page.rail = !!o.rail; } }, sansVues() { if (page) page.video = false; } };
+  /* Les téléphones qui dessinent la partie eux-mêmes : à qui envoyer la copie (hote.js), et par où. */
+  function miroirs() { return page?.copie && partie?.lancee ? partie.liste.map((j, i) => { const k = telephoneDe(j), cle = k && telephones.pret(k) && telephones.cleCopie(k); return cle && { joueur: i, cle: `${cle}:${telephones.pret(k)}` }; }).filter(Boolean) : []; }
+  const copier = (i, m) => { const k = telephoneDe(partie?.liste[i]); return !!k && telephones.copier(k, { joueur: i, m }); }, regarderVers = (i, cap) => { const k = telephoneDe(partie?.liste[i]); if (k) telephones.versTelephone(k, { regarde: cap }); };
+  window.KayouHote = { manettes, pleinEcran, enPleinEcran, touche, miroirs, copier, regarder: regarderVers };
   for (const type of ['keydown', 'keyup']) addEventListener(type, (e) => { // le focus est resté sur la plateforme pendant une partie
     if (!e.isTrusted || ecran !== 'jeu' || panneau || !partie?.lancee || e.ctrlKey || e.metaKey) return;
     if (!touche(e)) return; try { const w = page.f.contentWindow, k = new w.KeyboardEvent(type, { code: e.code, key: e.key, repeat: e.repeat, bubbles: true, cancelable: true }); k.kayou = true; (w.document.body || w).dispatchEvent(k); if (type === 'keyup') focaliser(); } catch { /* page en cours de chargement */ }
@@ -306,11 +303,11 @@
   /* Un jeu peut afficher sa page sur les téléphones et lui parler : kayou:ecran, kayou:versTelephone, kayou:duTelephone. Voir protocole.md. */
   const telephoneDe = (j) => +(/^pad:(1\d\d)$/.exec(j?.source)?.[1] || 0);
   telephones.recevoir = (index, m) => { const i = partie?.lancee ? partie.liste.findIndex((j) => telephoneDe(j) === index) : -1; if (i >= 0) envoyer('duTelephone', { joueur: i, m }); };
-  function ecranJeu(d) { page.ecranOblige = d.oblige === true; page.ecranManette = d.manette === true; page.ecran = typeof d.page === 'string' && /^[\w-]+\.html$/.test(d.page) ? d.page + (typeof PAGES_TELEPHONE === 'object' && PAGES_TELEPHONE[d.page] ? `?v=${PAGES_TELEPHONE[d.page]}` : '') : null; }
+  function ecranJeu(d) { page.ecranOblige = d.oblige === true; page.ecranManette = d.manette === true; page.rail = d.rail === true; page.copie = d.copie === true; page.ecran = typeof d.page === 'string' && /^[\w-]+\.html$/.test(d.page) ? d.page + (typeof PAGES_TELEPHONE === 'object' && PAGES_TELEPHONE[d.page] ? `?v=${PAGES_TELEPHONE[d.page]}` : '') : null; }
   function versTelephone(d) { if (!partie?.lancee) return; const l = d.joueur === null || d.joueur === undefined ? partie.liste : [partie.liste[d.joueur]]; for (const j of l) { const k = telephoneDe(j); if (k) telephones.versTelephone(k, d.m); } }
   function parlerTelephones() {
     if (!liaison) return; if (!telephones.nombre && panneau !== 'telephone') return;
-    const jouant = ecran === 'jeu' && !panneau, places = {}; for (const j of joueurs) { const m = /^pad:(1\d\d)$/.exec(j.source); if (m) places[m[1]] = { nom: nomDe(j), couleur: COULEURS[j.place], symbole: SYMBOLES[j.place], ...(page?.video && partie?.liste.includes(j) && telephones.direct(+m[1]) ? { ecran: 'video', rail: !!page.rail, vu: jouant && !!partie.lancee, manette: true } : page?.video && partie?.liste.includes(j) ? { sansImage: true } : page?.ecran && partie?.liste.includes(j) ? { ecran: page.ecran, vu: jouant && !!partie.lancee, oblige: !!page.ecranOblige, manette: !!page.ecranManette } : {}) }; }
+    const jouant = ecran === 'jeu' && !panneau, places = {}; for (const j of joueurs) { const m = /^pad:(1\d\d)$/.exec(j.source); if (m) places[m[1]] = { nom: nomDe(j), couleur: COULEURS[j.place], symbole: SYMBOLES[j.place], ...(page?.copie && partie?.liste.includes(j) && !telephones.direct(+m[1]) ? { sansImage: true } : page?.ecran && partie?.liste.includes(j) ? { ecran: page.ecran, vu: jouant && !!partie.lancee, oblige: !!page.ecranOblige, manette: !!page.ecranManette, rail: !!page.rail } : {}) }; }
     telephones.dire({ mode: jouant && jeu.signes ? 'complet' : 'simple', titre: panneau === 'pause' ? 'Pause' : ecran === 'feu' ? 'Choisis un jeu' : jeu.nom, consigne: ecran === 'jeu' && panneau !== 'fin' && joueurs.every((j) => j.source) ? 'Partie en cours : tu joueras la prochaine' : 'Appuie sur A pour rejoindre', noms: nomsBoutons(), places, stick2: jouant && !!jeu.stick2, gros: jouant && jeu.gros || 0, ecran: page?.ecran || '', regle: ecran === 'jeu' && panneau ? { mode: jeu.signes ? 'complet' : 'simple', noms: nomsBoutons(true) } : null });
     if (page?.ecran && partie?.lancee) partie.liste.forEach((j, i) => { const k = telephoneDe(j), v = k && telephones.pret(k); if (v && partie.prets.get(i) !== `${k}:${v}`) { partie.prets.set(i, `${k}:${v}`); envoyer('duTelephone', { joueur: i, m: { pret: 1 } }); } });
     const r = $('.relies'), n = telephones.nombre, t = n ? `${n} téléphone${n > 1 ? 's' : ''} relié${n > 1 ? 's' : ''}. Suis ce que dit ton téléphone pour rejoindre.` : ''; if (r && r.textContent !== t) r.textContent = t;

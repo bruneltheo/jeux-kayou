@@ -6,11 +6,11 @@ ici = pathlib.Path(__file__).resolve().parent
 jeux = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ici.parent
 site = ici / 'site'
 if site.exists(): shutil.rmtree(site)
-shutil.copytree(ici / 'src', site, ignore=shutil.ignore_patterns('hote.js'))
+shutil.copytree(ici / 'src', site, ignore=shutil.ignore_patterns('hote.js', 'copie.js', 'vue-telephone.js'))
 (site / 'jeux').mkdir()
 for f in ('three.js', 'kayou3d.js'):  # le style commun, tenu dans plateforme/commun/
     shutil.copy(next(p for p in (ici / 'commun' / f, jeux / 'plateforme/commun' / f) if p.exists()), site / 'js' / f)
-hote = '<script>\n' + (ici / 'src/js/hote.js').read_text('utf-8') + '</script>\n'
+hote = '<script>\n' + '\n'.join((ici / f'src/js/{n}.js').read_text('utf-8') for n in ('copie', 'vue-telephone', 'hote')) + '</script>\n'
 
 def reunir(page):
     """Met les scripts et styles voisins dans la page."""

@@ -448,5 +448,11 @@
     KayouJeu.placer(oeil, v, o.x, 2.6 + r.position.y, o.z, 19); const pal = PALETTES[p.carte.decor] || PALETTES.foret; w.scene.background = cielOeil.set(v.vue === 'fps' ? pal.ciel[0] : pal.eau); if (v.vue === 'fps') q.o.visible = false;
     return { rendu: w.rendu, scene: w.scene, camera: oeil, apres() { q.o.visible = true; r.visible = vu; w.scene.background = fond; } };
   }
-  racine.Rendu = { vueDe, tetes, TETES, couleurs, dessiner, fond, vitrine, cabaneFinie, etatCabane, Effets, COULEURS, SYMBOLES, MAT, taille, mesure: ms => { if (w) w.mesure(ms); }, monde: () => w, panne: () => panne };
+  /* Sur le téléphone : la partie copiée depuis l'ordinateur, sans les dessins à plat. */
+  let carteTel = null, apparence = ''; const effetsTel = () => ({ tremble: 0, mots: [], jet() {}, poussiere() {}, choc() {} });
+  function copie(p, v, q) {
+    const cle = JSON.stringify(q); if (cle !== apparence) { apparence = cle; COULEURS.splice(0, 8, ...q.couleurs); SYMBOLES.splice(0, 8, ...q.symboles); TETES.splice(0, 8, ...q.tetes); }
+    if (carteTel !== p.carte) { carteTel = p.carte; dernier = v.t; fond(p.carte, v.equipes); } v.effets ||= effetsTel(); monde(p, v);
+  }
+  racine.Rendu = { vueDe, copie, tetes, TETES, couleurs, dessiner, fond, vitrine, cabaneFinie, etatCabane, Effets, COULEURS, SYMBOLES, MAT, taille, mesure: ms => { if (w) w.mesure(ms); }, monde: () => w, panne: () => panne };
 })(typeof JEU !== 'undefined' ? JEU : window);

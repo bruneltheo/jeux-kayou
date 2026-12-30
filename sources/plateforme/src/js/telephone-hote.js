@@ -7,13 +7,12 @@
  *   telephones.etat           // 'attente' | 'pret' | 'impossible'
  *   telephones.versTelephone(index, m), telephones.recevoir = (index, m) => {}   // messages de la page qu'un jeu affiche sur le téléphone
  *   telephones.pret(index)    // change quand cette page est prête, ou rechargée. 0 sinon
- *   telephones.regard(index)  // { vue, cap, pente, l, h } si ce téléphone attend l'image du jeu, sinon null
- *   telephones.montrer(index, canevas), telephones.direct(index)   // lui envoyer cette image, si la liaison directe marche
+ *   telephones.copier(index, m), telephones.cleCopie(index), telephones.direct(index)   // la copie de la partie, par une liaison directe et sûre
  *   telephones.nombre         // téléphones reliés
  * Options, pour les essais : room (déjà obtenue), maintenant (horloge en ms). */
 function creerTelephones(options = {}) {
   const NB = 12, PREMIER = 100, MAX = 8; // boutons 0 à 11 d'une manette standard ; numéros loin de ceux du navigateur
-  const APPUI_MIN = 40, RELACHE_MIN = 30, SILENCE = 700, PARTI = 8000;
+  const APPUI_MIN = 40, RELACHE_MIN = 30, SILENCE = 700, PARTI = 8000, CHARGE = 25000; // un téléphone qui ouvre la vue du jeu peut se figer un moment : il n'est pas parti
   const maintenant = options.maintenant || (() => performance.now());
   const debut = Date.now(), liste = new Map(); // peer -> téléphone
   let room = null, etat = 'attente', message = {}, dernierLu = -1, dernierEnvoi = '', vus = null;
@@ -57,7 +56,7 @@ function creerTelephones(options = {}) {
       for (let i = 0; i < NB; i++) bouton(t, i, !muet && !!((d.b >> i) & 1), n);
     }
     // Le téléphone écrit chaque seconde : un long silence vaut un départ, sans attendre que la liaison s'en aperçoive.
-    for (const [k, t] of liste) if (!ici.has(k) || (t.pad.connected = n - t.recu < PARTI) === false) { if (!ici.has(k)) liste.delete(k); }
+    for (const [k, t] of liste) if (!ici.has(k) || (t.pad.connected = n - t.recu < (t.objet?.o ? CHARGE : PARTI)) === false) { if (!ici.has(k)) liste.delete(k); }
     envoyer();
   }
   function envoyer() {
@@ -71,8 +70,8 @@ function creerTelephones(options = {}) {
     dire(m) { message = m || {}; }, recevoir: null,
     versTelephone(index, m) { for (const [peer, t] of liste) if (t.index === index) room?.vers?.(peer, m); },
     direct(index) { for (const [peer, t] of liste) if (t.index === index) return !!room?.direct?.(peer); return false; },
-    regard(index) { for (const t of liste.values()) if (t.index === index) { const d = t.objet; return d && t.pad.connected && (d.v === 'fps' || d.v === 'haut') ? { vue: d.v, cap: nombre(d.a / 4) * 4, pente: nombre(d.u), l: Math.max(200, Math.min(3000, +d.s?.[0] || 844)), h: Math.max(150, Math.min(3000, +d.s?.[1] || 390)) } : null; } return null; },
-    montrer(index, canevas, nombre) { for (const [peer, t] of liste) if (t.index === index) room?.montrer?.(peer, canevas, nombre); },
+    cleCopie(index) { for (const [peer, t] of liste) if (t.index === index) return room?.cleCopie?.(peer) || ''; return ''; }, // change quand la liaison de copie est refaite
+    copier(index, m) { for (const [peer, t] of liste) if (t.index === index) return !!room?.copier?.(peer, m); return false; },
     pret(index) { for (const t of liste.values()) if (t.index === index && t.pad.connected) return t.pret || 0; return 0; },
     get etat() { return etat; }, get nombre() { return [...liste.values()].filter((t) => t.pad.connected).length; },
   };
