@@ -106,7 +106,7 @@ const JEUX = [
     ],
   },
   {
-    id: 'cro-paumes', fichier: 'jeux/cro-paumes.html?v=2c2c3b81', nom: 'Cro-Paumés', accroche: 'Perdus la nuit', centre: 262,
+    id: 'cro-paumes', fichier: 'jeux/cro-paumes.html?v=8067ad06', nom: 'Cro-Paumés', accroche: 'Perdus la nuit', centre: 262,
     min: 1, max: 8, duree: '10 à 20 min', tiers: 5,
     regles: ['Tous dans la même tribu : retrouvez le village avant l’aube. Une seule carte pour tous.', 'Les coffres jaunes cachent des armes. Bois, silex et os allument les feux et réparent les ponts.', 'Au téléphone, tu vois par les yeux de ton personnage. La lampe attire les dinos.'],
     commandes: [['action', 'Taper'], ['second', 'Prendre, ouvrir, rouler'], ['second', 'Garder : relever un ami'], ['tiers', 'Lampe (garder : lire la carte)']],
@@ -120,4 +120,4 @@ const JEUX = [
 ];
 
 const SURNOMS = ['Mamou', 'Silex', 'Grok', 'Ouga', 'Bouga', 'Kayou', 'Fougère', 'Gourdin', 'Griotte', 'Rexou', 'Trico', 'Lianou', 'Tonnerre', 'Plume', 'Granit', 'Mousse', 'Braise', 'Volcan', 'Ptéro', 'Galet', 'Racine', 'Orage', 'Ambre', 'Zouga', 'Bidou', 'Croco', 'Tapir', 'Pépite', 'Gronk', 'Loulou'];
-const PAGES_TELEPHONE = { 'cro-paumes-telephone.html': 'c16a7f81', 'speed-dino-telephone.html': 'd080104d' };
+const PAGES_TELEPHONE = { 'cro-paumes-telephone.html': 'e9a98a2b', 'speed-dino-telephone.html': 'd080104d' };

@@ -234,6 +234,7 @@ function creerManetteTactile(racine, options = {}) {
     // Sans vue FPS, le stick droit dirige aussi quand le gauche est libre, sauf dans un jeu qui s'en sert pour viser.
     const fps = enFps(), { x2, y2 } = etat, seul2 = !fps && !hote?.presence.stick2 && !etat.x && !etat.y; let x = seul2 ? x2 : etat.x, y = seul2 ? y2 : etat.y;
     if (fps && !maPlace?.rail) { const c = Math.cos(regard.cap), s = Math.sin(regard.cap), n = (v) => Math.round(v * 100) / 100; [x, y] = [n(x * c - y * s), n(x * s + y * c)]; }
+    versPage({ type: 'kayou:stick', x, y }); // la page peut faire bouger son joueur sans attendre l'ordinateur
     room.presence({ role: document.visibilityState === 'hidden' ? 'cache' : 'manette', x, y, x2: fps ? 0 : x2, y2: fps ? 0 : y2, a: fps ? Math.round(regard.cap * 100) / 100 : null, b: etat.b, r: recents.reduce((v, t, i) => v | (performance.now() - t < 900 ? 1 << i : 0), 0), c: [...etat.c], k: cle, v: cadre?.page === 'video' && maPlace?.vu ? vue : null, u: Math.round(regard.pente * 100) / 100, s: cadre?.page === 'video' ? [Math.round(L), Math.round(H)] : null, e: cadre?.pret || 0, n: ++envois, q, d: delai }).catch(() => { sale = true; });
   }
   // Tant qu'un doigt est posé, l'état est répété : l'ordinateur relâche tout s'il n'entend plus rien.
